@@ -81,11 +81,11 @@ class DoglegFlatEnvCfg(WheelbipeV14FlatEnvCfg):
         self.sim.physx.gpu_max_rigid_patch_count = 2**22
         # Dogleg reset IK targets use a wider validated length interval than
         # the inherited V14 leg geometry.
-        self.leg_length_range = [0.13, 0.40]
+        self.leg_length_range = [0.13, 0.39]
         self.predefined_reset_ground = copy.deepcopy(self.predefined_reset_ground)
-        self.predefined_reset_ground["leg_length"] = [0.13, 0.40]
+        self.predefined_reset_ground["leg_length"] = [0.13, 0.39]
         for mode in self.predefined_reset_ground.get("modes", {}).values():
-            mode["leg_length"] = [0.13, 0.40]
+            mode["leg_length"] = [0.13, 0.39]
 
     robot_cfg = Dogleg_CFG.replace(prim_path="/World/envs/env_.*/Robot").copy()
     # Dogleg's own closed-chain IK is used by the inherited random reset path.
