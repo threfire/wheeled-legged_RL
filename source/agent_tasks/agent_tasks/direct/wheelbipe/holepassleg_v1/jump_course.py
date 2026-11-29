@@ -1,0 +1,418 @@
+"""Opt-in, one-shot jump curriculum. No Isaac imports or task registration.
+
+Fudan-style reward targets are initial experimental values, not calibrated
+Dogleg limits. State transitions observe contacts; they never prescribe actions.
+"""
+
+from dataclasses import dataclass, field
+
+import torch
+
+
+@dataclass
+class JumpCourseCfg:
+    enabled: bool = False
+    iteration_start: int = 2000
+    reset_fraction: float = 0.10
+    # Absolute fraction of all reset samples reserved for zero-command jumps.
+    # The remainder of reset_fraction is a moving jump (for example, 0.20
+    # zero-command + 0.10 moving when reset_fraction is 0.30).
+    zero_command_fraction: float = 0.0
+    # Ordered (iteration, reset probability) overrides, applied at each reset.
+    reset_fraction_stages: tuple[tuple[int, float], ...] = ()
+    trigger_delay_s: tuple[float, float] = (2.0, 4.0)
+    ready_duration_s: float = 0.20
+    upright_cos_min: float = 0.94
+    contact_force_n: float = 5.0
+    ready_max_abs_vz: float = 0.15
+    ready_max_tilt_rate: float = 1.0
+    takeoff_timeout_s: float = 1.5
+    total_timeout_s: float = 4.0
+    # Safety line for preparation/PUSH. The hard line is only a last-resort
+    # numerical/geometry reset after it is crossed continuously.
+    minimum_root_height_m: float = 0.190
+    hard_root_height_m: float = 0.175
+    hard_root_height_duration_s: float = 0.10
+    sequence_time_penalty_scale: float = 0.25
+    landing_stable_s: float = 0.30
+    landing_max_abs_vz: float = 0.25
+    # Root reference point above local ground; NOT a 0.65 m rise from takeoff.
+    target_root_height_m: float = 0.65
+    # Optional fresh-training curriculum for the jump-height target.  Each
+    # entry is (new local training iteration, target root height in metres).
+    target_root_height_stages: tuple[tuple[int, float], ...] = ()
+    # A positive minimum airtime qualifies the first uninterrupted flight
+    # using its own peak and rise above the first contact-free sample.
+    minimum_peak_height_m: float = 0.45
+    minimum_airborne_s: float = 0.0
+    minimum_airborne_rise_m: float = 0.0
+    airborne_tuck_max_leg_m: float | None = None
+    extended_leg_m: float = 0.31
+    tucked_leg_m: float = 0.16
+    airborne_leg_max_m: float = 0.25
+    airborne_wheel_bottom_min_m: float = 0.20
+    clearance_reward_sigma_m: float = 0.025
+    reward_weights: dict[str, float] = field(default_factory=lambda: {
+        "jump_flight": 0.15,
+        "jump_encourage": 1.0,
+        "jump_upward_velocity": 6.0,
+        "jump_push_velocity": 0.0,
+        "jump_flight_height": 6.0,
+        "jump_leg_tuck": 1.7,
+        "jump_leg_extension_speed": 0.0,
+        "jump_leg_asymmetry": 0.0,
+        "jump_roll": 0.0,
+        "jump_takeoff_extend": 0.5,
+        "jump_takeoff_contact": 0.0,
+        "jump_leg_short": 1.5,
+        "jump_wheel_clearance": 1.5,
+        "jump_low_body_height": -3.0,
+        "jump_sequence_time": -0.25,
+        "jump_leg_short_safety": -3.0,
+        "jump_upright": 4.0,
+    })
+
+    def __post_init__(self):
+        if not 0.0 <= self.reset_fraction <= 1.0:
+            raise ValueError("reset_fraction must be in [0, 1]")
+        if not 0.0 <= self.zero_command_fraction <= self.reset_fraction:
+            raise ValueError("zero_command_fraction must be in [0, reset_fraction]")
+        previous_start = -1
+        for start, fraction in self.reset_fraction_stages:
+            if start < self.iteration_start or start <= previous_start:
+                raise ValueError("reset_fraction_stages must increase from iteration_start")
+            if not 0.0 <= fraction <= 1.0:
+                raise ValueError("stage reset probability must be in [0, 1]")
+            if self.zero_command_fraction > fraction:
+                raise ValueError("zero_command_fraction exceeds a staged reset fraction")
+            previous_start = start
+        previous_height_start = -1
+        for start, height in self.target_root_height_stages:
+            if start < 0 or start <= previous_height_start:
+                raise ValueError("target_root_height_stages must increase from zero")
+            if height <= 0.0:
+                raise ValueError("target root heights must be positive")
+            previous_height_start = start
+        if not 0.0 <= self.trigger_delay_s[0] <= self.trigger_delay_s[1]:
+            raise ValueError("trigger_delay_s must be nonnegative and ordered")
+        if self.takeoff_timeout_s <= 0 or self.total_timeout_s <= self.takeoff_timeout_s:
+            raise ValueError("total_timeout_s must exceed a positive takeoff_timeout_s")
+        if self.hard_root_height_m >= self.minimum_root_height_m:
+            raise ValueError("hard_root_height_m must be below minimum_root_height_m")
+        if self.hard_root_height_duration_s <= 0:
+            raise ValueError("hard_root_height_duration_s must be positive")
+        if min(self.ready_duration_s, self.landing_stable_s, self.contact_force_n) <= 0:
+            raise ValueError("contact threshold and stability durations must be positive")
+        if not 0.0 < self.upright_cos_min <= 1.0:
+            raise ValueError("upright_cos_min must be in (0, 1]")
+        if self.airborne_leg_max_m <= 0 or self.airborne_wheel_bottom_min_m < 0:
+            raise ValueError("airborne leg/clearance thresholds are invalid")
+        if self.clearance_reward_sigma_m <= 0:
+            raise ValueError("clearance_reward_sigma_m must be positive")
+        if self.minimum_peak_height_m < 0.0:
+            raise ValueError("minimum_peak_height_m must be nonnegative")
+        if self.minimum_airborne_s < 0.0 or self.minimum_airborne_rise_m < 0.0:
+            raise ValueError("minimum airtime and airborne rise must be nonnegative")
+        if self.airborne_tuck_max_leg_m is not None:
+            if not self.airborne_tuck_max_leg_m > 0.0 or self.minimum_airborne_s <= 0.0:
+                raise ValueError("airborne tuck needs a positive leg-length limit and minimum airtime")
+
+
+class JumpCourse:
+    IDLE, PUSH, FLIGHT, LAND = range(4)
+
+    def __init__(self, count: int, device, cfg: JumpCourseCfg):
+        self.cfg = cfg
+        self.phase = torch.zeros(count, dtype=torch.long, device=device)
+        self.pending = torch.zeros(count, dtype=torch.bool, device=device)
+        self.selected = torch.zeros_like(self.pending)
+        self.zero_command_selected = torch.zeros_like(self.pending)
+        self.triggered = torch.zeros_like(self.pending)
+        self.succeeded = torch.zeros_like(self.pending)
+        self.failed = torch.zeros_like(self.pending)
+        self.was_airborne = torch.zeros_like(self.pending)
+        self.first_flight_ended = torch.zeros_like(self.pending)
+        self.liftoff_tucked = torch.zeros_like(self.pending)
+        self.tucked_in_first_flight = torch.zeros_like(self.pending)
+        self.just_succeeded = torch.zeros_like(self.pending)
+        self.just_missed = torch.zeros_like(self.pending)
+        self.previous_contact = torch.zeros(count, 2, dtype=torch.bool, device=device)
+        self.airborne = torch.zeros_like(self.pending)
+        self.time = torch.zeros(count, device=device)
+        self.delay = torch.zeros_like(self.time)
+        self.ready_time = torch.zeros_like(self.time)
+        self.landing_time = torch.zeros_like(self.time)
+        self.peak_height = torch.zeros_like(self.time)
+        self.airborne_peak_height = torch.zeros_like(self.time)
+        self.low_height_time = torch.zeros_like(self.time)
+        self.airborne_duration = torch.zeros_like(self.time)
+        self.first_flight_duration = torch.zeros_like(self.time)
+        self.takeoff_contact_duration = torch.zeros_like(self.time)
+        self.previous_leg_length = torch.zeros(count, 2, device=device)
+        self.leg_extension_speed = torch.zeros_like(self.time)
+        self.previous_leg_length_valid = torch.zeros_like(self.pending)
+        self.takeoff_height = torch.zeros_like(self.time)
+        self.liftoff_velocity = torch.zeros_like(self.time)
+        self.liftoff_bonus = torch.zeros_like(self.time)
+        self.airborne_height_progress = torch.zeros_like(self.time)
+        self.reward_step_s = 1.0
+        self.target_root_height = torch.full_like(self.time, cfg.target_root_height_m)
+
+    @property
+    def active(self):
+        return self.phase != self.IDLE
+
+    @property
+    def zero_command_active(self):
+        """Selected zero-speed jump while waiting or executing."""
+        return self.zero_command_selected & (self.pending | self.active)
+
+    def reset_fraction_at(self, iteration: int) -> float:
+        if not self.cfg.enabled or iteration < self.cfg.iteration_start:
+            return 0.0
+        fraction = self.cfg.reset_fraction
+        for start, stage_fraction in self.cfg.reset_fraction_stages:
+            if iteration < start:
+                break
+            fraction = stage_fraction
+        return fraction
+
+    def target_root_height_at(self, iteration: int) -> float:
+        """Return the target for this run's local PPO iteration."""
+        target = self.cfg.target_root_height_m
+        for start, stage_target in self.cfg.target_root_height_stages:
+            if iteration < start:
+                break
+            target = stage_target
+        return target
+
+    def set_iteration(self, iteration: int):
+        """Apply the height curriculum to every environment at iteration start."""
+        target = self.target_root_height_at(iteration)
+        self.target_root_height.fill_(target)
+
+    def reset(self, ids: torch.Tensor, iteration: int, draw=None):
+        for value in (self.pending, self.selected, self.zero_command_selected,
+                      self.triggered, self.succeeded,
+                      self.failed, self.was_airborne, self.airborne,
+                      self.first_flight_ended, self.liftoff_tucked, self.tucked_in_first_flight,
+                      self.just_succeeded, self.just_missed):
+            value[ids] = False
+        self.previous_contact[ids] = False
+        self.previous_leg_length[ids] = 0.0
+        self.previous_leg_length_valid[ids] = False
+        self.leg_extension_speed[ids] = 0.0
+        self.phase[ids] = self.IDLE
+        for value in (
+            self.time, self.ready_time, self.landing_time, self.peak_height,
+            self.low_height_time, self.airborne_duration, self.takeoff_contact_duration,
+            self.takeoff_height, self.liftoff_velocity, self.first_flight_duration,
+            self.airborne_peak_height, self.liftoff_bonus, self.airborne_height_progress,
+        ):
+            value[ids] = 0.0
+        fraction = self.reset_fraction_at(iteration)
+        if draw is None:
+            draw = torch.rand(len(ids), device=self.phase.device)
+        selection = draw < fraction
+        self.selected[ids] = selection
+        self.zero_command_selected[ids] = selection & (draw < self.cfg.zero_command_fraction)
+        self.pending[ids] = self.selected[ids]
+        low, high = self.cfg.trigger_delay_s
+        self.delay[ids] = torch.empty(len(ids), device=self.phase.device).uniform_(low, high)
+        self.target_root_height[ids] = self.target_root_height_at(iteration)
+
+    def update(self, *, dt: float, episode_time, contact_force, upright_cos,
+               root_height, vz, tilt_rate, blocked, leg_length=None) -> dict[str, torch.Tensor]:
+        """Once per environment step after physics, before rewards/observations.
+
+        ``blocked`` denotes recovery/another special task or a terminal state.
+        An interrupted jump fails; it is never retriggered in the same episode.
+        """
+        qualify_flight = self.cfg.minimum_airborne_s > 0.0
+        tuck_limit = self.cfg.airborne_tuck_max_leg_m
+        if tuck_limit is not None and leg_length is None:
+            raise ValueError("airborne tuck qualification needs both leg lengths")
+        self.leg_extension_speed.zero_()
+        if leg_length is not None and dt > 0.0:
+            push_before_transition = self.phase == self.PUSH
+            length_change = (leg_length - self.previous_leg_length).mean(dim=1) / dt
+            self.leg_extension_speed = torch.where(
+                push_before_transition & self.previous_leg_length_valid,
+                length_change,
+                self.leg_extension_speed,
+            )
+            self.previous_leg_length.copy_(leg_length)
+            self.previous_leg_length_valid.fill_(True)
+        current_contact = contact_force > self.cfg.contact_force_n
+        clear_of_ground = ~current_contact.any(dim=1)
+        # Same OR-with-previous-frame contact filter used by Fudan.
+        contact = current_contact | self.previous_contact
+        self.previous_contact.copy_(current_contact)
+        both = contact.all(dim=1)
+        no_contact = ~contact.any(dim=1)
+        upright = upright_cos >= self.cfg.upright_cos_min
+        ready = both & upright & (vz.abs() <= self.cfg.ready_max_abs_vz)
+        if qualify_flight:
+            ready &= current_contact.all(dim=1)
+        ready &= tilt_rate <= self.cfg.ready_max_tilt_rate
+        ready &= ~blocked & (episode_time >= self.delay)
+        self.ready_time = torch.where(self.pending & ready, self.ready_time + dt, 0.0)
+        start = self.pending & (self.ready_time >= self.cfg.ready_duration_s)
+        self.pending[start] = False
+        self.triggered[start] = True
+        self.phase[start] = self.PUSH
+        self.time[start] = 0.0
+        self.peak_height[start] = root_height[start]
+        self.takeoff_height[start] = root_height[start]
+
+        preparation_or_push = self.pending | (self.phase == self.PUSH)
+        below_hard = preparation_or_push & (root_height < self.cfg.hard_root_height_m)
+        self.low_height_time = torch.where(
+            below_hard, self.low_height_time + dt, torch.zeros_like(self.low_height_time)
+        )
+
+        self.time += self.active.float() * dt
+        self.peak_height = torch.where(self.active, torch.maximum(self.peak_height, root_height), self.peak_height)
+        if qualify_flight:
+            # Capture the first raw loss of support. The following sample
+            # confirms it so that a one-step contact dropout earns no bonus.
+            first_clear = (self.phase == self.PUSH) & clear_of_ground & ~no_contact & ~blocked
+            self.takeoff_height = torch.where(first_clear, root_height, self.takeoff_height)
+            self.liftoff_velocity = torch.where(first_clear, vz, self.liftoff_velocity)
+        lift = (self.phase == self.PUSH) & no_contact & ~blocked
+        self.phase[lift] = self.FLIGHT
+        self.was_airborne |= lift
+        landed = (self.phase == self.FLIGHT) & contact.any(dim=1)
+        self.phase[landed] = self.LAND
+        # A landing bounce must return to airborne shaping rather than stall.
+        self.phase[(self.phase == self.LAND) & no_contact] = self.FLIGHT
+        self.airborne = self.active & no_contact
+        self.airborne_duration += self.airborne.float() * dt
+        if qualify_flight:
+            self.first_flight_ended |= self.was_airborne & ~clear_of_ground
+            first_flight = self.airborne & ~self.first_flight_ended & ~blocked
+            self.first_flight_duration += (first_flight.float() + lift.float()) * dt
+            if tuck_limit is not None:
+                legs_tucked = (leg_length < tuck_limit).all(dim=1)
+                self.liftoff_tucked = torch.where(first_clear, legs_tucked, self.liftoff_tucked)
+                self.tucked_in_first_flight |= (first_flight & legs_tucked) | (lift & self.liftoff_tucked)
+            peak_sample = torch.maximum(root_height, self.takeoff_height)
+            next_peak = torch.where(
+                first_flight, torch.maximum(self.airborne_peak_height, peak_sample), self.airborne_peak_height
+            )
+            # Pay for new height up to the target. The sum is independent of
+            # how long the robot spends at that height or how often it bounces.
+            height_band = 0.15
+            height_floor = self.target_root_height - height_band
+            old_score = ((self.airborne_peak_height - height_floor) / height_band).clamp(0.0, 1.0)
+            new_score = ((next_peak - height_floor) / height_band).clamp(0.0, 1.0)
+            self.airborne_height_progress = new_score - old_score
+            self.airborne_peak_height = next_peak
+            self.liftoff_bonus = (self.liftoff_velocity / 1.6).clamp(0.0, 1.0) * lift.float()
+            self.reward_step_s = dt
+        pushing_with_contact = (self.phase == self.PUSH) & contact.any(dim=1)
+        self.takeoff_contact_duration += pushing_with_contact.float() * dt
+        stable = (self.phase == self.LAND) & both & upright
+        if qualify_flight:
+            stable &= current_contact.all(dim=1)
+        stable &= (vz.abs() <= self.cfg.landing_max_abs_vz)
+        stable &= tilt_rate <= self.cfg.ready_max_tilt_rate
+        self.landing_time = torch.where(stable, self.landing_time + dt, 0.0)
+        settled = self.active & self.was_airborne & (self.landing_time >= self.cfg.landing_stable_s)
+        hard_height_fail = self.low_height_time >= self.cfg.hard_root_height_duration_s
+        fail = self.active & (
+            blocked | (self.time >= self.cfg.total_timeout_s)
+            | ((self.phase == self.PUSH) & (self.time >= self.cfg.takeoff_timeout_s))
+        ) | hard_height_fail
+        settled &= ~fail
+        if qualify_flight:
+            finish = settled & (self.airborne_peak_height >= self.cfg.minimum_peak_height_m)
+            finish &= self.first_flight_duration + 1e-6 >= self.cfg.minimum_airborne_s
+            finish &= self.airborne_peak_height - self.takeoff_height >= self.cfg.minimum_airborne_rise_m
+            if tuck_limit is not None:
+                finish &= self.tucked_in_first_flight
+            self.just_succeeded = finish
+            # A safe landing from an undersized jump misses the bonus and
+            # returns to locomotion. Safety and timeout failures still end the episode.
+            self.just_missed = settled & ~finish
+            self.phase[settled | fail] = self.IDLE
+        else:
+            finish = settled & (self.peak_height >= self.cfg.minimum_peak_height_m)
+            self.phase[finish | fail] = self.IDLE
+        self.succeeded |= finish
+        self.failed |= fail | self.just_missed
+        self.airborne &= self.active
+        return {"start": start, "finish": finish, "fail": fail}
+
+    def reward_terms(self, *, contact_force, root_height, vz, leg_length,
+                     wheel_bottom_clearance, upright_cos=None, roll_error=None):
+        """Unweighted rates; the existing environment applies weights and dt.
+
+        Retains Fudan's reward targets/weights. Its unusual base_air_time
+        accumulation is deliberately not copied; encourage uses upward speed.
+        """
+        flight = self.airborne.float()
+        preparation_or_push = (self.pending | (self.phase == self.PUSH)).float()
+        up = vz.clamp(min=0.0)
+        contact = (contact_force > self.cfg.contact_force_n).any(dim=1)
+        push_contact = ((self.phase == self.PUSH) & contact).float()
+        if upright_cos is None:
+            upright_cos = torch.ones_like(root_height)
+        if roll_error is None:
+            roll_error = torch.zeros_like(root_height)
+        upright_score = torch.clamp((upright_cos - 0.5) / 0.5, min=0.0, max=1.0)
+        tuck_score = torch.exp(-4.0 * (leg_length - self.cfg.tucked_leg_m).abs().sum(dim=1))
+        leg_length_difference = leg_length[:, 0] - leg_length[:, 1]
+        terms = {
+            "jump_flight": flight,
+            "jump_encourage": 0.15 * up * self.active.float(),
+            "jump_upward_velocity": up * flight,
+            "jump_push_velocity": torch.clamp(vz, min=0.0, max=2.0) / 2.0 * push_contact,
+            "jump_flight_height": torch.exp(-6.0 * (root_height - self.target_root_height).abs()) * flight,
+            "jump_leg_tuck": tuck_score * flight,
+            "jump_leg_extension_speed": self.leg_extension_speed.clamp(min=0.0, max=1.5) / 1.5
+            * push_contact,
+            "jump_leg_asymmetry": torch.square(leg_length_difference / 0.04).clamp(max=4.0)
+            * push_contact,
+            "jump_roll": torch.square(roll_error) * self.active.float(),
+            "jump_takeoff_extend": torch.exp(-4.0 * (leg_length - self.cfg.extended_leg_m).abs().sum(dim=1)) * push_contact,
+            # Penalize lingering on the wheels after the jump flag starts;
+            # flight and post-touchdown landing stabilization are not charged.
+            "jump_takeoff_contact": (
+                push_contact
+            ),
+            "jump_leg_short": torch.sigmoid(
+                (self.cfg.airborne_leg_max_m - leg_length.max(dim=1).values)
+                / self.cfg.clearance_reward_sigma_m
+            ) * flight,
+            "jump_wheel_clearance": torch.sigmoid(
+                (wheel_bottom_clearance - self.cfg.airborne_wheel_bottom_min_m)
+                / self.cfg.clearance_reward_sigma_m
+            ).mean(dim=1) * flight,
+            "jump_low_body_height": (
+                torch.relu(self.cfg.minimum_root_height_m - root_height)
+                / self.cfg.clearance_reward_sigma_m
+            ) * preparation_or_push,
+            "jump_sequence_time": self.time * self.active.float(),
+            "jump_leg_short_safety": torch.relu(
+                self.cfg.airborne_leg_max_m - leg_length.min(dim=1).values
+            ) / self.cfg.clearance_reward_sigma_m * preparation_or_push,
+            "jump_upright": upright_score * self.active.float(),
+        }
+        if self.cfg.minimum_airborne_s > 0.0:
+            first_flight = (self.airborne & ~self.first_flight_ended).float()
+            # The environment multiplies all terms by dt, including event bonuses.
+            dt = self.reward_step_s
+            terms.update({
+                "jump_liftoff": self.liftoff_bonus / dt,
+                "jump_flight_height": self.airborne_height_progress / dt,
+                "jump_leg_tuck": tuck_score * first_flight,
+                "jump_wheel_clearance": torch.sigmoid(
+                    (wheel_bottom_clearance.amin(dim=1) - self.cfg.airborne_wheel_bottom_min_m)
+                    / self.cfg.clearance_reward_sigma_m
+                ) * first_flight,
+                "jump_sequence_time": (self.active | self.just_succeeded | self.just_missed).float(),
+                "jump_successful_landing": self.just_succeeded.float() / dt,
+                "jump_missed_landing": self.just_missed.float() / dt,
+            })
+        return terms
