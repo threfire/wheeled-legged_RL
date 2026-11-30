@@ -1,0 +1,17 @@
+{
+  "edited_joint": "left_front1_joint",
+  "target_before_deg": 0.0,
+  "target_after_deg": 25.0,
+  "max_motion_deg": 36.12458535979959,
+  "max_closure_mm": 1.1522979475557804,
+  "rear_hip_motion_deg": 34.18244070610033,
+  "rear_hip_parent": "base_link",
+  "native_stiffness": [
+    65.0,
+    60.0,
+    60.0,
+    60.0
+  ],
+  "steps": 550,
+  "device": "cpu"
+}

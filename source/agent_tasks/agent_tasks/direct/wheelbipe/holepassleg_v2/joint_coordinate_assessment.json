@@ -1,0 +1,528 @@
+{
+  "angle_definition": "atan2(wheel_x-hip_x, -(wheel_z-hip_z)); positive forward, radians",
+  "v14_raw_zero": {
+    "leg_length_mm": 125.00488432920362,
+    "angle_deg": 3.0310988837577035
+  },
+  "old_dogleg": {
+    "source": "/root/gpufree-data/wheelbipe_ros2_sim2sim/src/resources/robot_descriptions/dogleg/mjcf/dogleg_floating_source.xml",
+    "sides": {
+      "left": {
+        "raw_zero_length_mm": 264.52115403696325,
+        "raw_zero_angle_deg": -1.2997227521106505,
+        "drive_axes_world": [
+          [
+            3.765756156307439e-17,
+            1.0000000000000002,
+            -2.220446049250313e-16
+          ],
+          [
+            -1.9365328134437252e-17,
+            1.0000000000000002,
+            -2.220446049250313e-16
+          ]
+        ],
+        "drive_parent_bodies": [
+          "base_link",
+          "base_link"
+        ],
+        "training_default_length_mm": 125.00488432701503,
+        "training_default_angle_deg": 3.0310988865740733
+      },
+      "right": {
+        "raw_zero_length_mm": 264.521154036963,
+        "raw_zero_angle_deg": -1.299722752110958,
+        "drive_axes_world": [
+          [
+            1.7853589668183438e-17,
+            -1.0000000000000002,
+            0.0
+          ],
+          [
+            4.9988003757211386e-18,
+            -0.9999999999999999,
+            0.0
+          ]
+        ],
+        "drive_parent_bodies": [
+          "base_link",
+          "base_link"
+        ],
+        "training_default_length_mm": 125.00488432701906,
+        "training_default_angle_deg": 3.031098886572975
+      }
+    }
+  },
+  "new_dogleg": {
+    "source": "/root/gpufree-data/wheeled-legged_RL/MuJoCo_Export_20261129_ThighMount/dogleg_floating.xml",
+    "sides": {
+      "left": {
+        "raw_zero_length_mm": 125.00000000000644,
+        "raw_zero_angle_deg": 3.9234243706383974e-07,
+        "drive_axes_world": [
+          [
+            9.901985947446659e-18,
+            1.0,
+            0.0
+          ],
+          [
+            -7.487647934838944e-17,
+            1.0,
+            -6.661338147750939e-16
+          ]
+        ],
+        "drive_parent_bodies": [
+          "base_link",
+          "left_thigh_link"
+        ]
+      },
+      "right": {
+        "raw_zero_length_mm": 125.00000000000688,
+        "raw_zero_angle_deg": 3.9233928195359426e-07,
+        "drive_axes_world": [
+          [
+            9.901985947446462e-18,
+            1.0,
+            0.0
+          ],
+          [
+            -1.16021102837429e-16,
+            1.0,
+            -2.220446049250313e-16
+          ]
+        ],
+        "drive_parent_bodies": [
+          "base_link",
+          "right_thigh_link"
+        ]
+      }
+    }
+  },
+  "same_pose_drives": [
+    {
+      "leg_mm": 125.0,
+      "angle_deg": 0.0,
+      "v14_left_deg": [
+        3.053381736990918,
+        3.032551953470635
+      ],
+      "v14_residual_mm": 4.6566128730774037e-07,
+      "old_left_deg": [
+        28.881709838348005,
+        -33.940170588755144
+      ],
+      "old_right_deg": [
+        -28.881709838348304,
+        33.94017058889222
+      ],
+      "new_native_relative_deg": [
+        3.9234426742429384e-07,
+        -7.555628698793227e-12
+      ],
+      "new_two_base_drives_deg": [
+        3.9234426742429384e-07,
+        3.923367117955951e-07
+      ]
+    },
+    {
+      "leg_mm": 125.0,
+      "angle_deg": 3.0310988837577035,
+      "v14_left_deg": [
+        0.02228285323294904,
+        0.0014530697129414305
+      ],
+      "v14_residual_mm": 4.656612873077441e-07,
+      "old_left_deg": [
+        25.85061095459018,
+        -36.97126947251219
+      ],
+      "old_right_deg": [
+        -25.850610954590493,
+        36.971269472649674
+      ],
+      "new_native_relative_deg": [
+        -3.0310984914134362,
+        -7.555628698793227e-12
+      ],
+      "new_two_base_drives_deg": [
+        -3.0310984914134362,
+        -3.031098491420992
+      ]
+    },
+    {
+      "leg_mm": 200.0,
+      "angle_deg": 0.0,
+      "v14_left_deg": [
+        21.14637160064708,
+        -14.898886542667823
+      ],
+      "v14_residual_mm": 4.656612873077406e-07,
+      "old_left_deg": [
+        11.335059981286916,
+        -14.554074593410133
+      ],
+      "old_right_deg": [
+        -11.335059981286658,
+        14.554074593466101
+      ],
+      "new_native_relative_deg": [
+        -17.54664946473931,
+        35.70256420933123
+      ],
+      "new_two_base_drives_deg": [
+        -17.54664946473931,
+        18.155914744591914
+      ]
+    },
+    {
+      "leg_mm": 250.0,
+      "angle_deg": 0.0,
+      "v14_left_deg": [
+        31.116169956967,
+        -24.83313108189896
+      ],
+      "v14_residual_mm": 4.656612873077445e-07,
+      "old_left_deg": [
+        1.5049029693324278,
+        -4.211686680916458
+      ],
+      "old_right_deg": [
+        -1.5049029693320317,
+        4.211686680930734
+      ],
+      "new_native_relative_deg": [
+        -27.37680647670281,
+        55.59462546610454
+      ],
+      "new_two_base_drives_deg": [
+        -27.37680647670281,
+        28.217818989401728
+      ]
+    },
+    {
+      "leg_mm": 340.0,
+      "angle_deg": 0.0,
+      "v14_left_deg": [
+        49.202403365017524,
+        -42.89487317536699
+      ],
+      "v14_residual_mm": 4.656612873077577e-07,
+      "old_left_deg": [
+        -16.50431089907465,
+        14.309773004591694
+      ],
+      "old_right_deg": [
+        16.504310899075207,
+        -14.309773004725416
+      ],
+      "new_native_relative_deg": [
+        -45.38602034512311,
+        91.89797506875829
+      ],
+      "new_two_base_drives_deg": [
+        -45.38602034512311,
+        46.511954723635185
+      ]
+    },
+    {
+      "leg_mm": 340.0,
+      "angle_deg": 135.0,
+      "v14_left_deg": [
+        -85.79759663498248,
+        -177.894873175367
+      ],
+      "v14_residual_mm": 4.656612873077445e-07,
+      "old_left_deg": [
+        115.38397025597524,
+        -105.44102349026019
+      ],
+      "old_right_deg": [
+        -115.38397025597384,
+        105.4410234600217
+      ],
+      "new_native_relative_deg": [
+        -180.38602034512311,
+        91.89797506875829
+      ],
+      "new_two_base_drives_deg": [
+        -180.38602034512311,
+        -88.48804527636483
+      ]
+    },
+    {
+      "leg_mm": 397.0,
+      "angle_deg": 135.0,
+      "v14_left_deg": [
+        -72.08899841484921,
+        -191.60252697386352
+      ],
+      "v14_residual_mm": 4.6566128730774344e-07,
+      "old_left_deg": [
+        129.17087718674992,
+        -3.128399324331241
+      ],
+      "old_right_deg": [
+        -129.17087718674856,
+        3.128399322425304
+      ],
+      "new_native_relative_deg": [
+        -194.17292727590998,
+        119.6208860750721
+      ],
+      "new_two_base_drives_deg": [
+        -194.17292727590998,
+        -74.5520412008379
+      ]
+    }
+  ],
+  "clipping": [
+    {
+      "domain": "reset",
+      "coordinates": "native_relative",
+      "center": "reference_250",
+      "samples": 901901,
+      "fraction_clipped": 0.0,
+      "max_excess_deg": 0.0,
+      "required_ranges_deg": [
+        [
+          -180.38602034512311,
+          91.47515581462407
+        ],
+        [
+          -3.011868315756311,
+          91.89797506875829
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -207.2855541477813,
+          152.5319411943757
+        ],
+        [
+          -124.31412220497397,
+          235.50337313718305
+        ]
+      ]
+    },
+    {
+      "domain": "reset",
+      "coordinates": "native_relative",
+      "center": "xml_zero",
+      "samples": 901901,
+      "fraction_clipped": 1.77403063085638e-05,
+      "max_excess_deg": 0.4772726740446207,
+      "required_ranges_deg": [
+        [
+          -180.38602034512311,
+          91.47515581462407
+        ],
+        [
+          -3.011868315756311,
+          91.89797506875829
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ],
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ]
+      ]
+    },
+    {
+      "domain": "reset",
+      "coordinates": "two_base_drives",
+      "center": "reference_250",
+      "samples": 901901,
+      "fraction_clipped": 0.0,
+      "max_excess_deg": 0.0,
+      "required_ranges_deg": [
+        [
+          -180.38602034512311,
+          91.47515581462407
+        ],
+        [
+          -136.53671250113223,
+          136.51195472363517
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -207.2855541477813,
+          152.5319411943757
+        ],
+        [
+          -151.69092868167678,
+          208.12656666048022
+        ]
+      ]
+    },
+    {
+      "domain": "reset",
+      "coordinates": "two_base_drives",
+      "center": "xml_zero",
+      "samples": 901901,
+      "fraction_clipped": 1.77403063085638e-05,
+      "max_excess_deg": 0.4772726740446207,
+      "required_ranges_deg": [
+        [
+          -180.38602034512311,
+          91.47515581462407
+        ],
+        [
+          -136.53671250113223,
+          136.51195472363517
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ],
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ]
+      ]
+    },
+    {
+      "domain": "mechanical",
+      "coordinates": "native_relative",
+      "center": "reference_250",
+      "samples": 901901,
+      "fraction_clipped": 0.0,
+      "max_excess_deg": 0.0,
+      "required_ranges_deg": [
+        [
+          -194.17292727590998,
+          94.81841385052853
+        ],
+        [
+          -9.84100542826625,
+          119.6208860750721
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -207.2855541477813,
+          152.5319411943757
+        ],
+        [
+          -124.31412220497397,
+          235.50337313718305
+        ]
+      ]
+    },
+    {
+      "domain": "mechanical",
+      "coordinates": "native_relative",
+      "center": "xml_zero",
+      "samples": 901901,
+      "fraction_clipped": 0.006375422579640116,
+      "max_excess_deg": 14.264179604831492,
+      "required_ranges_deg": [
+        [
+          -194.17292727590998,
+          94.81841385052853
+        ],
+        [
+          -9.84100542826625,
+          119.6208860750721
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ],
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ]
+      ]
+    },
+    {
+      "domain": "mechanical",
+      "coordinates": "two_base_drives",
+      "center": "reference_250",
+      "samples": 901901,
+      "fraction_clipped": 0.0,
+      "max_excess_deg": 0.0,
+      "required_ranges_deg": [
+        [
+          -194.17292727590998,
+          94.81841385052853
+        ],
+        [
+          -140.02259157773773,
+          150.4479587991621
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -207.2855541477813,
+          152.5319411943757
+        ],
+        [
+          -151.69092868167678,
+          208.12656666048022
+        ]
+      ]
+    },
+    {
+      "domain": "mechanical",
+      "coordinates": "two_base_drives",
+      "center": "xml_zero",
+      "samples": 901901,
+      "fraction_clipped": 0.006375422579640116,
+      "max_excess_deg": 14.264179604831492,
+      "required_ranges_deg": [
+        [
+          -194.17292727590998,
+          94.81841385052853
+        ],
+        [
+          -140.02259157773773,
+          150.4479587991621
+        ]
+      ],
+      "command_bounds_deg": [
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ],
+        [
+          -179.9087476710785,
+          179.9087476710785
+        ]
+      ]
+    }
+  ],
+  "reparenting_kinematic_check": {
+    "samples": 500,
+    "max_body_position_delta_mm": 3.843821556909363e-12,
+    "max_rotation_matrix_delta": 1.3418480439081418e-15,
+    "mapping": "new_rear_base_angle = raw_front_angle + raw_rear_relative_angle",
+    "applied_to_asset": false
+  },
+  "assessment_scope": "Static kinematics and target bounds; no production asset/configuration changes applied.",
+  "inputs": {
+    "v14_training_usd": "source/agent_world/agent_world/assets/usd_files/wheelbipeV14_2_1/wheelbipeV14_2.usd",
+    "old_dogleg_xml": "../wheelbipe_ros2_sim2sim/src/resources/robot_descriptions/dogleg/mjcf/dogleg_floating_source.xml",
+    "new_dogleg_xml": "MuJoCo_Export_20261129_ThighMount/dogleg_floating.xml",
+    "new_ik": "source/agent_world/agent_world/assets/usd_files/holepassleg_v2/model_data.npz"
+  },
+  "implementation_status": {
+    "applied_to_asset": true,
+    "action_reference": "xml_zero_125mm",
+    "absolute_target_bounds_deg": [
+      -200.0,
+      200.0
+    ],
+    "runtime_report": "source/agent_world/agent_world/assets/usd_files/holepassleg_v2/verification.json",
+    "manual_report": "source/agent_world/agent_world/assets/usd_files/holepassleg_v2/manual_verification.json"
+  }
+}

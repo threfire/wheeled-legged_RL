@@ -1,0 +1,198 @@
+{
+  "method": "Constrained virtual work; exact source closure IK; corrected chassis hip coordinates",
+  "assumptions": [
+    "Quasi-static; nominal CAD masses; gimbal at XML zero; no acceleration or joint friction",
+    "Both drive wheels support all weight, no guide/chassis ground contact",
+    "400-600 N nominal spring curve; zero spring speed and zero random force bias",
+    "Motor torque reported at output joint, not before gearbox"
+  ],
+  "upright_legs": {
+    "leg_length_m": 0.13,
+    "leg_angle_deg": 0.0,
+    "base_height_m": 0.19,
+    "mass_kg": 21.103194318307473,
+    "weight_N": 207.02233626259633,
+    "wheel_normal_forces_N": [
+      104.48994667524597,
+      102.53238958735035
+    ],
+    "spring_force_N": [
+      592.8751376000101,
+      592.8751376000116
+    ],
+    "slider_m": [
+      0.00064737736740556,
+      0.0006473773674050573
+    ],
+    "hip_angles_deg": [
+      -1.4129881379443707,
+      1.4708684357874502,
+      -1.412988137947012,
+      1.4708684357899953
+    ],
+    "motor_names": [
+      "left_front1_joint",
+      "left_rear1_joint",
+      "right_front1_joint",
+      "right_rear1_joint"
+    ],
+    "spring_only_holding_torque_Nm": [
+      7.95365514929313,
+      -7.953655149293128,
+      7.953655149589765,
+      -7.953655149589762
+    ],
+    "gravity_and_ground_torque_Nm": [
+      -8.390320384907135,
+      9.91125089166788,
+      -8.191605802642398,
+      9.699711956517268
+    ],
+    "total_static_holding_torque_Nm": [
+      -0.4366652356140044,
+      1.9575957423747523,
+      -0.23795065305263297,
+      1.7460568069275055
+    ],
+    "per_side_force_bias_50N_torque_delta_Nm": [
+      [
+        0.6707698337199587,
+        0.0
+      ],
+      [
+        -0.6707698337199586,
+        0.0
+      ],
+      [
+        0.0,
+        0.6707698337449737
+      ],
+      [
+        0.0,
+        -0.6707698337449736
+      ]
+    ],
+    "equivalent_spring_extension_force_N": [
+      78.4404926358172,
+      78.44049262338892
+    ],
+    "hip_dq_dlength_rad_per_m": [
+      [
+        -4.833116607817419,
+        5.029077712084481
+      ],
+      [
+        -4.8331166079928,
+        5.0290777099787
+      ]
+    ],
+    "slider_dq_dlength": [
+      0.13230524888149037,
+      0.13230524886052733
+    ],
+    "geometric_closure_max_mm": 1.86814899338614e-12,
+    "com_in_base_m": [
+      -0.012354280929531716,
+      0.0021152573604837233,
+      -0.006611527828380887
+    ],
+    "unbalanced_pitch_moment_Nm": -2.5576121008761508,
+    "virtual_work_residual_N": 1.0658141036401503e-14,
+    "finite_difference_epsilon": 1e-05
+  },
+  "static_balanced_pose": {
+    "leg_length_m": 0.13,
+    "leg_angle_deg": -5.739391379866399,
+    "base_height_m": 0.18934831670168928,
+    "mass_kg": 21.103194318307473,
+    "weight_N": 207.02233626259633,
+    "wheel_normal_forces_N": [
+      104.48994667524597,
+      102.53238958735035
+    ],
+    "spring_force_N": [
+      592.8751376000101,
+      592.8751376000116
+    ],
+    "slider_m": [
+      0.00064737736740556,
+      0.0006473773674050573
+    ],
+    "hip_angles_deg": [
+      4.326403241922028,
+      7.210259815653849,
+      4.326403241919387,
+      7.2102598156563955
+    ],
+    "motor_names": [
+      "left_front1_joint",
+      "left_rear1_joint",
+      "right_front1_joint",
+      "right_rear1_joint"
+    ],
+    "spring_only_holding_torque_Nm": [
+      7.953655149293127,
+      -7.953655149293129,
+      7.953655149590322,
+      -7.953655149590323
+    ],
+    "gravity_and_ground_torque_Nm": [
+      -9.003167323634552,
+      9.231637739933996,
+      -8.791549734550257,
+      9.034503878609904
+    ],
+    "total_static_holding_torque_Nm": [
+      -1.0495121743414249,
+      1.2779825906408666,
+      -0.8378945849599351,
+      1.0808487290195812
+    ],
+    "per_side_force_bias_50N_torque_delta_Nm": [
+      [
+        0.6707698337199586,
+        0.0
+      ],
+      [
+        -0.6707698337199586,
+        0.0
+      ],
+      [
+        0.0,
+        0.6707698337450207
+      ],
+      [
+        0.0,
+        -0.6707698337450207
+      ]
+    ],
+    "equivalent_spring_extension_force_N": [
+      78.4404926358172,
+      78.44049262338892
+    ],
+    "hip_dq_dlength_rad_per_m": [
+      [
+        -4.833116607817073,
+        5.0290777120848285
+      ],
+      [
+        -4.833116607992626,
+        5.02907770997818
+      ]
+    ],
+    "slider_dq_dlength": [
+      0.13230524888149037,
+      0.13230524886052733
+    ],
+    "geometric_closure_max_mm": 1.8024035702895147e-12,
+    "com_in_base_m": [
+      -0.013000498699652833,
+      0.0021152573604837233,
+      -0.005112256833219523
+    ],
+    "unbalanced_pitch_moment_Nm": -1.4993531657492629e-12,
+    "virtual_work_residual_N": 1.2434497875801753e-14,
+    "finite_difference_epsilon": 1e-05
+  },
+  "derivative_convergence_max_torque_delta_Nm": 1.3715154345561587e-08
+}

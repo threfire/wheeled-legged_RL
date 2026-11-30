@@ -1,0 +1,114 @@
+{
+  "base_link": 92,
+  "feeder_link": 8,
+  "left_front1_link": 9,
+  "left_rear1_link": 11,
+  "left_rear2_link": 5,
+  "left_front2_link": 27,
+  "left_gas_spring_rear_link": 1,
+  "left_gas_spring_front_link": 1,
+  "left_front3_link": 10,
+  "left_front4_link": 8,
+  "right_front1_link": 9,
+  "right_rear1_link": 10,
+  "right_rear2_link": 6,
+  "right_front2_link": 27,
+  "right_gas_spring_rear_link": 1,
+  "right_gas_spring_front_link": 1,
+  "right_front3_link": 10,
+  "right_front4_link": 8,
+  "gimbal_yaw_link": 19,
+  "pitch_crank_link": 4,
+  "pitch_rod_link": 5,
+  "gimbal_pitch_link": 38,
+  "chassis_roller_1_link": {
+    "radius": 0.019997002143200875,
+    "width": 0.013000000848816699,
+    "center": [
+      -3.231650884394366e-11,
+      -0.0005000001341103882,
+      -7.867248692783324e-10
+    ]
+  },
+  "chassis_roller_2_link": {
+    "radius": 0.019999808381690798,
+    "width": 0.013000000308791709,
+    "center": [
+      8.130711520726308e-10,
+      0.006999999865889837,
+      2.107130095407861e-11
+    ]
+  },
+  "chassis_roller_8_link": {
+    "radius": 0.019999808381690798,
+    "width": 0.013000000308791709,
+    "center": [
+      8.130713741172357e-10,
+      -0.003000000134110616,
+      2.107085686486876e-11
+    ]
+  },
+  "chassis_roller_3_link": {
+    "radius": 0.019999808381690798,
+    "width": 0.013000000308791709,
+    "center": [
+      8.130713741172357e-10,
+      0.006999999865889837,
+      2.107130095407861e-11
+    ]
+  },
+  "chassis_roller_4_link": {
+    "radius": 0.019999808381690798,
+    "width": 0.013000000308791709,
+    "center": [
+      8.130711520726308e-10,
+      -0.0005000001341102255,
+      2.107174504328846e-11
+    ]
+  },
+  "chassis_roller_7_link": {
+    "radius": 0.019999808381690798,
+    "width": 0.013000000308791709,
+    "center": [
+      8.130713741172357e-10,
+      0.015999999865889514,
+      2.107174504328846e-11
+    ]
+  },
+  "chassis_roller_5_link": {
+    "radius": 0.01999293209237543,
+    "width": 0.013000000510092934,
+    "center": [
+      -3.318620551973073e-11,
+      0.008999999865889329,
+      -7.84181540883222e-10
+    ]
+  },
+  "chassis_roller_6_link": {
+    "radius": 0.019997652591346657,
+    "width": 0.01300000046478109,
+    "center": [
+      -4.177551186923534e-11,
+      -0.000500000134110386,
+      -7.54812178038744e-10
+    ]
+  },
+  "left_wheel_link": {
+    "radius": 0.06,
+    "width": 0.030000001897489314,
+    "center": [
+      0.0,
+      0.022999999683190886,
+      0.0
+    ]
+  },
+  "right_wheel_link": {
+    "radius": 0.06,
+    "width": 0.03000000223220161,
+    "center": [
+      0.0,
+      -0.022999999515843177,
+      0.0
+    ]
+  }
+}
