@@ -24,7 +24,11 @@ class AirborneStateMachine(WheelbipeStateMachineBase):
     name = "airborne"
 
     def _cfg(self, env) -> dict:
-        return getattr(env.cfg, "airborne_state_machine_cfg", {})
+        cfg = getattr(env.cfg, "airborne_state_machine_cfg", {})
+        start = cfg.get("iteration_start")
+        if start is not None and env._get_reset_training_iteration() < int(start):
+            return {}
+        return cfg
 
     def _height_reward_override_enabled(self, cfg: dict) -> bool:
         if not bool(cfg.get("enabled", False)):

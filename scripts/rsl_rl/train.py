@@ -54,17 +54,23 @@ parser.add_argument(
     default=None,
     help="One short label appended to periodic checkpoint filenames (e.g. model_500_flat.pt).",
 )
-parser.add_argument(
+resume_modes = parser.add_mutually_exclusive_group()
+resume_modes.add_argument(
     "--resume_training",
     action="store_true",
     default=False,
     help="Resume optimizer state and iteration counter from --checkpoint, then continue from the next iteration.",
 )
-parser.add_argument(
+resume_modes.add_argument(
     "--resume_iteration_only",
     action="store_true",
     default=False,
     help="Load policy weights and continue from checkpoint iteration, but initialize a fresh optimizer.",
+)
+resume_modes.add_argument(
+    "--resume_optimizer_only",
+    action="store_true",
+    help="Load model weights and optimizer from --checkpoint, and start a new schedule at iteration zero.",
 )
 parser.add_argument(
     "--distributed", action="store_true", default=False, help="Run training with multiple GPUs or nodes."
@@ -74,10 +80,8 @@ cli_args.add_rsl_rl_args(parser)
 # append AppLauncher cli args
 AppLauncher.add_app_launcher_args(parser)
 args_cli, hydra_args = parser.parse_known_args()
-if args_cli.resume_training and args_cli.resume_iteration_only:
-    parser.error("--resume_training and --resume_iteration_only are mutually exclusive")
-if (args_cli.resume_training or args_cli.resume_iteration_only) and args_cli.checkpoint is None:
-    parser.error("A checkpoint is required when restoring training progress")
+if (args_cli.resume_training or args_cli.resume_iteration_only or args_cli.resume_optimizer_only) and args_cli.checkpoint is None:
+    parser.error("--checkpoint is required with a resume option")
 if args_cli.preview_env_index is not None:
     if args_cli.headless or args_cli.video or args_cli.distributed:
         parser.error("Single environment preview requires GUI mode, without --video or --distributed")
@@ -211,6 +215,8 @@ def _attach_checkpoint_metadata(env_cfg, agent_cfg, checkpoint_path: str | None)
         "file": os.path.basename(checkpoint_path),
         "resume_training": bool(args_cli.resume_training),
     }
+    if args_cli.resume_optimizer_only:
+        checkpoint_metadata["resume_optimizer_only"] = True
     setattr(env_cfg, "launch_checkpoint", checkpoint_metadata)
     setattr(agent_cfg, "launch_checkpoint", checkpoint_metadata)
 
@@ -332,17 +338,23 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     if args_cli.checkpoint is not None:
         resume_path = os.path.abspath(args_cli.checkpoint)
         print(f"[INFO]: Loading model checkpoint from: {resume_path}")
-        if args_cli.resume_training:
-            # True continuation: restore optimizer/iteration and continue from the next iteration index.
+        if args_cli.resume_training or args_cli.resume_optimizer_only:
             load_signature = inspect.signature(runner.load)
             if "load_iteration" in load_signature.parameters:
-                runner.load(resume_path, load_optimizer=True, load_iteration=True)
+                runner.load(resume_path, load_optimizer=True, load_iteration=args_cli.resume_training)
             else:
                 runner.load(resume_path, load_optimizer=True)
-            runner.current_learning_iteration += 1
-            print(
-                f"[INFO]: Resuming training from next iteration: {runner.current_learning_iteration}"
-            )
+            if args_cli.resume_optimizer_only:
+                runner.current_learning_iteration = 0
+                # RSL-RL keeps a separate LR for its adaptive schedule.
+                loaded_lr = float(runner.alg.optimizer.param_groups[0]["lr"])
+                if hasattr(runner.alg, "learning_rate"):
+                    runner.alg.learning_rate = loaded_lr
+                    agent_cfg.algorithm.learning_rate = loaded_lr
+                print(f"[INFO]: Restored model and optimizer (LR={loaded_lr:.8g}); starting at iteration 0.")
+            else:
+                runner.current_learning_iteration += 1
+                print(f"[INFO]: Resuming training from next iteration: {runner.current_learning_iteration}")
         elif args_cli.resume_iteration_only:
             checkpoint_data = torch.load(resume_path, weights_only=False, map_location="cpu")
             if "iter" not in checkpoint_data:

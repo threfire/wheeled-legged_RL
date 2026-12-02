@@ -8,3 +8,40 @@ gym.register(
     kwargs={"env_cfg_entry_point": f"{__name__}.env_cfg:HolepassV2FlatEnvCfg",
             "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg"},
 )
+
+# A separate curriculum branch. The original flat ID keeps its original class.
+gym.register(
+    id="Robotics-Dogleg-Holepass-HeightResponse-v2",
+    entry_point=f"{__name__}.height_response_env_v2:HolepassV2HeightResponseEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.height_response_env_cfg_v2:HolepassV2HeightResponseEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)
+
+gym.register(
+    id="Robotics-Dogleg-Holepass-Landing-v2",
+    entry_point=f"{__name__}.landing_env_v2:HolepassV2LandingEnv",
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": f"{__name__}.landing_env_cfg_v2:HolepassV2LandingEnvCfg",
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)
+
+gym.register(
+    id="Robotics-Dogleg-Holepass-Progressive-Pretraining-v2",
+    entry_point=(
+        f"{__name__}.progressive_pretraining_env_v2:"
+        "HolepassV2ProgressivePretrainingEnv"
+    ),
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": (
+            f"{__name__}.progressive_pretraining_cfg_v2:"
+            "HolepassV2ProgressivePretrainingEnvCfg"
+        ),
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)
