@@ -54,8 +54,8 @@ class HolepassV2JumpStairEnvCfg(HolepassV2ProgressivePretrainingEnvCfg):
         self.unified_jump_course_cfg = asdict(JumpCourseCfg(
             enabled=True,
             iteration_start=0,
-            reset_fraction=0.25,
-            zero_command_fraction=0.25,
+            reset_fraction=0.20,
+            zero_command_fraction=0.20,
             reset_fraction_stages=((500, 0.0),),
             target_root_height_m=0.80,
             target_wheel_center_height_m=0.45,
