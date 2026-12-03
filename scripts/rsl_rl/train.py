@@ -33,6 +33,10 @@ parser.add_argument("--task", type=str, default=None, help="Name of the task.")
 parser.add_argument("--seed", type=int, default=None, help="Seed used for the environment")
 parser.add_argument("--max_iterations", type=int, default=None, help="RL Policy training iterations.")
 parser.add_argument("--preview_env_index", type=int, default=None, help="Show only this environment in a light GUI.")
+parser.add_argument(
+    "--preview_env_indices", type=str, default=None,
+    help="Comma-separated environments to keep visible in the light GUI (e.g. 0,1,2,3,4).",
+)
 parser.add_argument("--preview_render_interval", type=int, default=20, help="Physics steps between preview frames.")
 parser.add_argument("--preview_width", type=int, default=960)
 parser.add_argument("--preview_height", type=int, default=540)
@@ -80,6 +84,17 @@ cli_args.add_rsl_rl_args(parser)
 # append AppLauncher cli args
 AppLauncher.add_app_launcher_args(parser)
 args_cli, hydra_args = parser.parse_known_args()
+preview_indices = None
+if args_cli.preview_env_indices is not None:
+    if args_cli.preview_env_index is not None:
+        parser.error("Use either --preview_env_index or --preview_env_indices, not both")
+    try:
+        preview_indices = [int(value.strip()) for value in args_cli.preview_env_indices.split(",") if value.strip()]
+    except ValueError as error:
+        parser.error(f"--preview_env_indices must be comma-separated integers: {error}")
+    if not preview_indices:
+        parser.error("--preview_env_indices must contain at least one environment index")
+    args_cli.preview_env_index = preview_indices[0]
 if (args_cli.resume_training or args_cli.resume_iteration_only or args_cli.resume_optimizer_only) and args_cli.checkpoint is None:
     parser.error("--checkpoint is required with a resume option")
 if args_cli.preview_env_index is not None:
@@ -262,7 +277,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
         configure_preview(
             env_cfg, args_cli.preview_env_index, args_cli.preview_render_interval,
-            args_cli.preview_width, args_cli.preview_height,
+            args_cli.preview_width, args_cli.preview_height, env_indices=preview_indices,
         )
 
     # specify directory for logging experiments

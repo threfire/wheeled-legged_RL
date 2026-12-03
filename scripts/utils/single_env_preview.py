@@ -3,10 +3,16 @@
 from contextlib import contextmanager
 
 
-def configure_preview(cfg, env_index: int, render_interval: int, width: int, height: int) -> None:
-    """Configure a small viewport that follows one robot at a lower render rate."""
-    if not 0 <= env_index < cfg.scene.num_envs:
-        raise ValueError(f"Preview environment {env_index} outside [0, {cfg.scene.num_envs})")
+def configure_preview(
+    cfg, env_index: int, render_interval: int, width: int, height: int,
+    env_indices: list[int] | None = None,
+) -> None:
+    """Configure a small viewport while keeping only selected envs visible."""
+    visible = [env_index] if env_indices is None else list(env_indices)
+    if not visible or len(set(visible)) != len(visible):
+        raise ValueError("Preview environment indices must be a non-empty unique list")
+    if any(not 0 <= index < cfg.scene.num_envs for index in visible):
+        raise ValueError(f"Preview environments {visible} outside [0, {cfg.scene.num_envs})")
     if render_interval < cfg.decimation or width <= 0 or height <= 0:
         raise ValueError("Preview render interval must be >= decimation; dimensions must be positive")
     cfg.sim.render_interval = render_interval
@@ -18,20 +24,28 @@ def configure_preview(cfg, env_index: int, render_interval: int, width: int, hei
     cfg.viewer.lookat = (0.0, 0.0, 0.0)
     cfg.viewer.resolution = (width, height)
     # Record preview provenance alongside the normal training config.
-    cfg.single_env_preview = {"env_index": env_index, "width": width, "height": height}
+    cfg.single_env_preview = {
+        "env_index": visible[0],
+        "env_indices": visible,
+        "width": width,
+        "height": height,
+    }
 
 
-def hide_other_environments(stage, num_envs: int, env_index: int) -> int:
+def hide_other_environments(stage, num_envs: int, env_index: int | list[int]) -> int:
     """Author visibility before stage attachment / physics initialization."""
     from pxr import Sdf, UsdGeom
 
     env_root = stage.GetPrimAtPath("/World/envs")
     if not env_root.IsValid():
         raise RuntimeError("Single environment preview requires /World/envs")
+    visible = {env_index} if isinstance(env_index, int) else set(env_index)
+    if not visible or any(index < 0 or index >= num_envs for index in visible):
+        raise ValueError(f"Preview environments {sorted(visible)} outside [0, {num_envs})")
     hidden = 0
     with Sdf.ChangeBlock():
         for prim in env_root.GetChildren():
-            if prim.GetName() == f"env_{env_index}":
+            if prim.GetName() in {f"env_{index}" for index in visible}:
                 UsdGeom.Imageable(prim).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
                 continue
             UsdGeom.Imageable(prim).CreateVisibilityAttr().Set(UsdGeom.Tokens.invisible)

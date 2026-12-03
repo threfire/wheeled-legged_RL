@@ -19,7 +19,8 @@ class HolepassV2MechanismEnv(HolepassV2ControlEnv):
             from scripts.utils.single_env_preview import hide_other_environments
 
             self._preview_hidden_env_count = hide_other_environments(
-                self.sim.get_initial_stage(), self.cfg.scene.num_envs, preview["env_index"]
+                self.sim.get_initial_stage(), self.cfg.scene.num_envs,
+                preview.get("env_indices", preview["env_index"]),
             )
             print(
                 f"[Preview] Hidden {self._preview_hidden_env_count} environments before robot spawning/cloning.",
