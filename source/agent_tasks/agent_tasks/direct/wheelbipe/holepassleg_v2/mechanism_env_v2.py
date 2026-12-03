@@ -15,6 +15,7 @@ class HolepassV2MechanismEnv(HolepassV2ControlEnv):
 
     def _setup_scene(self):
         preview = getattr(self.cfg, "single_env_preview", None)
+        super()._setup_scene()
         if preview is not None:
             from scripts.utils.single_env_preview import hide_other_environments
 
@@ -23,10 +24,10 @@ class HolepassV2MechanismEnv(HolepassV2ControlEnv):
                 preview.get("env_indices", preview["env_index"]),
             )
             print(
-                f"[Preview] Hidden {self._preview_hidden_env_count} environments before robot spawning/cloning.",
+                f"[Preview] Hidden {self._preview_hidden_env_count} environments after cloning; "
+                "all remain active in physics and PPO.",
                 flush=True,
             )
-        super()._setup_scene()
 
     def _inverse_kinematics(self, leg_length: torch.Tensor, leg_angle: torch.Tensor) -> torch.Tensor:
         raise NotImplementedError("HolepassV2Env supplies the new-CAD reset IK")

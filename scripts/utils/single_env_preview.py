@@ -50,8 +50,9 @@ def hide_other_environments(stage, num_envs: int, env_index: int | list[int]) ->
                 continue
             UsdGeom.Imageable(prim).CreateVisibilityAttr().Set(UsdGeom.Tokens.invisible)
             hidden += 1
-    if hidden != num_envs - 1:
-        raise RuntimeError(f"Preview expected {num_envs - 1} hidden environments, got {hidden}")
+    expected_hidden = num_envs - len(visible)
+    if hidden != expected_hidden:
+        raise RuntimeError(f"Preview expected {expected_hidden} hidden environments, got {hidden}")
     return hidden
 
 
@@ -80,7 +81,7 @@ def preview_initialization():
 
 
 def isolate_preview(env, env_index: int, width: int, height: int) -> None:
-    """Finish GUI setup after early visibility overrides have been applied."""
+    """Finish GUI setup after visibility overrides have been applied."""
     import omni.appwindow
     import omni.ui as ui
     from omni.kit.viewport.utility import get_active_viewport
@@ -102,8 +103,9 @@ def isolate_preview(env, env_index: int, width: int, height: int) -> None:
         if "viewport" not in window.title.lower():
             window.visible = False
 
+    visible = getattr(env.cfg, "single_env_preview", {}).get("env_indices", [env_index])
     print(
-        f"[Preview] env_{env_index} visible; {hidden} environments hidden visually, "
+        f"[Preview] envs {visible} visible; {hidden} environments hidden visually, "
         f"all {env.num_envs} environments still simulated. "
         f"Viewport={width}x{height}; camera follows robot; "
         f"render every {env.cfg.sim.render_interval} physics steps.",
