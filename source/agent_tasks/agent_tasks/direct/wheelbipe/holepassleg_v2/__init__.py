@@ -45,3 +45,17 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
     },
 )
+
+gym.register(
+    id="Robotics-Dogleg-Holepass-Jump-Stair-v2",
+    entry_point=(
+        f"{__name__}.jump_stair_env_v2:HolepassV2JumpStairEnv"
+    ),
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": (
+            f"{__name__}.jump_stair_cfg_v2:HolepassV2JumpStairEnvCfg"
+        ),
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)

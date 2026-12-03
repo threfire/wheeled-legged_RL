@@ -54,6 +54,9 @@ class JumpCourseCfg:
     airborne_tuck_max_leg_m: float | None = None
     extended_leg_m: float = 0.31
     tucked_leg_m: float = 0.16
+    # Target leg length while the flight command is held at the low 18 cm
+    # posture.  The term is opt-in through reward_weights.
+    flight_leg_target_m: float = 0.16
     airborne_leg_max_m: float = 0.25
     airborne_wheel_bottom_min_m: float = 0.20
     clearance_reward_sigma_m: float = 0.025
@@ -66,6 +69,7 @@ class JumpCourseCfg:
         "jump_peak_height_error": -10.0,
         "jump_wheel_center_height_error": -10.0,
         "jump_leg_tuck": 1.7,
+        "jump_flight_leg_length_error": 0.0,
         "jump_leg_extension_speed": 0.0,
         "jump_leg_asymmetry": 0.0,
         "jump_roll": 0.0,
@@ -90,8 +94,6 @@ class JumpCourseCfg:
                 raise ValueError("reset_fraction_stages must increase from iteration_start")
             if not 0.0 <= fraction <= 1.0:
                 raise ValueError("stage reset probability must be in [0, 1]")
-            if self.zero_command_fraction > fraction:
-                raise ValueError("zero_command_fraction exceeds a staged reset fraction")
             previous_start = start
         previous_height_start = -1
         for start, height in self.target_root_height_stages:
@@ -424,6 +426,7 @@ class JumpCourse:
             wheel_center_height = wheel_bottom_clearance + 0.06
         upright_score = torch.clamp((upright_cos - 0.5) / 0.5, min=0.0, max=1.0)
         tuck_score = torch.exp(-4.0 * (leg_length - self.cfg.tucked_leg_m).abs().sum(dim=1))
+        flight_tuck = flight * self.tuck_target_active.float()
         leg_length_difference = leg_length[:, 0] - leg_length[:, 1]
         terms = {
             "jump_flight": flight,
@@ -445,6 +448,11 @@ class JumpCourse:
                 * (self.pending | self.active).float()
             ),
             "jump_leg_tuck": tuck_score * flight,
+            "jump_flight_leg_length_error": (
+                torch.abs(leg_length - self.cfg.flight_leg_target_m).mean(dim=1)
+                / max(self.cfg.clearance_reward_sigma_m, 1.0e-6)
+                * flight_tuck
+            ),
             "jump_leg_extension_speed": self.leg_extension_speed.clamp(min=0.0, max=1.5) / 1.5
             * push_contact,
             "jump_leg_asymmetry": torch.square(leg_length_difference / 0.04).clamp(max=4.0)
