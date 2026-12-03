@@ -8,10 +8,10 @@ CHECKPOINT_PATH="${CHECKPOINT_PATH:-${REPO_ROOT}/logs/rsl_rl/holepassleg_v2/2026
 NUM_ENVS="${NUM_ENVS:-16384}"
 MAX_ITERATIONS="${MAX_ITERATIONS:-3000}"
 DEVICE="${DEVICE:-cuda:0}"
-RUN_NAME="${RUN_NAME:-hpv2-jumpstair-from4000}"
+RUN_NAME="${JUMP_STAIR_RUN_NAME:-hpv2-jumpstair-no-hardguard}"
 CHECKPOINT_TAG="${CHECKPOINT_TAG:-jumpstair}"
 TENSORBOARD_VIEW_ROOT="${TENSORBOARD_VIEW_ROOT:-${REPO_ROOT}/outputs/tensorboard/holepassleg_v2_yaw_view}"
-TENSORBOARD_RUN_ALIAS="${TENSORBOARD_RUN_ALIAS:-hpv2-jumpstair-from4000}"
+TENSORBOARD_RUN_ALIAS="${TENSORBOARD_RUN_ALIAS:-hpv2-jumpstair-no-hardguard}"
 
 cd "${REPO_ROOT}"
 [[ -f "${CHECKPOINT_PATH}" ]] || {
@@ -26,10 +26,12 @@ export PYTHONPATH="${REPO_ROOT}/source/agent_world:${REPO_ROOT}/source/agent_tas
 echo "Task: Robotics-Dogleg-Holepass-Jump-Stair-v2"
 echo "Checkpoint: ${CHECKPOINT_PATH}"
 echo "Restore: policy weights + optimizer; local curriculum iteration restarts at 0"
+echo "Jump hard body-height reset: disabled; soft penalty below 17 cm remains."
 echo "Schedule: 0-499 in-place jump, root target 0.80 m / wheel-center target 0.45 m"
 echo "Schedule: 500-1499 low-speed 0.22 m platform; jump flag near platform; stable landing success"
 echo "Schedule: 1500-2999 low-speed 0.42 m platform; jump flag near platform; stable landing success"
 echo "Environments: ${NUM_ENVS}; iterations: ${MAX_ITERATIONS}; headless=true"
+echo "TensorBoard alias: ${TENSORBOARD_RUN_ALIAS} (shared 6007 dashboard)"
 
 (
   for _ in $(seq 1 180); do

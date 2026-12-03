@@ -30,7 +30,7 @@ class JumpCourseCfg:
     # Safety line for preparation/PUSH. The hard line is only a last-resort
     # numerical/geometry reset after it is crossed continuously.
     minimum_root_height_m: float = 0.190
-    hard_root_height_m: float = 0.175
+    hard_root_height_m: float | None = 0.175
     hard_root_height_duration_s: float = 0.10
     sequence_time_penalty_scale: float = 0.25
     landing_stable_s: float = 0.30
@@ -111,7 +111,7 @@ class JumpCourseCfg:
             previous_wheel_height_start = start
         if self.takeoff_timeout_s <= 0 or self.total_timeout_s <= self.takeoff_timeout_s:
             raise ValueError("total_timeout_s must exceed a positive takeoff_timeout_s")
-        if self.hard_root_height_m >= self.minimum_root_height_m:
+        if self.hard_root_height_m is not None and self.hard_root_height_m >= self.minimum_root_height_m:
             raise ValueError("hard_root_height_m must be below minimum_root_height_m")
         if self.hard_root_height_duration_s <= 0:
             raise ValueError("hard_root_height_duration_s must be positive")
@@ -325,7 +325,10 @@ class JumpCourse:
         self.takeoff_height[start] = root_height[start]
 
         preparation_or_push = self.pending | (self.phase == self.PUSH)
-        below_hard = preparation_or_push & (root_height < self.cfg.hard_root_height_m)
+        if self.cfg.hard_root_height_m is None:
+            below_hard = torch.zeros_like(preparation_or_push)
+        else:
+            below_hard = preparation_or_push & (root_height < self.cfg.hard_root_height_m)
         self.low_height_time = torch.where(
             below_hard, self.low_height_time + dt, torch.zeros_like(self.low_height_time)
         )

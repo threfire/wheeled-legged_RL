@@ -63,7 +63,7 @@ class HolepassV2JumpStairEnvCfg(HolepassV2ProgressivePretrainingEnvCfg):
             total_timeout_s=2.20,
             landing_stable_s=0.20,
             minimum_root_height_m=0.17,
-            hard_root_height_m=0.165,
+            hard_root_height_m=None,
             minimum_peak_height_m=0.75,
             push_velocity_saturation_mps=3.0,
             flight_leg_target_m=0.16,
