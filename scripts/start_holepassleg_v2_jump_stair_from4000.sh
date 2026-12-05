@@ -8,10 +8,10 @@ CHECKPOINT_PATH="${CHECKPOINT_PATH:-${REPO_ROOT}/logs/rsl_rl/holepassleg_v2/2026
 NUM_ENVS="${NUM_ENVS:-16384}"
 MAX_ITERATIONS="${MAX_ITERATIONS:-3000}"
 DEVICE="${DEVICE:-cuda:0}"
-RUN_NAME="${JUMP_STAIR_RUN_NAME:-hpv2-jumpstair-statefix}"
+RUN_NAME="${JUMP_STAIR_RUN_NAME:-hpv2-jumpstair-targets-v2}"
 CHECKPOINT_TAG="${CHECKPOINT_TAG:-jumpstair}"
 TENSORBOARD_VIEW_ROOT="${TENSORBOARD_VIEW_ROOT:-${REPO_ROOT}/outputs/tensorboard/holepassleg_v2_yaw_view}"
-TENSORBOARD_RUN_ALIAS="${TENSORBOARD_RUN_ALIAS:-hpv2-jumpstair-statefix}"
+TENSORBOARD_RUN_ALIAS="${TENSORBOARD_RUN_ALIAS:-hpv2-jumpstair-targets-v2}"
 
 cd "${REPO_ROOT}"
 [[ -f "${CHECKPOINT_PATH}" ]] || {
@@ -29,8 +29,8 @@ echo "Restore: policy weights + optimizer; local curriculum iteration restarts a
 echo "Jump hard body-height reset: disabled; soft penalty below 17 cm remains."
 echo "Stair-triggered jumps use the shared PUSH/FLIGHT/LAND course."
 echo "Schedule: 0-499 in-place jump, root target 0.80 m / wheel-center target 0.45 m"
-echo "Schedule: 500-1499 low-speed 0.22 m platform; jump flag near platform; stable landing success"
-echo "Schedule: 1500-2999 low-speed 0.42 m platform; jump flag near platform; stable landing success"
+echo "Schedule: 500-1499 0.22 m platform; jump targets root=0.65 m, wheel center=0.32 m, pass peak=0.60 m."
+echo "Schedule: 1500-2999 0.42 m platform; jump targets root=0.85 m, wheel center=0.52 m, pass peak=0.80 m."
 echo "Environments: ${NUM_ENVS}; iterations: ${MAX_ITERATIONS}; headless=true"
 echo "TensorBoard alias: ${TENSORBOARD_RUN_ALIAS} (shared 6007 dashboard)"
 

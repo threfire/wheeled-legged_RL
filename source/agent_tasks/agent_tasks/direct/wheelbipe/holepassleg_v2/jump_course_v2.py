@@ -178,6 +178,7 @@ class JumpCourse:
         self.airborne_height_progress = torch.zeros_like(self.time)
         self.reward_step_s = 1.0
         self.target_root_height = torch.full_like(self.time, cfg.target_root_height_m)
+        self.minimum_peak_height = torch.full_like(self.time, cfg.minimum_peak_height_m)
         self.target_wheel_center_height = torch.full_like(
             self.time, cfg.target_wheel_center_height_m
         )
@@ -253,9 +254,18 @@ class JumpCourse:
         self.zero_command_selected[ids] = selection & (draw < self.cfg.zero_command_fraction)
         self.pending[ids] = self.selected[ids]
         self.target_root_height[ids] = self.target_root_height_at(iteration)
+        self.minimum_peak_height[ids] = self.cfg.minimum_peak_height_m
         self.target_wheel_center_height[ids] = self.target_wheel_center_height_at(iteration)
 
-    def activate_external(self, ids: torch.Tensor, root_height: torch.Tensor) -> None:
+    def activate_external(
+        self,
+        ids: torch.Tensor,
+        root_height: torch.Tensor,
+        *,
+        target_root_height: torch.Tensor,
+        target_wheel_center_height: torch.Tensor,
+        minimum_peak_height: torch.Tensor,
+    ) -> None:
         """Start an immediate jump requested by another course, such as stairs.
 
         The stair course owns the approach command and trigger distance. Once it
@@ -297,8 +307,9 @@ class JumpCourse:
         self.previous_contact[ids] = False
         self.previous_leg_length_valid[ids] = False
         self.leg_extension_speed[ids] = 0.0
-        self.target_root_height[ids] = self.cfg.target_root_height_m
-        self.target_wheel_center_height[ids] = self.cfg.target_wheel_center_height_m
+        self.target_root_height[ids] = target_root_height[ids]
+        self.minimum_peak_height[ids] = minimum_peak_height[ids]
+        self.target_wheel_center_height[ids] = target_wheel_center_height[ids]
 
     def update_tuck_target_at_velocity_peak(
         self,
@@ -435,7 +446,7 @@ class JumpCourse:
         ) | hard_height_fail
         settled &= ~fail
         if qualify_flight:
-            finish = settled & (self.airborne_peak_height >= self.cfg.minimum_peak_height_m)
+            finish = settled & (self.airborne_peak_height >= self.minimum_peak_height)
             finish &= self.first_flight_duration + 1e-6 >= self.cfg.minimum_airborne_s
             finish &= self.airborne_peak_height - self.takeoff_height >= self.cfg.minimum_airborne_rise_m
             if tuck_limit is not None:
@@ -446,7 +457,7 @@ class JumpCourse:
             self.just_missed = settled & ~finish
             self.phase[settled | fail] = self.IDLE
         else:
-            finish = settled & (self.peak_height >= self.cfg.minimum_peak_height_m)
+            finish = settled & (self.peak_height >= self.minimum_peak_height)
             self.phase[finish | fail] = self.IDLE
         self.succeeded |= finish
         self.failed |= fail | self.just_missed

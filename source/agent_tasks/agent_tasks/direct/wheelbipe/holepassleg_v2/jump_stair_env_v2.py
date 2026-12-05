@@ -49,9 +49,11 @@ class HolepassV2JumpStairEnv(HolepassV2ProgressivePretrainingEnv):
             return height
         course = self._jump_course()
         if course is None:
-            target = torch.full_like(height, 0.80)
+            target = stair.jump_root_peak
         else:
-            target = course.target_root_height
+            target = torch.where(
+                stair.selected, stair.jump_root_peak, course.target_root_height
+            )
         return torch.where(stair.jump_flag_active, target, height)
 
     def _on_command_updated(self):
@@ -77,9 +79,11 @@ class HolepassV2JumpStairEnv(HolepassV2ProgressivePretrainingEnv):
             return obs
         course = self._jump_course()
         if course is None:
-            target = torch.full((self.num_envs,), 0.80, device=self.device)
+            target = stair.jump_root_peak
         else:
-            target = course.target_root_height
+            target = torch.where(
+                stair.selected, stair.jump_root_peak, course.target_root_height
+            )
         flag = stair.jump_flag_active
         zero = torch.zeros_like(flag)
         platform_obs = torch.stack(
@@ -115,7 +119,13 @@ class HolepassV2JumpStairEnv(HolepassV2ProgressivePretrainingEnv):
             trigger = stair.jump_flag_active & stair.selected
             trigger &= ~course.active & ~course.succeeded & ~course.failed
             if torch.any(trigger):
-                course.activate_external(trigger, self._jump_height())
+                course.activate_external(
+                    trigger,
+                    self._jump_height(),
+                    target_root_height=stair.jump_root_peak,
+                    target_wheel_center_height=stair.jump_wheel_center,
+                    minimum_peak_height=stair.jump_minimum_peak,
+                )
         terminated = terminated | failed | stair.just_succeeded
         return terminated, timed_out
 
