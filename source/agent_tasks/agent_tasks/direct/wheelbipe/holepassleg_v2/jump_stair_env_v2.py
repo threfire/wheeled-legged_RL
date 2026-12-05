@@ -107,6 +107,15 @@ class HolepassV2JumpStairEnv(HolepassV2ProgressivePretrainingEnv):
             tilt_rate=torch.linalg.norm(self.robot.data.root_ang_vel_b[:, :2], dim=-1),
             blocked=terminated | timed_out,
         )
+        # A stair trigger must enter the same two-wheel jump state machine as
+        # the standalone jump course. Keep the stair approach velocity; only
+        # the jump phase and its dense flight/landing rewards are shared.
+        course = self._jump_course()
+        if course is not None:
+            trigger = stair.jump_flag_active & stair.selected
+            trigger &= ~course.active & ~course.succeeded & ~course.failed
+            if torch.any(trigger):
+                course.activate_external(trigger, self._jump_height())
         terminated = terminated | failed | stair.just_succeeded
         return terminated, timed_out
 

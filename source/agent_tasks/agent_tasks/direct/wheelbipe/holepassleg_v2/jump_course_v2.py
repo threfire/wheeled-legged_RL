@@ -255,6 +255,51 @@ class JumpCourse:
         self.target_root_height[ids] = self.target_root_height_at(iteration)
         self.target_wheel_center_height[ids] = self.target_wheel_center_height_at(iteration)
 
+    def activate_external(self, ids: torch.Tensor, root_height: torch.Tensor) -> None:
+        """Start an immediate jump requested by another course, such as stairs.
+
+        The stair course owns the approach command and trigger distance. Once it
+        raises the trigger, this method enters the same PUSH phase used by the
+        ordinary jump curriculum, so all flight and landing rewards remain
+        shared. ``zero_command_selected`` stays false to preserve the approach
+        velocity during a moving stair jump.
+        """
+        if ids.numel() == 0:
+            return
+        self.selected[ids] = True
+        self.zero_command_selected[ids] = False
+        self.pending[ids] = False
+        self.triggered[ids] = True
+        self.succeeded[ids] = False
+        self.failed[ids] = False
+        self.was_airborne[ids] = False
+        self.first_flight_ended[ids] = False
+        self.liftoff_tucked[ids] = False
+        self.tucked_in_first_flight[ids] = False
+        self.just_succeeded[ids] = False
+        self.just_missed[ids] = False
+        self.tuck_target_active[ids] = False
+        self.phase[ids] = self.PUSH
+        self.time[ids] = 0.0
+        self.ready_time[ids] = 0.0
+        self.landing_time[ids] = 0.0
+        self.peak_height[ids] = root_height[ids]
+        self.takeoff_height[ids] = root_height[ids]
+        self.airborne_peak_height[ids] = root_height[ids]
+        self.low_height_time[ids] = 0.0
+        self.airborne_duration[ids] = 0.0
+        self.first_flight_duration[ids] = 0.0
+        self.takeoff_contact_duration[ids] = 0.0
+        self.liftoff_velocity[ids] = 0.0
+        self.peak_upward_velocity[ids] = 0.0
+        self.liftoff_bonus[ids] = 0.0
+        self.airborne_height_progress[ids] = 0.0
+        self.previous_contact[ids] = False
+        self.previous_leg_length_valid[ids] = False
+        self.leg_extension_speed[ids] = 0.0
+        self.target_root_height[ids] = self.cfg.target_root_height_m
+        self.target_wheel_center_height[ids] = self.cfg.target_wheel_center_height_m
+
     def update_tuck_target_at_velocity_peak(
         self,
         upward_velocity: torch.Tensor,
