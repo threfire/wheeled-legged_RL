@@ -179,6 +179,7 @@ class JumpCourse:
         self.reward_step_s = 1.0
         self.target_root_height = torch.full_like(self.time, cfg.target_root_height_m)
         self.minimum_peak_height = torch.full_like(self.time, cfg.minimum_peak_height_m)
+        self.external_target_active = torch.zeros_like(self.pending)
         self.target_wheel_center_height = torch.full_like(
             self.time, cfg.target_wheel_center_height_m
         )
@@ -223,8 +224,10 @@ class JumpCourse:
     def set_iteration(self, iteration: int):
         """Apply the height curriculum to every environment at iteration start."""
         target = self.target_root_height_at(iteration)
-        self.target_root_height.fill_(target)
-        self.target_wheel_center_height.fill_(self.target_wheel_center_height_at(iteration))
+        normal = ~self.external_target_active
+        self.target_root_height[normal] = target
+        self.target_wheel_center_height[normal] = self.target_wheel_center_height_at(iteration)
+        self.minimum_peak_height[normal] = self.cfg.minimum_peak_height_m
 
     def reset(self, ids: torch.Tensor, iteration: int, draw=None):
         for value in (self.pending, self.selected, self.zero_command_selected,
@@ -233,6 +236,7 @@ class JumpCourse:
                       self.first_flight_ended, self.liftoff_tucked, self.tucked_in_first_flight,
                       self.just_succeeded, self.just_missed, self.tuck_target_active):
             value[ids] = False
+        self.external_target_active[ids] = False
         self.previous_contact[ids] = False
         self.previous_leg_length[ids] = 0.0
         self.previous_leg_length_valid[ids] = False
@@ -277,6 +281,7 @@ class JumpCourse:
         if ids.numel() == 0:
             return
         self.selected[ids] = True
+        self.external_target_active[ids] = True
         self.zero_command_selected[ids] = False
         self.pending[ids] = False
         self.triggered[ids] = True
