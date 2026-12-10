@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="holepassleg_v2">
+  <!--
+    This URDF exposes the same six policy joints and two passive spring sliders
+    as the isolated holepassleg_v2 MJCF. The parallel linkage and all collision
+    geometry are simulated by MuJoCo from the sibling MJCF, not approximated
+    by this ROS description.
+  -->
+  <xacro:macro name="description">
+    <link name="base_link"/>
+    <link name="left_front1_link"/><link name="left_rear1_link"/>
+    <link name="right_front1_link"/><link name="right_rear1_link"/>
+    <link name="left_wheel_link"/><link name="right_wheel_link"/>
+    <link name="left_spring2_link"/><link name="right_spring2_link"/>
+
+    <joint name="left_front1_joint" type="continuous">
+      <parent link="base_link"/><child link="left_front1_link"/>
+      <origin xyz="0 0.14025 0"/><axis xyz="0 1 0"/>
+      <limit effort="40" velocity="17"/>
+    </joint>
+    <joint name="left_rear1_joint" type="continuous">
+      <parent link="base_link"/><child link="left_rear1_link"/>
+      <origin xyz="0 0.1784 0"/><axis xyz="0 1 0"/>
+      <limit effort="40" velocity="17"/>
+    </joint>
+    <joint name="right_front1_joint" type="continuous">
+      <parent link="base_link"/><child link="right_front1_link"/>
+      <origin xyz="0 -0.14025 0"/><axis xyz="0 1 0"/>
+      <limit effort="40" velocity="17"/>
+    </joint>
+    <joint name="right_rear1_joint" type="continuous">
+      <parent link="base_link"/><child link="right_rear1_link"/>
+      <origin xyz="0 -0.1784 0"/><axis xyz="0 1 0"/>
+      <limit effort="40" velocity="17"/>
+    </joint>
+    <joint name="left_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="left_wheel_link"/>
+      <origin xyz="0 0.2007 -0.125"/><axis xyz="0 1 0"/>
+      <limit effort="5" velocity="60"/>
+    </joint>
+    <joint name="right_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="right_wheel_link"/>
+      <origin xyz="0 -0.2007 -0.125"/><axis xyz="0 1 0"/>
+      <limit effort="5" velocity="60"/>
+    </joint>
+    <joint name="left_spring2_joint" type="prismatic">
+      <parent link="base_link"/><child link="left_spring2_link"/>
+      <origin xyz="-0.09923473 0.17405 -0.03597438"/>
+      <axis xyz="0.989414508559 0 -0.145116953705"/>
+      <limit lower="-0.001823915497" upper="0.067547048489" effort="1000" velocity="50"/>
+    </joint>
+    <joint name="right_spring2_joint" type="prismatic">
+      <parent link="base_link"/><child link="right_spring2_link"/>
+      <origin xyz="-0.09923473 -0.17405 -0.03597438"/>
+      <axis xyz="0.989414508559 0 -0.145116953705"/>
+      <limit lower="-0.001823915497" upper="0.067547048489" effort="1000" velocity="50"/>
+    </joint>
+  </xacro:macro>
+</robot>

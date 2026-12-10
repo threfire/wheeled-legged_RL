@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+# Source this file from the workspace root before build or launch.
+_wheelbipe_ws="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_wheelbipe_ros_domain_id="${ROS_DOMAIN_ID:-0}"
+_wheelbipe_ros_localhost_only="${ROS_LOCALHOST_ONLY:-1}"
+_wheelbipe_rmw_implementation="${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
+_wheelbipe_ros_distro="${ROS_DISTRO:-jazzy}"
+
+if [ -f "/opt/ros/${_wheelbipe_ros_distro}/setup.bash" ]; then
+  # shellcheck disable=SC1091
+  source "/opt/ros/${_wheelbipe_ros_distro}/setup.bash"
+else
+  echo "ROS 2 ${_wheelbipe_ros_distro} setup not found at /opt/ros/${_wheelbipe_ros_distro}/setup.bash" >&2
+  return 1 2>/dev/null || exit 1
+fi
+
+if [ -f "${_wheelbipe_ws}/setup_mujoco_env.bash" ]; then
+  # shellcheck disable=SC1091
+  source "${_wheelbipe_ws}/setup_mujoco_env.bash"
+fi
+
+if [ -f "${_wheelbipe_ws}/install/setup.bash" ]; then
+  # shellcheck disable=SC1091
+  source "${_wheelbipe_ws}/install/setup.bash"
+fi
+
+export WHEELBIPE_WS="${_wheelbipe_ws}"
+export ROS_DOMAIN_ID="${_wheelbipe_ros_domain_id}"
+# Keep the default demo on one host. Multi-host deployments must opt in after
+# choosing an isolated DDS domain and network trust boundary.
+export ROS_LOCALHOST_ONLY="${_wheelbipe_ros_localhost_only}"
+export RMW_IMPLEMENTATION="${_wheelbipe_rmw_implementation}"
+
+unset _wheelbipe_ws _wheelbipe_ros_domain_id _wheelbipe_ros_localhost_only _wheelbipe_ros_distro
+unset _wheelbipe_rmw_implementation

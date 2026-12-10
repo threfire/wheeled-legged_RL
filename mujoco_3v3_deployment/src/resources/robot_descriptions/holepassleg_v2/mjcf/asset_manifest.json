@@ -1,0 +1,151 @@
+{
+  "asset": "holepassleg_v2",
+  "source_mjcf": "/root/gpufree-data/wheeled-legged_RL/MuJoCo_Export_20261129_ThighMount/dogleg_floating.xml",
+  "source_mjcf_sha256": "80baafc6de25f1f470481b19c7dcb5d590959c55cdccad0f3934a0abead568fe",
+  "training_model_json_sha256": "bffef1545c716d15e21484e889013778fe08da3c77dc61f85e65f799f86b6314",
+  "imu_site_source_origin_m": [
+    -1.069251191868938,
+    0.8714334770710717,
+    0.1854393885272324
+  ],
+  "base_frame": "training hip reference",
+  "training_collision_inventory": {
+    "base_link": 92,
+    "feeder_link": 8,
+    "left_front1_link": 9,
+    "left_rear1_link": 11,
+    "left_rear2_link": 5,
+    "left_front2_link": 27,
+    "left_gas_spring_rear_link": 1,
+    "left_gas_spring_front_link": 1,
+    "left_front3_link": 10,
+    "left_front4_link": 8,
+    "right_front1_link": 9,
+    "right_rear1_link": 10,
+    "right_rear2_link": 6,
+    "right_front2_link": 27,
+    "right_gas_spring_rear_link": 1,
+    "right_gas_spring_front_link": 1,
+    "right_front3_link": 10,
+    "right_front4_link": 8,
+    "gimbal_yaw_link": 19,
+    "pitch_crank_link": 4,
+    "pitch_rod_link": 5,
+    "gimbal_pitch_link": 38,
+    "chassis_roller_1_link": {
+      "radius": 0.019997002143200875,
+      "width": 0.013000000848816699,
+      "center": [
+        -3.231650884394366e-11,
+        -0.0005000001341103882,
+        -7.867248692783324e-10
+      ]
+    },
+    "chassis_roller_2_link": {
+      "radius": 0.019999808381690798,
+      "width": 0.013000000308791709,
+      "center": [
+        8.130711520726308e-10,
+        0.006999999865889837,
+        2.107130095407861e-11
+      ]
+    },
+    "chassis_roller_8_link": {
+      "radius": 0.019999808381690798,
+      "width": 0.013000000308791709,
+      "center": [
+        8.130713741172357e-10,
+        -0.003000000134110616,
+        2.107085686486876e-11
+      ]
+    },
+    "chassis_roller_3_link": {
+      "radius": 0.019999808381690798,
+      "width": 0.013000000308791709,
+      "center": [
+        8.130713741172357e-10,
+        0.006999999865889837,
+        2.107130095407861e-11
+      ]
+    },
+    "chassis_roller_4_link": {
+      "radius": 0.019999808381690798,
+      "width": 0.013000000308791709,
+      "center": [
+        8.130711520726308e-10,
+        -0.0005000001341102255,
+        2.107174504328846e-11
+      ]
+    },
+    "chassis_roller_7_link": {
+      "radius": 0.019999808381690798,
+      "width": 0.013000000308791709,
+      "center": [
+        8.130713741172357e-10,
+        0.015999999865889514,
+        2.107174504328846e-11
+      ]
+    },
+    "chassis_roller_5_link": {
+      "radius": 0.01999293209237543,
+      "width": 0.013000000510092934,
+      "center": [
+        -3.318620551973073e-11,
+        0.008999999865889329,
+        -7.84181540883222e-10
+      ]
+    },
+    "chassis_roller_6_link": {
+      "radius": 0.019997652591346657,
+      "width": 0.01300000046478109,
+      "center": [
+        -4.177551186923534e-11,
+        -0.000500000134110386,
+        -7.54812178038744e-10
+      ]
+    },
+    "left_wheel_link": {
+      "radius": 0.06,
+      "width": 0.030000001897489314,
+      "center": [
+        0.0,
+        0.022999999683190886,
+        0.0
+      ]
+    },
+    "right_wheel_link": {
+      "radius": 0.06,
+      "width": 0.03000000223220161,
+      "center": [
+        0.0,
+        -0.022999999515843177,
+        0.0
+      ]
+    }
+  },
+  "robot_self_collision": false,
+  "deployment_mjcf": "src/resources/robot_descriptions/holepassleg_v2/mjcf/holepassleg_v2.xml",
+  "deployment_mjcf_sha256": "929a78a1b4db909f7652d468f343322cf98ae3f5949dd23104354dabfb377fc7",
+  "joint_name_mapping": {
+    "left_hip_thigh": "left_front1_joint",
+    "left_hip_upper": "left_rear1_joint",
+    "right_hip_thigh": "right_front1_joint",
+    "right_hip_upper": "right_rear1_joint",
+    "left_wheel": "left_wheel_joint",
+    "right_wheel": "right_wheel_joint",
+    "left_gas_spring_slider": "left_spring2_joint",
+    "right_gas_spring_slider": "right_spring2_joint"
+  },
+  "rear_hip_motors_parented_to_base_link": true,
+  "slider_range_m": [
+    -0.0018239154973895973,
+    0.06754704848918967
+  ],
+  "neutral_keyframe": "holepassleg_v2_neutral",
+  "qpos_size": 38,
+  "closure_count": 14,
+  "neutral_max_closure_error_mm": 2.0855201897122366e-10,
+  "mesh_count": 204,
+  "reset_ik_table": "holepassleg_v2_reset_ik.csv",
+  "reset_ik_table_sha256": "27eff8fa1ac53cdc025623550ea9414ab685dc71d8502aaccc5ae6dafb192760"
+}

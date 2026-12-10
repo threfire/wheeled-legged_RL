@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="holepassleg_v2">
+  <xacro:macro name="ros2control" params="name backend='sim'">
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <xacro:if value="${backend == 'sim'}">
+          <plugin>mujoco_ros2_control/MujocoSystem</plugin>
+          <param name="initial_keyframe_name">holepassleg_v2_neutral</param>
+          <param name="dogleg_gimbal_enabled">true</param>
+          <param name="dogleg_gimbal_heading_control_enabled">false</param>
+          <param name="dogleg_gimbal_pitch_from_keyframe">true</param>
+          <param name="gas_spring_model_enabled">true</param>
+          <param name="gas_spring_q_min">-0.0018239154973895973</param>
+          <param name="gas_spring_q_max">0.06754704848918967</param>
+          <param name="gas_spring_force_at_q_min">600.0</param>
+          <param name="gas_spring_force_at_q_max">400.0</param>
+          <param name="gas_spring_manual_passive_enabled">true</param>
+          <param name="gas_spring_manual_viscous_damping">50.0</param>
+          <param name="gas_spring_manual_static_friction">0.0</param>
+          <param name="gas_spring_manual_velocity_epsilon">0.01</param>
+          <param name="dogleg_virtual_gas_spring_enabled">false</param>
+        </xacro:if>
+      </hardware>
+      <xacro:macro name="drive_joint" params="joint initial">
+        <joint name="${joint}">
+          <param name="actuator_model_enabled">false</param>
+          <param name="angle_wrap_enabled">false</param>
+          <command_interface name="position"/><command_interface name="velocity"/>
+          <command_interface name="effort"><param name="min">-40</param><param name="max">40</param></command_interface>
+          <command_interface name="kp"/><command_interface name="kd"/>
+          <state_interface name="position"><param name="initial_value">${initial}</param></state_interface>
+          <state_interface name="velocity"/><state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+      <!-- Keep the 4 leg interfaces in the Isaac policy action/observation order:
+           left-front, right-front, left-rear, right-rear. -->
+      <xacro:drive_joint joint="left_front1_joint" initial="0"/>
+      <xacro:drive_joint joint="right_front1_joint" initial="0"/>
+      <xacro:drive_joint joint="left_rear1_joint" initial="0"/>
+      <xacro:drive_joint joint="right_rear1_joint" initial="0"/>
+      <joint name="left_wheel_joint">
+        <command_interface name="position"/><command_interface name="velocity"/>
+        <command_interface name="effort"><param name="min">-5</param><param name="max">5</param></command_interface>
+        <command_interface name="kp"/><command_interface name="kd"/>
+        <state_interface name="position"><param name="initial_value">0</param></state_interface>
+        <state_interface name="velocity"/><state_interface name="effort"/>
+      </joint>
+      <joint name="right_wheel_joint">
+        <command_interface name="position"/><command_interface name="velocity"/>
+        <command_interface name="effort"><param name="min">-5</param><param name="max">5</param></command_interface>
+        <command_interface name="kp"/><command_interface name="kd"/>
+        <state_interface name="position"><param name="initial_value">0</param></state_interface>
+        <state_interface name="velocity"/><state_interface name="effort"/>
+      </joint>
+      <joint name="left_spring2_joint">
+        <command_interface name="position"/><command_interface name="velocity"/>
+        <command_interface name="effort"><param name="min">-1000</param><param name="max">1000</param></command_interface>
+        <command_interface name="kp"/><command_interface name="kd"/>
+        <state_interface name="position"><param name="initial_value">0</param></state_interface>
+        <state_interface name="velocity"/><state_interface name="effort"/>
+      </joint>
+      <joint name="right_spring2_joint">
+        <command_interface name="position"/><command_interface name="velocity"/>
+        <command_interface name="effort"><param name="min">-1000</param><param name="max">1000</param></command_interface>
+        <command_interface name="kp"/><command_interface name="kd"/>
+        <state_interface name="position"><param name="initial_value">0</param></state_interface>
+        <state_interface name="velocity"/><state_interface name="effort"/>
+      </joint>
+      <sensor name="imu">
+        <state_interface name="orientation.x"/><state_interface name="orientation.y"/>
+        <state_interface name="orientation.z"/><state_interface name="orientation.w"/>
+        <state_interface name="angular_velocity.x"/><state_interface name="angular_velocity.y"/>
+        <state_interface name="angular_velocity.z"/><state_interface name="linear_acceleration.x"/>
+        <state_interface name="linear_acceleration.y"/><state_interface name="linear_acceleration.z"/>
+      </sensor>
+    </ros2_control>
+  </xacro:macro>
+</robot>

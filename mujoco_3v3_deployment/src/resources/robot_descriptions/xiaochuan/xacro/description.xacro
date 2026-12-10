@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="xiaochuan">
+  <xacro:macro name="description">
+    <link name="base_link"/>
+    <xacro:macro name="joint_description" params="joint effort speed">
+      <link name="${joint}_link"/>
+      <joint name="${joint}" type="continuous">
+        <parent link="base_link"/><child link="${joint}_link"/>
+        <axis xyz="0 1 0"/>
+        <limit effort="${effort}" velocity="${speed}"/>
+      </joint>
+    </xacro:macro>
+    <xacro:joint_description joint="left_hip" effort="1.8" speed="30.0"/>
+    <xacro:joint_description joint="left_rocker_base" effort="1.8" speed="30.0"/>
+    <xacro:joint_description joint="right_base_thigh" effort="1.8" speed="30.0"/>
+    <xacro:joint_description joint="right_rocker_base" effort="1.8" speed="30.0"/>
+    <xacro:joint_description joint="left_foot_wheel" effort="0.8" speed="43.56341812977847"/>
+    <xacro:joint_description joint="right_foot_wheel" effort="0.8" speed="43.56341812977847"/>
+  </xacro:macro>
+</robot>

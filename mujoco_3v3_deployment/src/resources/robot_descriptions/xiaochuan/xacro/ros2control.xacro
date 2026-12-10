@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="xiaochuan">
+  <xacro:macro name="ros2control" params="name backend='sim'">
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <xacro:if value="${backend == 'sim'}">
+          <plugin>mujoco_ros2_control/MujocoSystem</plugin>
+          <param name="initial_keyframe_name">xiaochuan_neutral</param>
+        </xacro:if>
+      </hardware>
+      <xacro:macro name="drive_joint" params="joint initial effort wrap">
+        <joint name="${joint}">
+          <param name="angle_wrap_enabled">${wrap}</param>
+          <command_interface name="position"/><command_interface name="velocity"/>
+          <command_interface name="effort">
+            <param name="min">${-effort}</param><param name="max">${effort}</param>
+          </command_interface>
+          <command_interface name="kp"/><command_interface name="kd"/>
+          <state_interface name="position"><param name="initial_value">${initial}</param></state_interface>
+          <state_interface name="velocity"/><state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+      <xacro:drive_joint joint="left_hip" initial="0.07949090003967285" effort="1.8" wrap="true"/>
+      <xacro:drive_joint joint="left_rocker_base" initial="-0.07949090003967285" effort="1.8" wrap="true"/>
+      <xacro:drive_joint joint="right_base_thigh" initial="-0.07949090003967285" effort="1.8" wrap="true"/>
+      <xacro:drive_joint joint="right_rocker_base" initial="0.07949090003967285" effort="1.8" wrap="true"/>
+      <xacro:drive_joint joint="left_foot_wheel" initial="0.0" effort="0.8" wrap="false"/>
+      <xacro:drive_joint joint="right_foot_wheel" initial="0.0" effort="0.8" wrap="false"/>
+      <sensor name="imu">
+        <state_interface name="orientation.x"/><state_interface name="orientation.y"/>
+        <state_interface name="orientation.z"/><state_interface name="orientation.w"/>
+        <state_interface name="angular_velocity.x"/><state_interface name="angular_velocity.y"/>
+        <state_interface name="angular_velocity.z"/><state_interface name="linear_acceleration.x"/>
+        <state_interface name="linear_acceleration.y"/><state_interface name="linear_acceleration.z"/>
+      </sensor>
+    </ros2_control>
+  </xacro:macro>
+</robot>

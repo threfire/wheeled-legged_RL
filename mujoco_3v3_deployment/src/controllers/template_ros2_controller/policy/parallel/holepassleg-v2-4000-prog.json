@@ -1,0 +1,28 @@
+{
+  "checkpoint": "/root/gpufree-data/wheeled-legged_RL/logs/rsl_rl/holepassleg_v2/2026-12-02_22-03-08_hpv2-progressive-readyjump-5pct-16384-resume2000/model_4000_prog.pt",
+  "checkpoint_iteration": 4000,
+  "checkpoint_sha256": "b78f026e6c70111a728981121e5f1f46a846fef83894160786317baba968d3e8",
+  "onnx": "/root/gpufree-data/wheeled-legged_RL/checkpoints/holepassleg_v2/model_4000_prog.onnx",
+  "onnx_sha256": "ac8b94c3ff675035982a15f1376f9cf1b81fa675b7adcdbac1b180a8603664ed",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "actor_hidden_dims": [
+    256,
+    128,
+    64
+  ],
+  "activation": "elu",
+  "empirical_normalization": false,
+  "max_abs_pytorch_onnx_error": 1.1920928955078125e-06,
+  "validation_inputs": [
+    "zeros",
+    "normal_std_0.25",
+    "normal_std_1.0"
+  ]
+}

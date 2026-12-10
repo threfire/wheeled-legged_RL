@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="dogleg">
+  <!--
+    The MuJoCo XML contains the complete closed-chain mechanism.  This URDF
+    intentionally exposes only the six policy joints and the two legacy
+    spring slots required by the deployment controller; passive linkage joints
+    stay internal to MuJoCo.
+  -->
+  <xacro:macro name="description">
+    <link name="base_link"/>
+
+    <link name="left_front1_link"/>
+    <link name="left_rear1_link"/>
+    <link name="right_front1_link"/>
+    <link name="right_rear1_link"/>
+    <link name="left_wheel_link"/>
+    <link name="right_wheel_link"/>
+    <link name="left_spring2_link"/>
+    <link name="right_spring2_link"/>
+
+    <joint name="left_front1_joint" type="continuous">
+      <parent link="base_link"/><child link="left_front1_link"/>
+      <origin xyz="0 0.181 0"/><axis xyz="0 0 1"/>
+      <limit effort="50" velocity="17"/>
+    </joint>
+    <joint name="left_rear1_joint" type="continuous">
+      <parent link="base_link"/><child link="left_rear1_link"/>
+      <origin xyz="0 0.181 0"/><axis xyz="0 0 1"/>
+      <limit effort="50" velocity="17"/>
+    </joint>
+    <joint name="right_front1_joint" type="continuous">
+      <parent link="base_link"/><child link="right_front1_link"/>
+      <origin xyz="0 -0.181 0"/><axis xyz="0 0 1"/>
+      <limit effort="50" velocity="17"/>
+    </joint>
+    <joint name="right_rear1_joint" type="continuous">
+      <parent link="base_link"/><child link="right_rear1_link"/>
+      <origin xyz="0 -0.181 0"/><axis xyz="0 0 1"/>
+      <limit effort="50" velocity="17"/>
+    </joint>
+    <joint name="left_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="left_wheel_link"/>
+      <origin xyz="0.203 0.142 0"/><axis xyz="0 0 1"/>
+      <limit effort="5" velocity="60"/>
+    </joint>
+    <joint name="right_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="right_wheel_link"/>
+      <origin xyz="0.203 -0.142 0"/><axis xyz="0 0 1"/>
+      <limit effort="5" velocity="60"/>
+    </joint>
+    <joint name="left_spring2_joint" type="continuous">
+      <parent link="base_link"/><child link="left_spring2_link"/>
+      <origin xyz="-0.270 -0.090 -0.087"/><axis xyz="0 0 1"/>
+      <limit effort="10000" velocity="300"/>
+    </joint>
+    <joint name="right_spring2_joint" type="continuous">
+      <parent link="base_link"/><child link="right_spring2_link"/>
+      <origin xyz="0.270 0.103 -0.087"/><axis xyz="0 0 1"/>
+      <limit effort="10000" velocity="300"/>
+    </joint>
+  </xacro:macro>
+</robot>

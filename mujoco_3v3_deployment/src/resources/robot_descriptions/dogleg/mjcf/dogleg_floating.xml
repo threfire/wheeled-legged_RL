@@ -1,0 +1,774 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="dogleg_floating">
+  <compiler angle="radian" meshdir="meshes" balanceinertia="true" boundmass="1e-6" boundinertia="1e-12" />
+  <option timestep="0.002" />
+  <asset>
+    <!-- 3v3 terrain imported from wheeled-legged_RL/地图模型.STL. The source
+         model is in millimetres, hence the 0.001 scale. Components stay
+         separate so MuJoCo does not replace the course with one convex hull. -->
+    <material name="map_3v3_material" rgba="0.32 0.34 0.38 1" />
+    <mesh name="map_3v3_component_00" file="map_3v3_component_00.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_01" file="map_3v3_component_01.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_02" file="map_3v3_component_02.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_03" file="map_3v3_component_03.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_04" file="map_3v3_component_04.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_05" file="map_3v3_component_05.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_06" file="map_3v3_component_06.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_07" file="map_3v3_component_07.stl" scale="0.001 0.001 0.001" />
+    <mesh name="map_3v3_component_08" file="map_3v3_component_08.stl" scale="0.001 0.001 0.001" />
+    <mesh name="mesh_61263852c7ff" file="mesh_61263852c7ffa34e.stl" />
+    <mesh name="mesh_abd2cc36d4b3" file="mesh_abd2cc36d4b3902b.stl" />
+    <mesh name="mesh_ca0de3520c56" file="mesh_ca0de3520c566659.stl" />
+    <mesh name="mesh_c56c8b79468c" file="mesh_c56c8b79468c3040.stl" />
+    <mesh name="mesh_682e6101e2e0" file="mesh_682e6101e2e094fc.stl" />
+    <mesh name="mesh_d5a676188e68" file="mesh_d5a676188e685924.stl" />
+    <mesh name="mesh_a407710cc568" file="mesh_a407710cc568d3c6.stl" />
+    <mesh name="mesh_f6adeaa842d8" file="mesh_f6adeaa842d8e808.stl" />
+    <mesh name="mesh_a191b33c062d" file="mesh_a191b33c062dc678.stl" />
+    <mesh name="mesh_19c0ccf12643" file="mesh_19c0ccf12643a8d6.stl" />
+    <mesh name="mesh_b23d782f5292" file="mesh_b23d782f529265a8.stl" />
+    <mesh name="mesh_4b7cf67440cb" file="mesh_4b7cf67440cba815.stl" />
+    <mesh name="mesh_e001d95ea3d5" file="mesh_e001d95ea3d589c4.stl" />
+    <mesh name="mesh_d795d3d863a4" file="mesh_d795d3d863a430fb.stl" />
+    <mesh name="mesh_ab631abe63ae" file="mesh_ab631abe63ae580a.stl" />
+    <mesh name="mesh_27935062c737" file="mesh_27935062c737c417.stl" />
+    <mesh name="mesh_a912f56ae9ef" file="mesh_a912f56ae9eff482.stl" />
+    <mesh name="mesh_0ef7f837a324" file="mesh_0ef7f837a3245e03.stl" />
+    <mesh name="mesh_f350285923c5" file="mesh_f350285923c5c09f.stl" />
+    <mesh name="mesh_f71a2356cdd2" file="mesh_f71a2356cdd29998.stl" />
+    <mesh name="mesh_ff8a50a20d2d" file="mesh_ff8a50a20d2d5260.stl" />
+    <mesh name="mesh_f06958fa6ffc" file="mesh_f06958fa6ffcb6cb.stl" />
+    <mesh name="mesh_9206067d560f" file="mesh_9206067d560f13bd.stl" />
+    <mesh name="mesh_93ee10825595" file="mesh_93ee108255956f2d.stl" />
+    <mesh name="mesh_5402b195050e" file="mesh_5402b195050ee9c1.stl" />
+    <mesh name="mesh_15d9045248a9" file="mesh_15d9045248a9e9b4.stl" />
+    <mesh name="mesh_30e780466d0b" file="mesh_30e780466d0ba1f6.stl" />
+    <mesh name="mesh_72f599b81364" file="mesh_72f599b81364f635.stl" />
+    <mesh name="mesh_5a224d898905" file="mesh_5a224d898905b846.stl" />
+    <mesh name="mesh_1775344203b3" file="mesh_1775344203b3c40b.stl" />
+    <mesh name="mesh_43636beff3cf" file="mesh_43636beff3cfaff1.stl" />
+    <mesh name="mesh_f9a871fb7b40" file="mesh_f9a871fb7b40c4f2.stl" />
+    <mesh name="mesh_636c90d8d838" file="mesh_636c90d8d8387df5.stl" />
+    <mesh name="mesh_73449ae46c30" file="mesh_73449ae46c306e15.stl" />
+    <mesh name="mesh_2991e1ec37c4" file="mesh_2991e1ec37c4f0f0.stl" />
+    <mesh name="mesh_26e8524274f0" file="mesh_26e8524274f0a08a.stl" />
+    <mesh name="mesh_8717f65f572a" file="mesh_8717f65f572af643.stl" />
+    <mesh name="mesh_44be82b7c9c1" file="mesh_44be82b7c9c1f13a.stl" />
+    <mesh name="mesh_26fc3be2f108" file="mesh_26fc3be2f108d89f.stl" />
+    <mesh name="mesh_d5225e7c2b07" file="mesh_d5225e7c2b076b3a.stl" />
+    <mesh name="mesh_30ce5e3050d5" file="mesh_30ce5e3050d56416.stl" />
+    <mesh name="mesh_5ac1948fa69a" file="mesh_5ac1948fa69a0208.stl" />
+    <mesh name="mesh_d49c54a59084" file="mesh_d49c54a590840762.stl" />
+    <mesh name="mesh_535d98203139" file="mesh_535d982031399fc7.stl" />
+    <mesh name="mesh_75757e2a0706" file="mesh_75757e2a07066058.stl" />
+    <mesh name="mesh_0669ed9dcfc3" file="mesh_0669ed9dcfc3717b.stl" />
+    <mesh name="mesh_ef11d34b7afc" file="mesh_ef11d34b7afc08d3.stl" />
+    <mesh name="mesh_a424c1360e76" file="mesh_a424c1360e7655cb.stl" />
+    <mesh name="mesh_a57d27004201" file="mesh_a57d27004201d2f2.stl" />
+    <mesh name="mesh_30c722221a23" file="mesh_30c722221a23a272.stl" />
+    <mesh name="mesh_eee23ee21b24" file="mesh_eee23ee21b244556.stl" />
+    <mesh name="mesh_0e736edbca0d" file="mesh_0e736edbca0d62e5.stl" />
+    <mesh name="mesh_bd52894eaf30" file="mesh_bd52894eaf306adb.stl" />
+    <mesh name="mesh_029a8fdcb637" file="mesh_029a8fdcb6379b9d.stl" />
+    <mesh name="mesh_3057647dcc1b" file="mesh_3057647dcc1b23f4.stl" />
+    <mesh name="mesh_3891a10fd043" file="mesh_3891a10fd04308c6.stl" />
+    <mesh name="mesh_9c5a716ad5af" file="mesh_9c5a716ad5af1cee.stl" />
+    <mesh name="mesh_df127555d919" file="mesh_df127555d919cd38.stl" />
+    <mesh name="mesh_723cb6d64e34" file="mesh_723cb6d64e34199a.stl" />
+    <mesh name="mesh_1bf480f54d08" file="mesh_1bf480f54d08ceb4.stl" />
+    <mesh name="mesh_09e953f707c3" file="mesh_09e953f707c32661.stl" />
+    <mesh name="mesh_56ba7bd6d4c1" file="mesh_56ba7bd6d4c1eea6.stl" />
+    <mesh name="mesh_74bc693d8b4d" file="mesh_74bc693d8b4d7205.stl" />
+    <mesh name="mesh_ee1cd77dcc49" file="mesh_ee1cd77dcc491e89.stl" />
+    <mesh name="mesh_f9a8b41bc13d" file="mesh_f9a8b41bc13dcee6.stl" />
+    <mesh name="mesh_f0d49c80398e" file="mesh_f0d49c80398e4f48.stl" />
+    <mesh name="mesh_74a97b151650" file="mesh_74a97b151650ac81.stl" />
+    <mesh name="mesh_cb14fc97dd8c" file="mesh_cb14fc97dd8ce0fa.stl" />
+    <mesh name="mesh_20bb668fe80a" file="mesh_20bb668fe80a9239.stl" />
+    <mesh name="mesh_89104a1fce41" file="mesh_89104a1fce410270.stl" />
+    <mesh name="mesh_0ddd25a2d90c" file="mesh_0ddd25a2d90c2f68.stl" />
+    <mesh name="mesh_47b1279ca8d8" file="mesh_47b1279ca8d865dd.stl" />
+    <mesh name="mesh_4536d45dd7ce" file="mesh_4536d45dd7ce9a3f.stl" />
+    <mesh name="mesh_7bc3a100c506" file="mesh_7bc3a100c506e690.stl" />
+    <mesh name="mesh_40d349903c36" file="mesh_40d349903c3666dd.stl" />
+    <mesh name="mesh_49bf7fbe63f7" file="mesh_49bf7fbe63f7be3d.stl" />
+    <mesh name="mesh_187a6e598510" file="mesh_187a6e5985109f5f.stl" />
+    <mesh name="mesh_9deb1e5682ef" file="mesh_9deb1e5682ef12a2.stl" />
+    <mesh name="mesh_5c993690db48" file="mesh_5c993690db48ef1a.stl" />
+    <mesh name="mesh_5767cd849987" file="mesh_5767cd8499877f66.stl" />
+    <mesh name="mesh_393b5ef3dd68" file="mesh_393b5ef3dd6893fb.stl" />
+    <mesh name="mesh_4163272fb952" file="mesh_4163272fb9521b9a.stl" />
+    <mesh name="mesh_7e88bd96b142" file="mesh_7e88bd96b14293b5.stl" />
+    <mesh name="mesh_e5da8932f69e" file="mesh_e5da8932f69e45dc.stl" />
+    <mesh name="mesh_606a8821a7f5" file="mesh_606a8821a7f52138.stl" />
+    <mesh name="mesh_d2d635a24c08" file="mesh_d2d635a24c082939.stl" />
+    <mesh name="mesh_0284b3622cde" file="mesh_0284b3622cdee989.stl" />
+    <mesh name="mesh_a210abf8a921" file="mesh_a210abf8a9218e3a.stl" />
+    <mesh name="mesh_368429f6b5bd" file="mesh_368429f6b5bd132a.stl" />
+    <mesh name="mesh_a49ebb03079d" file="mesh_a49ebb03079db21e.stl" />
+    <mesh name="mesh_6c4b8ae68f55" file="mesh_6c4b8ae68f553619.stl" />
+    <mesh name="mesh_6905a39c5974" file="mesh_6905a39c59745e44.stl" />
+    <mesh name="mesh_36477dce9fbc" file="mesh_36477dce9fbc05a6.stl" />
+    <mesh name="mesh_8e76ea862d87" file="mesh_8e76ea862d873393.stl" />
+    <mesh name="mesh_1f07d497d7a8" file="mesh_1f07d497d7a81ed4.stl" />
+    <mesh name="mesh_a357db1d5f8f" file="mesh_a357db1d5f8fde08.stl" />
+    <mesh name="mesh_2aed40cad651" file="mesh_2aed40cad65104ff.stl" />
+    <mesh name="mesh_1878cef39f47" file="mesh_1878cef39f47fd0c.stl" />
+    <mesh name="mesh_0598f10b5a72" file="mesh_0598f10b5a7216a2.stl" />
+    <mesh name="mesh_2ca0d37dfc87" file="mesh_2ca0d37dfc878f6a.stl" />
+    <mesh name="mesh_39e8bacda9ff" file="mesh_39e8bacda9ff5420.stl" />
+    <mesh name="mesh_072275cbd1c6" file="mesh_072275cbd1c66f77.stl" />
+    <mesh name="mesh_e034accac284" file="mesh_e034accac28441fe.stl" />
+    <mesh name="mesh_bb52f19be643" file="mesh_bb52f19be6439dcf.stl" />
+    <mesh name="mesh_b3274cd38a70" file="mesh_b3274cd38a70c428.stl" />
+    <mesh name="mesh_f04f40dc8262" file="mesh_f04f40dc82628a06.stl" />
+    <mesh name="mesh_7ee130fd875d" file="mesh_7ee130fd875daac6.stl" />
+    <mesh name="mesh_14f0ecc9191c" file="mesh_14f0ecc9191c77dd.stl" />
+    <mesh name="mesh_28668c2efc3d" file="mesh_28668c2efc3dd93e.stl" />
+    <mesh name="mesh_6bee1bd38285" file="mesh_6bee1bd38285b0c9.stl" />
+    <mesh name="mesh_00ea0b2d873b" file="mesh_00ea0b2d873b7b7b.stl" />
+    <mesh name="mesh_3927fb9a898d" file="mesh_3927fb9a898d60e1.stl" />
+    <mesh name="mesh_0d9f123be2da" file="mesh_0d9f123be2da3fa8.stl" />
+    <mesh name="mesh_d21607892df8" file="mesh_d21607892df89490.stl" />
+    <mesh name="mesh_e8a40cdcf8a8" file="mesh_e8a40cdcf8a8f021.stl" />
+    <mesh name="mesh_6a68c4f3cd0e" file="mesh_6a68c4f3cd0e0403.stl" />
+    <mesh name="mesh_ae2a511d0e90" file="mesh_ae2a511d0e90a37d.stl" />
+    <mesh name="mesh_a9bf1b64598c" file="mesh_a9bf1b64598c8e9d.stl" />
+    <mesh name="mesh_b6c7ebff5e4c" file="mesh_b6c7ebff5e4c9e86.stl" />
+    <mesh name="mesh_ddfd9183f22d" file="mesh_ddfd9183f22d34a5.stl" />
+    <mesh name="mesh_ea0e43ba5ac1" file="mesh_ea0e43ba5ac1a1ff.stl" />
+    <mesh name="mesh_d4af26c1621e" file="mesh_d4af26c1621ea7c6.stl" />
+    <mesh name="mesh_c96f2fbfc17b" file="mesh_c96f2fbfc17bcd21.stl" />
+    <mesh name="mesh_37341c7f4638" file="mesh_37341c7f463819b7.stl" />
+    <mesh name="mesh_34830755458f" file="mesh_34830755458f8827.stl" />
+    <mesh name="mesh_e941082121f4" file="mesh_e941082121f49ea3.stl" />
+    <mesh name="mesh_83325c2047a5" file="mesh_83325c2047a566a8.stl" />
+    <mesh name="mesh_f1fed16a8c53" file="mesh_f1fed16a8c53932c.stl" />
+    <mesh name="mesh_e9d0b9157dd4" file="mesh_e9d0b9157dd42899.stl" />
+    <mesh name="mesh_b938dffe3bfb" file="mesh_b938dffe3bfb648d.stl" />
+    <mesh name="mesh_a7aaef5777ef" file="mesh_a7aaef5777efe483.stl" />
+    <mesh name="mesh_eda82a99a845" file="mesh_eda82a99a8455e9b.stl" />
+    <mesh name="mesh_01dc012ee196" file="mesh_01dc012ee196e6bf.stl" />
+    <mesh name="mesh_9219881f2c31" file="mesh_9219881f2c31c64b.stl" />
+    <mesh name="mesh_7a7b07addea0" file="mesh_7a7b07addea02408.stl" />
+    <mesh name="mesh_04fcf748b3d9" file="mesh_04fcf748b3d92808.stl" />
+    <mesh name="mesh_7392ef36c530" file="mesh_7392ef36c5309036.stl" />
+    <mesh name="mesh_6df6b9036110" file="mesh_6df6b90361106b93.stl" />
+    <mesh name="mesh_baf887ebcba5" file="mesh_baf887ebcba56bd9.stl" />
+    <mesh name="mesh_fd2b23624e86" file="mesh_fd2b23624e865c52.stl" />
+    <mesh name="mesh_dc8e18c47d80" file="mesh_dc8e18c47d80a2ea.stl" />
+    <mesh name="mesh_837d9270ac2d" file="mesh_837d9270ac2def41.stl" />
+    <mesh name="mesh_220c3d319fef" file="mesh_220c3d319fefc6c4.stl" />
+    <mesh name="mesh_438756417698" file="mesh_438756417698dd9a.stl" />
+    <mesh name="mesh_bb18560bea8e" file="mesh_bb18560bea8e24f6.stl" />
+    <mesh name="mesh_8c7aa1110550" file="mesh_8c7aa1110550cf66.stl" />
+    <mesh name="mesh_680ae3582564" file="mesh_680ae35825644dfb.stl" />
+    <mesh name="mesh_893b841b4810" file="mesh_893b841b4810eac4.stl" />
+    <mesh name="mesh_9991a17f1f05" file="mesh_9991a17f1f052d76.stl" />
+    <mesh name="mesh_93874396d214" file="mesh_93874396d2143297.stl" />
+    <mesh name="mesh_23e71f949081" file="mesh_23e71f949081b93d.stl" />
+    <mesh name="mesh_d9674fd42d5c" file="mesh_d9674fd42d5c34cd.stl" />
+    <mesh name="mesh_2ddb03f874cb" file="mesh_2ddb03f874cb7d4f.stl" />
+    <mesh name="mesh_708ceae36d97" file="mesh_708ceae36d97c2d8.stl" />
+    <mesh name="mesh_cd216665006a" file="mesh_cd216665006ac6cb.stl" />
+    <mesh name="mesh_258af10f2468" file="mesh_258af10f2468e2e7.stl" />
+    <mesh name="mesh_ec4c0253ddd5" file="mesh_ec4c0253ddd5b143.stl" />
+    <mesh name="mesh_434b7adf86cc" file="mesh_434b7adf86ccaa3c.stl" />
+    <mesh name="mesh_db1c95346247" file="mesh_db1c953462478f40.stl" />
+    <mesh name="mesh_93d351e4cd6a" file="mesh_93d351e4cd6ab750.stl" />
+    <mesh name="mesh_227d53d471b5" file="mesh_227d53d471b5640b.stl" />
+    <mesh name="mesh_9fa70b10cff4" file="mesh_9fa70b10cff4fd4d.stl" />
+    <mesh name="mesh_10f9dafb66b6" file="mesh_10f9dafb66b6f178.stl" />
+    <mesh name="mesh_703b39caab7c" file="mesh_703b39caab7cc60f.stl" />
+    <mesh name="mesh_cbac1eec663a" file="mesh_cbac1eec663ad867.stl" />
+    <mesh name="mesh_550ee93b6ba5" file="mesh_550ee93b6ba596ff.stl" />
+    <mesh name="mesh_2b733d673cf7" file="mesh_2b733d673cf73fd1.stl" />
+    <mesh name="mesh_568519f1f71d" file="mesh_568519f1f71dd695.stl" />
+    <mesh name="mesh_a9eec163a1d7" file="mesh_a9eec163a1d7963a.stl" />
+    <mesh name="mesh_33b882db25ed" file="mesh_33b882db25ed13b3.stl" />
+    <mesh name="mesh_7b1d62b607fc" file="mesh_7b1d62b607fcc7c8.stl" />
+    <mesh name="mesh_d6fa28ff57cc" file="mesh_d6fa28ff57ccb9e9.stl" />
+    <mesh name="mesh_f181e9c80c16" file="mesh_f181e9c80c1672e1.stl" />
+    <mesh name="mesh_32c65987e709" file="mesh_32c65987e7090dfd.stl" />
+    <mesh name="mesh_a9b1691dbb06" file="mesh_a9b1691dbb061b17.stl" />
+    <mesh name="mesh_a66e512ecf69" file="mesh_a66e512ecf694fb6.stl" />
+    <mesh name="mesh_2378a4cb1889" file="mesh_2378a4cb18893738.stl" />
+    <mesh name="mesh_73271f55cfe1" file="mesh_73271f55cfe1fb68.stl" />
+    <mesh name="mesh_0a93bb6ad9e2" file="mesh_0a93bb6ad9e2c58c.stl" />
+    <mesh name="mesh_9bbbc663c3cd" file="mesh_9bbbc663c3cd1f50.stl" />
+    <mesh name="mesh_6f1e5d451dbd" file="mesh_6f1e5d451dbd218f.stl" />
+    <mesh name="mesh_5a23bd627135" file="mesh_5a23bd6271352e6f.stl" />
+    <mesh name="mesh_d14a38809040" file="mesh_d14a388090401d64.stl" />
+    <mesh name="mesh_f0c3a3cad695" file="mesh_f0c3a3cad6953d86.stl" />
+    <mesh name="mesh_57fcbabc737b" file="mesh_57fcbabc737bac1c.stl" />
+    <mesh name="mesh_dbf95ec20252" file="mesh_dbf95ec20252355c.stl" />
+    <mesh name="mesh_301bce806030" file="mesh_301bce80603009a5.stl" />
+    <mesh name="mesh_8bcbb3a44f5c" file="mesh_8bcbb3a44f5c0737.stl" />
+    <mesh name="mesh_f2e2fd7ab7f2" file="mesh_f2e2fd7ab7f256f0.stl" />
+    <mesh name="mesh_f26a14a0a824" file="mesh_f26a14a0a824393b.stl" />
+    <mesh name="mesh_cc907949a626" file="mesh_cc907949a626351a.stl" />
+    <mesh name="mesh_50b94a7b5bf0" file="mesh_50b94a7b5bf079bf.stl" />
+    <mesh name="mesh_34883a94ee79" file="mesh_34883a94ee79e50c.stl" />
+    <mesh name="mesh_e1f8f8f51c5a" file="mesh_e1f8f8f51c5a0627.stl" />
+    <mesh name="mesh_ea318ec095cb" file="mesh_ea318ec095cb3a11.stl" />
+    <mesh name="mesh_2f9096b5e9cb" file="mesh_2f9096b5e9cbd025.stl" />
+    <mesh name="mesh_60359b47d9a6" file="mesh_60359b47d9a6a663.stl" />
+    <mesh name="mesh_d735fb590dc0" file="mesh_d735fb590dc091b5.stl" />
+    <mesh name="mesh_a001d302dfcc" file="mesh_a001d302dfcc1def.stl" />
+    <mesh name="mesh_6be45bbca26d" file="mesh_6be45bbca26d247c.stl" />
+    <mesh name="mesh_4529c834021c" file="mesh_4529c834021ce090.stl" />
+    <mesh name="mesh_0d29a6829840" file="mesh_0d29a6829840bfc6.stl" />
+  </asset>
+  <!-- Collision groups: terrain=1; ordinary robot=2; base meshes accept terrain and leg group=4; head detail=8. -->
+  <worldbody>
+    <geom name="swdescribe_ground" type="plane" pos="0 0 0" size="3 3 0.1" friction="1 0.0050000000000000001 0.0001" rgba="0.72 0.75 0.78 1" contype="1" conaffinity="2" group="3" />
+    <light name="swdescribe_key_light" pos="-1 -2 3" dir="0.3 0.5 -1" directional="true" diffuse="0.8 0.8 0.8" ambient="0.25 0.25 0.25" />
+    <!-- 3v3 map coordinates are retained with their CAD origin at (0, 0). -->
+    <!-- Component 00 contains the floor and four tall boundary walls. A
+         single MuJoCo mesh collision would convexify it into a solid box,
+         which would lift the robot above the course. Keep the CAD mesh
+         visual-only and use separate primitive collision surfaces below. -->
+    <geom name="map_3v3_component_00_geom" type="mesh" mesh="map_3v3_component_00" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="0" conaffinity="0" group="3" />
+    <geom name="map_3v3_floor_collision" type="box" pos="6.5 4.5 0.01" size="6.5 4.5 0.01" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_wall_x0_collision" type="box" pos="0.25 4.5 0.3" size="0.25 4.5 0.3" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_wall_x13_collision" type="box" pos="12.75 4.5 0.3" size="0.25 4.5 0.3" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_wall_y0_collision" type="box" pos="6.5 0.25 0.3" size="6.5 0.25 0.3" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_wall_y9_collision" type="box" pos="6.5 8.75 0.3" size="6.5 0.25 0.3" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_01_geom" type="mesh" mesh="map_3v3_component_01" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_02_geom" type="mesh" mesh="map_3v3_component_02" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_03_geom" type="mesh" mesh="map_3v3_component_03" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_04_geom" type="mesh" mesh="map_3v3_component_04" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_05_geom" type="mesh" mesh="map_3v3_component_05" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_06_geom" type="mesh" mesh="map_3v3_component_06" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_07_geom" type="mesh" mesh="map_3v3_component_07" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <geom name="map_3v3_component_08_geom" type="mesh" mesh="map_3v3_component_08" pos="0 0 0" material="map_3v3_material" friction="1 0.005 0.0001" contype="1" conaffinity="2" group="3" />
+    <body name="base_link" pos="0 0 0.3248900385980123">
+      <freejoint />
+      <site name="base_link_site" pos="0 0 0" size="0.001" />
+      <inertial pos="0.0083605325235780459 0.0018295482361662119 -0.024434035103845453" mass="12.720205035835628" fullinertia="0.21253577102289209 0.23568253224063104 0.40749873135886616 0.0095229372461671912 0.0005175549181949266 -0.00055224779747771696" />
+      <geom name="base_link_n_8009p_1_8009p_stp_1_8009_RAU_5005_000_stp_1_visual" type="mesh" mesh="mesh_ca0de3520c56" pos="0.10556992185276992 0.14920000000000011 -0.028000000000000025" quat="-5.5591889969783459E-16 0.71449842779895489 9.7428533528687395E-17 -0.69963704638392454" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_1_8009p_stp_1_DM_8116_0001_stp_1_visual" type="mesh" mesh="mesh_c56c8b79468c" pos="0.10556992185276992 0.087500000000000133 -0.028000000000000025" quat="0.69963704638392465 9.7428533528687359E-17 -0.71449842779895478 -5.5591889969783469E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_2_8009p_stp_1_8009_RAU_5005_000_stp_1_visual" type="mesh" mesh="mesh_ca0de3520c56" pos="-0.10556992185276981 -0.14919999999999967 -0.027999999999999581" quat="0.99186774632936614 4.2094140592014189E-16 -0.12727283210294368 -3.759607359403058E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_2_8009p_stp_1_DM_8116_0001_stp_1_visual" type="mesh" mesh="mesh_c56c8b79468c" pos="-0.10556992185276981 -0.087499999999999689 -0.027999999999999581" quat="3.759607359403058E-16 -0.12727283210294368 -4.2094140592014189E-16 0.99186774632936614" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_stp_1_8009_RAU_5005_000_stp_1_visual" type="mesh" mesh="mesh_ca0de3520c56" pos="-0.10556992185276926 0.14920000000000022 -0.028000000000000469" quat="5.2476493290248686E-16 -0.55838912097940208 -2.0774962667270923E-16 0.82957916413796873" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_stp_1_DM_8116_0001_stp_1_visual" type="mesh" mesh="mesh_c56c8b79468c" pos="-0.10556992185276926 0.087500000000000244 -0.028000000000000469" quat="0.82957916413796862 2.0774962667270926E-16 -0.55838912097940208 -5.2476493290248696E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_stp_2_8009_RAU_5005_000_stp_1_visual" type="mesh" mesh="mesh_ca0de3520c56" pos="0.10556992185277014 -0.14920000000000033 -0.028000000000000469" quat="0.87442249190378207 5.6185535576983069E-16 0.48516523541241102 -5.3448118578288109E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_n_8009p_stp_2_DM_8116_0001_stp_1_visual" type="mesh" mesh="mesh_c56c8b79468c" pos="0.10556992185277014 -0.087500000000000355 -0.028000000000000469" quat="5.3448118578288109E-17 0.48516523541241102 -5.6185535576983069E-16 0.87442249190378207" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_12_12_12_4_1_visual" type="mesh" mesh="mesh_9c5a716ad5af" pos="0.043999999999996708 -0.079300000000000148 -0.094000000000001194" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_12_12_12_4_2_visual" type="mesh" mesh="mesh_9c5a716ad5af" pos="0.043999999999996708 -0.054000000000000159 -0.094000000000001194" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_12_12_12_4_3_visual" type="mesh" mesh="mesh_9c5a716ad5af" pos="-0.04400000000000337 -0.079300000000000148 -0.094000000000001194" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_12_12_12_4_4_visual" type="mesh" mesh="mesh_9c5a716ad5af" pos="-0.04400000000000337 -0.054000000000000159 -0.094000000000001194" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_1_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-0.034000000000003361 -0.064150000000000151 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_10_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="0.0339999999999967 0.069149999999999823 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_2_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-3.3306690738754696E-15 -0.064150000000000151 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_3_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-0.017000000000003235 -0.064150000000000151 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_4_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="0.016999999999996573 -0.064150000000000151 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_5_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="0.0339999999999967 -0.064150000000000151 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_6_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-0.034000000000003361 0.069149999999999823 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_7_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-0.017000000000003457 0.069149999999999823 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_8_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="-3.3306690738754696E-15 0.069149999999999823 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4_16_5_9_visual" type="mesh" mesh="mesh_723cb6d64e34" pos="0.016999999999996573 0.069149999999999823 -0.099000000000001087" quat="0.66619243810621565 0.66619243810621553 -0.23703931195077341 0.23703931195077341" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_4310_________Ver_B_3D_STEP_1_visual" type="mesh" mesh="mesh_61263852c7ff" pos="0.072499999999996678 -1.1102230246251565E-16 -0.027500000000000746" quat="0.49999999999999839 -0.49999999999999839 -0.50000000000000167 0.50000000000000167" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_4310__________________Ver_B_STEP_1_visual" type="mesh" mesh="mesh_abd2cc36d4b3" pos="0.072499999999996678 -1.1102230246251565E-16 -0.073000000000000842" quat="0.49999999999999839 0.49999999999999839 0.50000000000000167 0.50000000000000167" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_g43_v1_1_220606a_STEP_1_visual" type="mesh" mesh="mesh_682e6101e2e0" pos="0.072508103518664768 -2.2466034406143365E-05 -0.066550000000000775" quat="1.6172092125081269E-17 0.7071067811865509 -0.70710678118654424 -6.2155739659888066E-19" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_Future战队开源_官方_电池模块_1_visual" type="mesh" mesh="mesh_1bf480f54d08" pos="-0.20014688996698304 -0.096567516514378893 -0.10873257397260172" quat="-5.8804388354494219E-17 2.6092257454414049E-16 0.7071067811865408 0.70710678118655423" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_2_RM2019裁判系统支撑架AH02_1_visual" type="mesh" mesh="mesh_09e953f707c3" pos="0.2644298891841077 -0.047500000000000209 -0.036999999999986155" quat="0.5609855267969448 0.43045933457686131 0.43045933457686142 0.5609855267969448" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_2_RM2019裁判系统支撑架AH02_2_visual" type="mesh" mesh="mesh_09e953f707c3" pos="0.2644298891841077 0.047499999999999765 -0.036999999999986155" quat="0.5609855267969448 0.43045933457686131 0.43045933457686142 0.5609855267969448" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_2_RM2019裁判系统装甲模块AM02_1_visual" type="mesh" mesh="mesh_56ba7bd6d4c1" pos="0.25890860504279778 -2.2204460492503131E-16 -0.016573970163173524" quat="0.092295955641278501 0.70105738464997513 0.70105738464997513 0.092295955641278529" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_4_RM2019裁判系统支撑架AH02_1_visual" type="mesh" mesh="mesh_09e953f707c3" pos="-0.26442988918411425 0.047500000000144316 -0.036999999999985711" quat="0.5609855267969448 0.43045933457686136 -0.43045933457686147 -0.5609855267969448" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_4_RM2019裁判系统支撑架AH02_2_visual" type="mesh" mesh="mesh_09e953f707c3" pos="-0.26442988918411425 -0.047499999999855658 -0.036999999999985711" quat="0.5609855267969448 0.43045933457686136 -0.43045933457686147 -0.5609855267969448" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_lqy_小装甲板装配_4_RM2019裁判系统装甲模块AM02_1_visual" type="mesh" mesh="mesh_56ba7bd6d4c1" pos="-0.25890860504280422 1.4432899320127035E-13 -0.01657397016317308" quat="-0.092295955641278501 -0.70105738464997502 0.70105738464997525 0.092295955641278529" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_yaw传动轴_1_visual" type="mesh" mesh="mesh_74bc693d8b4d" pos="0.072499999999996678 -1.1102230246251565E-16 -0.027000000000001023" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_主控模块MC02_标准件V2_哨ver_0517_1_visual" type="mesh" mesh="mesh_f0d49c80398e" pos="0.19161345384844863 -1.1102230246251565E-16 0.042999999999998817" quat="0.5 0.49999999999999983 0.50000000000000044 0.49999999999999989" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_场地交互模块_FI02_2020_外购件_01V2_哨ver_0517_1_visual" type="mesh" mesh="mesh_cb14fc97dd8c" pos="0.1962499999999967 -1.1102230246251565E-16 -0.094800000000001106" quat="0.5 0.5 0.50000000000000011 0.50000000000000011" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_子弹轨道全_1_visual" type="mesh" mesh="mesh_20bb668fe80a" pos="0.41293008001361931 -0.93249801699937473 -0.043350093723171224" quat="-0.14642450607687285 -0.14642450607687238 0.69178021366626552 0.69178021366626552" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_底盘框架_1_visual" type="mesh" mesh="mesh_89104a1fce41" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 -0.095000000000001084" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_拨盘装配_2_2006电机_1_visual" type="mesh" mesh="mesh_df127555d919" pos="-0.078038177288459409 0.0093249023236410267 -0.070395209411593829" quat="-1.4148847038351312E-16 0.98309877866524509 -0.18307591700413123 -3.1729116610796087E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_拨盘装配_2_拨盘壳体_1_visual" type="mesh" mesh="mesh_47b1279ca8d8" pos="-0.096254870006668436 -1.1102230246251565E-16 -0.073000000000001286" quat="-0.14642450607687285 -0.14642450607687238 0.69178021366626552 0.69178021366626552" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_拨盘装配_2_电机固定_2_visual" type="mesh" mesh="mesh_40d349903c36" pos="-0.096254870006668436 -1.1102230246251565E-16 -0.070000000000001172" quat="0.59270024135294208 0.59270024135294175 -0.38562471899524842 -0.38562471899524875" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_拨盘装配_2_轴承6706_1_visual" type="mesh" mesh="mesh_393b5ef3dd68" pos="-0.096254870006668436 -1.1102230246251565E-16 -0.059500000000001219" quat="-0.19914525333676317 -0.1991452533367627 0.67848446413564723 0.67848446413564745" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_拨盘装配_2_轴承光轴_1_visual" type="mesh" mesh="mesh_4163272fb952" pos="-0.062625000689822352 -0.043359455889239173 -0.046600000000001085" quat="0.15336026321535931 -0.51230627547559626 0.48738309378590722 0.69027576349348663" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_电源管理模块PM02_标准件_哨ver_0517_1_visual" type="mesh" mesh="mesh_49bf7fbe63f7" pos="0.035584256137076498 -0.022877165632480101 -0.089207103746339556" quat="5.8448623274424721E-17 3.2064440637500918E-17 0.70710678118654757 -0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_超电总装_1_电容保护上件_1_visual" type="mesh" mesh="mesh_4536d45dd7ce" pos="0.20492988918420774 -2.2204460492503131E-16 -0.047000000000001041" quat="1 0 0 0" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_超电总装_1_电容保护下板_1_visual" type="mesh" mesh="mesh_7bc3a100c506" pos="0.20492988918420774 -2.2204460492503131E-16 -0.058000000000001162" quat="-2.7804314791537795E-17 -2.1974769394372232E-16 6.7502452545840044E-17 1" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_超电总装_1_超级电容_1_visual" type="mesh" mesh="mesh_5c993690db48" pos="0.20492988918420774 -2.2204460492503131E-16 -0.047000000000001041" quat="0.70710678118654757 0.70710678118654746 -1.3580084728862226E-16 1.7505315875571661E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_底盘_1_超电控制板_1_visual" type="mesh" mesh="mesh_9deb1e5682ef" pos="0.13492414402393438 -5.5511151231257827E-16 -0.0010500000000002174" quat="0.5 -0.49999999999999994 -0.5 0.50000000000000011" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_6707轴承_35_44_5_2_visual" type="mesh" mesh="mesh_a912f56ae9ef" pos="0.072499999999996678 -1.1102230246251565E-16 0.038599999999998413" quat="0.70710678118654757 0 0 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_RA5008_2_visual" type="mesh" mesh="mesh_93ee10825595" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 0.03699999999999859" quat="0.70710664430601988 3.4015511430659991E-17 -7.9601394490356902E-17 0.70710691806704862" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_YAW固定_狗腿子头_1_visual" type="mesh" mesh="mesh_cc907949a626" pos="0.072499999999996678 -1.1102230246251565E-16 0.031899999999998485" quat="-0.39211604369417197 -5.1065582957293056E-17 -2.1766813001709719E-17 0.91991576151168886" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_主轮同步轮轴承座_2_visual" type="mesh" mesh="mesh_44be82b7c9c1" pos="0.072499999999996678 -1.1102230246251565E-16 0.033999999999998476" quat="0.70710678118654757 0 0 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_云台RA5008压紧盖_1_visual" type="mesh" mesh="mesh_26fc3be2f108" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 0.040999999999998593" quat="-9.1058937411629473E-17 0.70710678118657611 -0.70710678118651915 -2.429991475867714E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_云台支撑板_2_visual" type="mesh" mesh="mesh_30ce5e3050d5" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 0.0489999999999986" quat="7.2283484003447193E-17 -0.70710678118654746 0.70710678118654757 1.7940419110803137E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_狗腿子头_1_同步轮5M32齿GAI_1_visual" type="mesh" mesh="mesh_75757e2a0706" pos="0.072499999999996678 -1.1102230246251565E-16 0.029899999999998705" quat="-2.1766813001709707E-17 0.91991576151168886 0.39211604369417191 5.1065582957293056E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_中轴固定_张紧件_改_1_visual" type="mesh" mesh="mesh_3927fb9a898d" pos="-1.9984014443252818E-15 0.11950000000000005 1.4212586663120419E-10" quat="1.5159693026364043E-17 1.2310354956087345E-16 0.70710678118654746 0.70710678118654768" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_中轴固定_张紧件_改_2_visual" type="mesh" mesh="mesh_00ea0b2d873b" pos="-1.9984014443252818E-15 -0.11949999999999994 1.4212586663120419E-10" quat="1.5159693026364043E-17 1.2310354956087345E-16 0.70710678118654746 0.70710678118654768" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_张紧打印件_1_visual" type="mesh" mesh="mesh_a9bf1b64598c" pos="0.00092439438880931313 0.11950000000000005 0.0002451745481732992" quat="2.8682550492515515E-17 1.583959334536424E-16 0.70710678118654757 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_张紧打印件_2_visual" type="mesh" mesh="mesh_a9bf1b64598c" pos="-0.00092439438883040737 0.1315000000000397 0.000245174548177296" quat="0.70710678118654768 0.70710678118654746 3.5358568277883603E-16 2.4394025908407498E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_张紧打印件_3_visual" type="mesh" mesh="mesh_ae2a511d0e90" pos="0.00092439438880886904 -0.11949999999999605 0.00024517454817285511" quat="2.8682550492515515E-17 1.583959334536424E-16 0.70710678118654757 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_WJY_张紧打印件_4_visual" type="mesh" mesh="mesh_ae2a511d0e90" pos="-0.00092439438882951919 -0.13150000000003625 0.00024517454817685191" quat="0.70710678118654768 0.70710678118654746 3.5358568277883603E-16 2.4394025908407498E-16" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_中心阶梯轴_2_visual" type="mesh" mesh="mesh_f1fed16a8c53" pos="0.12188446488976501 0.3005499449244543 -0.017391601554400893" quat="0.61237243569579358 -0.35355339059327218 -0.3535533905932759 0.61237243569579514" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_中心阶梯轴_3_visual" type="mesh" mesh="mesh_83325c2047a5" pos="0.12188446488976479 -0.3005499449244543 -0.017391601554401337" quat="0.35355339059327223 -0.61237243569579336 0.61237243569579547 -0.35355339059327573" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧板_8009安装_1_visual" type="mesh" mesh="mesh_b938dffe3bfb" pos="0.15756992185276952 0.13949999999999996 -0.10000000000000053" quat="-1.2920129311098374E-16 -2.1257436576475508E-17 0.70710678118654768 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧板_8009安装_2_visual" type="mesh" mesh="mesh_e9d0b9157dd4" pos="0.15756992185276952 -0.13949999999999985 -0.10000000000000098" quat="-1.2920129311098374E-16 -2.1257436576475508E-17 0.70710678118654768 0.70710678118654746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧装甲板安装_step_1D抱紧16_35_v1__1__step_1_solid1_1_visual" type="mesh" mesh="mesh_eda82a99a845" pos="-0.045880133523474864 0.19657505507554518 -0.11425245817473084" quat="0.70710678117069348 4.7350900539268302E-06 -4.735090053925918E-06 -0.70710678117069337" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧装甲板安装_step_1D抱紧16_35_v1__1__step_1_solid1_2_visual" type="mesh" mesh="mesh_a7aaef5777ef" pos="-0.045880133523474864 -0.19657505507554485 -0.11425245817473106" quat="4.7350900536072574E-06 0.7071067811706937 0.70710678117069314 4.7350900541571715E-06" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧装甲板安装_step_1装甲板固定板_step_1_solid1_1_visual" type="mesh" mesh="mesh_9219881f2c31" pos="0.045883192501432912 0.3004249449244546 -0.11415122919516341" quat="0.70710678117069348 -4.7350900538963684E-06 -4.7350900538975034E-06 0.70710678117069348" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_侧装甲板安装_step_1装甲板固定板_step_1_solid1_2_visual" type="mesh" mesh="mesh_01dc012ee196" pos="0.04588319250143269 -0.30042494492445437 -0.11415122919516341" quat="4.7350900541865E-06 -0.70710678117069314 0.70710678117069381 -4.7350900536171846E-06" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1髋关节预组_v6_step_1装甲板轴内固定_step_1_solid1_2_visual" type="mesh" mesh="mesh_708ceae36d97" pos="0.1142508436984111 -0.052824944924453665 -0.045880663544161759" quat="0.50000000000000011 0.49999999999999989 -0.50000000000000011 -0.50000000000000022" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1髋关节预组_v6_step_1装甲板轴内固定_step_1_solid1_3_visual" type="mesh" mesh="mesh_2ddb03f874cb" pos="0.11425084369841132 0.052824944924453665 -0.045880663544161759" quat="0.49999999999999983 0.50000000000000044 0.49999999999999972 0.50000000000000022" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_大腿链轮20T_主动轮1_改19T_1_visual" type="mesh" mesh="mesh_550ee93b6ba5" pos="0.10556992185267755 0.15200000000000069 -0.028000000000000913" quat="0.70425342595729779 -0.063459530627060126 -0.063459530627060376 0.70425342595730078" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_大腿链轮20T_主动轮1_改19T_2_visual" type="mesh" mesh="mesh_cbac1eec663a" pos="0.10556992185267688 -0.15200000000000069 -0.028000000000000913" quat="0.063459530627060487 -0.70425342595729767 0.70425342595730089 -0.06345953062706014" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_大腿链轮20T_主动轮2_改19T_1_visual" type="mesh" mesh="mesh_568519f1f71d" pos="-0.10682647649851884 0.16000000000000036 -0.028333272294452261" quat="-0.098297729476394605 0.70024107018924953 0.70024107018924941 -0.098297729476396409" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_大腿链轮20T_主动轮2_改19T_2_visual" type="mesh" mesh="mesh_2b733d673cf7" pos="-0.10682647649851895 -0.16000000000000025 -0.028333272294453149" quat="0.70024107018924941 -0.098297729476394272 0.098297729476396714 -0.70024107018924953" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_1_装甲板_1_visual" type="mesh" mesh="mesh_a66e512ecf69" pos="0.045005173767743045 0.30202322566961326 -0.058111403023677788" quat="0.43046221710742472 0.56098177018483708 0.43045645202704713 0.56098928338385712" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_1_装甲板支架_1_visual" type="mesh" mesh="mesh_9bbbc663c3cd" pos="0.047500320068933233 0.26499999999999735 -0.023899363837148968" quat="4.0765274290232546E-06 -5.312633975309825E-06 0.60876142899508279 0.79335334027343885" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_1_装甲板支架_2_visual" type="mesh" mesh="mesh_9bbbc663c3cd" pos="-0.047499679922546889 0.26499999999999768 -0.023900636158577626" quat="4.0765274292198408E-06 -5.312633975298579E-06 0.60876142899508279 0.79335334027343885" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_2_装甲板_1_visual" type="mesh" mesh="mesh_a9b1691dbb06" pos="0.045005173767742823 -0.30202322566961326 -0.058111403023678232" quat="0.56098177018483686 0.43046221710742483 -0.5609892833838569 -0.43045645202704746" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_2_装甲板支架_1_visual" type="mesh" mesh="mesh_0a93bb6ad9e2" pos="0.047500320068933011 -0.26499999999999735 -0.023899363837149412" quat="5.3126339754701819E-06 -4.0765274288807828E-06 0.79335334027343862 0.60876142899508312" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_步兵装甲板模块_2_装甲板支架_2_visual" type="mesh" mesh="mesh_0a93bb6ad9e2" pos="-0.047499679922547111 -0.26499999999999779 -0.02390063615857807" quat="5.3126339754976597E-06 -4.0765274289859123E-06 0.79335334027343862 0.6087614289950829" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_腿部中轴_云台安装加工件_1_visual" type="mesh" mesh="mesh_d6fa28ff57cc" pos="-2.2204460492503131E-16 0.13949999999999996 -4.4408920985006262E-16" quat="0.70710678118654746 0.70710678118654757 -1.1405572534447244E-16 -3.555110241027388E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_腿部中轴_云台安装加工件_2_visual" type="mesh" mesh="mesh_7b1d62b607fc" pos="-2.2204460492503131E-16 -0.13950000000000007 -4.4408920985006262E-16" quat="0.70710678118654746 0.70710678118654757 -1.1405572534447244E-16 -3.555110241027388E-17" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_装甲板外固定_v2_step_1_solid1_1_visual" type="mesh" mesh="mesh_73271f55cfe1" pos="-0.045880134862760658 0.19657505507554518 -0.11415245816829822" quat="0.70710678117069359 4.7350900538973925E-06 -4.7350900538964802E-06 -0.70710678117069337" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_装甲板外固定_v2_step_1_solid1_2_visual" type="mesh" mesh="mesh_2378a4cb1889" pos="-0.045880134862760658 -0.19657505507554507 -0.11415245816829822" quat="4.7350900536268857E-06 0.70710678117069381 0.70710678117069314 4.735090054176799E-06" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_髋关节预组_v6_step_1MT2042_S12_step_1_solid1_1_visual" type="mesh" mesh="mesh_301bce806030" pos="0.020945583013476154 0.30042494492441973 -0.12132424794042951" quat="0.70317863952999216 0.074429838834312756 0.074429838834280199 0.70317863952977899" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_髋关节预组_v6_step_1装甲板固定轴_step_1_solid1_2_visual" type="mesh" mesh="mesh_f2e2fd7ab7f2" pos="-0.11425084369841054 0.30042494492445382 -0.045880663686288514" quat="0.50000000000000033 0.50000000000000056 0.49999999999999983 0.4999999999999995" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <geom name="base_link_轮腿总装_4_髋关节预组_v6_step_1装甲板固定轴_step_1_solid1_3_visual" type="mesh" mesh="mesh_8bcbb3a44f5c" pos="-0.11425084369841076 -0.30042494492445349 -0.045880663686288958" quat="0.50000000000000022 0.50000000000000044 -0.49999999999999956 -0.49999999999999994" contype="2" conaffinity="13" friction="1 0.005 0.0001" />
+      <body name="chassis_roller_1_link" pos="-0.27000000000000335 -0.090000000000000191 -0.087000000000001076" quat="0.70710678118654757 0.70710678118654746 0 0">
+        <joint name="left_spring2_joint" type="hinge" pos="0 0 -2.6645352591003757E-15" axis="9.8607613152626673E-32 -6.1230317691114216E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="0 -3.9799706499226959E-19 0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090075E-06 1.7778056685090075E-06 3.1315475995754992E-06 -4.3293313307718762E-23 2.4996754386416423E-22 -1.5373762828587623E-22" />
+        <geom name="chassis_roller_1_link_底盘_1_胶轮_2_visual" type="mesh" mesh="mesh_187a6e598510" pos="0 0 0" quat="0.81407594208617162 -4.4360982153783755E-17 1.3450893653015112E-16 -0.58075843559651552" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_1_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_2_link" pos="0.26999999999999669 0.10299999999999998 -0.087000000000001076" quat="0.70710678118654757 -0.70710678118654746 0 0">
+        <joint name="right_spring2_joint" type="hinge" pos="0 0 2.6645352591003757E-15" axis="-9.8607613152626673E-32 6.123031769112351E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="0 -3.9799706499226959E-19 -0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090077E-06 1.7778056685090077E-06 3.1315475995754992E-06 8.5195833000085627E-24 -3.90508553764312E-22 1.638951704928292E-22" />
+        <geom name="chassis_roller_2_link_底盘_1_胶轮_4_visual" type="mesh" mesh="mesh_187a6e598510" pos="0 0 0" quat="3.3549988612551816E-17 0.99429061208286185 0.10670603883514768 1.32439666867904E-16" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_2_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_3_link" pos="-0.27000000000000335 0.10299999999999987 -0.087000000000001076" quat="0.70710678118654757 -0.70710678118654746 0 0">
+        <joint name="chassis_roller_3_joint" type="hinge" pos="-4.4408920985006262E-16 1.0658141036401503E-14 2.6645352591003757E-15" axis="-9.8607613152626673E-32 6.123031769112351E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="0 -3.9799706499226959E-19 -0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090077E-06 1.7778056685090077E-06 3.1315475995754992E-06 8.5195833000085627E-24 -3.90508553764312E-22 1.638951704928292E-22" />
+        <geom name="chassis_roller_3_link_底盘_1_胶轮_6_visual" type="mesh" mesh="mesh_187a6e598510" pos="0 0 0" quat="3.3549988612551816E-17 0.99429061208286185 0.10670603883514768 1.32439666867904E-16" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_3_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_4_link" pos="0.26999999999999669 -0.089999999999999969 -0.087000000000001076" quat="0.70710678118654757 0.70710678118654746 0 0">
+        <joint name="chassis_roller_4_joint" type="hinge" pos="0 0 -2.6645352591003757E-15" axis="9.8607613152626673E-32 -6.1230317691114216E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="0 -3.9799706499226959E-19 0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090077E-06 1.7778056685090077E-06 3.1315475995754992E-06 -8.5195833000086098E-24 3.90508553764312E-22 -1.8849265291508326E-24" />
+        <geom name="chassis_roller_4_link_底盘_1_胶轮_5_visual" type="mesh" mesh="mesh_187a6e598510" pos="0 0 0" quat="0.99429061208286185 2.7330741442578836E-17 1.3897331152534099E-16 -0.1067060388351477" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_4_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_5_link" pos="-0.27000000000000335 -0.071000000000000174 -0.087000000000001076" quat="0.70710678118654757 0.70710678118654746 0 0">
+        <joint name="chassis_roller_5_joint" type="hinge" pos="0 0 -2.6645352591003757E-15" axis="9.8607613152626673E-32 -6.1230317691114216E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="0 4.4369121278507037E-16 0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090075E-06 1.7778056685090075E-06 3.1315475995754992E-06 -1.613365932054911E-23 2.4800479217223376E-22 -1.5564293195526695E-22" />
+        <geom name="chassis_roller_5_link_底盘_1_胶轮_7_visual" type="mesh" mesh="mesh_187a6e598510" pos="0 4.4408920985006262E-16 0" quat="0.81675924119291743 -4.3737003420027169E-17 1.3471312213721828E-16 -0.57697863212251621" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_5_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_6_link" pos="-0.27000000000000335 0.085999999999999521 -0.087000000000001076" quat="0.70710678118654757 -0.70710678118654746 0 0">
+        <joint name="chassis_roller_6_joint" type="hinge" pos="-8.8817841970012523E-16 1.0658141036401503E-14 2.6645352591003757E-15" axis="-9.8607613152626673E-32 6.123031769112351E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="-1.1102230246251565E-16 -4.4460966755043711E-16 -0.008499999999999619" mass="0.015055517305651436" fullinertia="1.7778056685090073E-06 1.7778056685090073E-06 3.1315475995754992E-06 -2.3424468580385814E-23 -2.3522200590871058E-22 -8.6928129012806815E-24" />
+        <geom name="chassis_roller_6_link_底盘_1_胶轮_8_visual" type="mesh" mesh="mesh_187a6e598510" pos="-1.1102230246251565E-16 -4.4408920985006262E-16 -0.0019999999999996687" quat="8.900277880953565E-17 0.84281880164151035 0.53819742437099105 1.0365506480710233E-16" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_6_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_7_link" pos="0.26999999999999669 -0.071000000000000396 -0.087000000000001076" quat="0.70710678118654757 0.70710678118654746 0 0">
+        <joint name="chassis_roller_7_joint" type="hinge" pos="0 0 -2.6645352591003757E-15" axis="9.8607613152626673E-32 -6.1230317691114216E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="2.2204460492503131E-16 4.4369121278507037E-16 0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090077E-06 1.7778056685090077E-06 3.1315475995754992E-06 -8.5195833000086098E-24 3.90508553764312E-22 -1.8849265291508326E-24" />
+        <geom name="chassis_roller_7_link_底盘_1_胶轮_9_visual" type="mesh" mesh="mesh_187a6e598510" pos="2.2204460492503131E-16 4.4408920985006262E-16 0" quat="0.99429061208286185 2.7330741442578836E-17 1.3897331152534099E-16 -0.1067060388351477" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_7_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="chassis_roller_8_link" pos="0.26999999999999669 0.083999999999999742 -0.087000000000001076" quat="0.70710678118654757 -0.70710678118654746 0 0">
+        <joint name="chassis_roller_8_joint" type="hinge" pos="0 0 2.6645352591003757E-15" axis="-9.8607613152626673E-32 6.123031769112351E-17 1" armature="0.0001" damping="0.01" />
+        <inertial pos="2.2204460492503131E-16 -4.4448720691505487E-16 -0.0064999999999999503" mass="0.015055517305651436" fullinertia="1.7778056685090077E-06 1.7778056685090077E-06 3.1315475995754992E-06 8.5195833000085627E-24 -3.90508553764312E-22 1.638951704928292E-22" />
+        <geom name="chassis_roller_8_link_底盘_1_胶轮_10_visual" type="mesh" mesh="mesh_187a6e598510" pos="2.2204460492503131E-16 -4.4408920985006262E-16 0" quat="3.3549988612551816E-17 0.99429061208286185 0.10670603883514768 1.32439666867904E-16" contype="0" conaffinity="0" />
+        <geom name="chassis_roller_8_link_collision" type="cylinder" pos="0 0 0.0065" size="0.02 0.0065" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="feeder_link" pos="-0.096254870006668436 -1.1102230246251565E-16 -0.036000000000001364" quat="1 0 0 0">
+        <joint name="feeder_joint" type="hinge" pos="-1.1102230246251565E-16 0 0" axis="-8.3266726846886753E-17 -4.6160688907073262E-30 1" armature="0.0001" damping="0.01" />
+        <inertial pos="3.2504973858649144E-05 1.4403762861547875E-05 -0.0026330521454678291" mass="0.11790242989372753" fullinertia="5.8582445896119536E-05 5.8583656560342109E-05 8.4159440821219851E-05 -9.5791687017599245E-10 -4.2628893677938456E-08 -1.889084519060891E-08" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_上波轮_1_visual" type="mesh" mesh="mesh_ee1cd77dcc49" pos="0 0 -0.0074999999999998401" quat="0.15215101979836984 0.15215101979837034 0.69054331303280037 0.69054331303280014" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_下拨轮_1_visual" type="mesh" mesh="mesh_f9a8b41bc13d" pos="0 0 -0.022499999999999964" quat="-0.36497219895573169 -0.36497219895573119 0.60563627202258774 0.60563627202258796" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_华南虎25哨_6mmD型孔联轴器_1_visual" type="mesh" mesh="mesh_74a97b151650" pos="0 0 0.0045000000000001705" quat="0.83820471974313571 2.4121175338514647E-16 1.3091373961071576E-16 -0.54535570758939644" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_拨盘圆台_1_visual" type="mesh" mesh="mesh_0ddd25a2d90c" pos="0 0 0.0024999999999999467" quat="0.27555061642693129 0.2755506164269319 0.65120799886575276 0.65120799886575242" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_轴套_1_visual" type="mesh" mesh="mesh_5767cd849987" pos="-0.016188682774166852 0.016687991192393281 -0.010999999999999677" quat="0.12109086708599542 2.9584606677315375E-16 -1.4045385093089331E-17 0.99264142665333177" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_轴套_2_visual" type="mesh" mesh="mesh_5767cd849987" pos="0.016687991192393281 0.016188682774166852 -0.010999999999999677" quat="0.78752765732952723 6.8025561660494585E-17 2.5723902913582333E-16 0.61627931081699217" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_轴套_3_visual" type="mesh" mesh="mesh_5767cd849987" pos="0.016188682774166741 -0.016687991192393392 -0.010999999999999677" quat="0.99264142665333133 -1.9964339488483536E-16 3.7783630886865776E-16 -0.12109086708599894" contype="0" conaffinity="0" />
+        <geom name="feeder_link_底盘_1_拨盘装配_2_轴套_4_visual" type="mesh" mesh="mesh_5767cd849987" pos="-0.016687991192393392 -0.016188682774166741 -0.010999999999999677" quat="0.61627931081698928 -4.6640013792445679E-16 2.6146538581278413E-16 -0.78752765732952956" contype="0" conaffinity="0" />
+        <geom name="feeder_link_collision" type="box" pos="0.000464931594 1.54538393e-05 -0.001072740607" quat="0.9940550327 0.0002070610191 0.002304553724 0.1088542055" size="0.0479654558 0.04826943949 0.02250975557" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+      <body name="left_thigh_link" pos="-1.4477308241112041E-13 0.18099999999998806 8.3044682241961709E-14" quat="0.69473406168887752 -0.69473406168887841 -0.1316988364765404 -0.1316988364765394">
+        <joint name="left_front1_joint" type="hinge" pos="9.9475983006414026E-14 1.4055423491754482E-13 1.1879386363489175E-14" axis="1.6752365228851803E-15 -9.6840424993057269E-16 1" armature="0.0158" />
+        <inertial pos="-0.10334257346373862 0.0084049987422991773 -0.0061155195117395386" mass="0.4703223212483657" fullinertia="0.000241230140956812 0.0037086322516728326 0.0038758112330719149 0.00029673327396803297 0.00010097108547148776 -9.2765487285776745E-06" />
+        <geom name="left_thigh_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_21_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.095567914099587314 -0.3472165101860607 -0.11762494492539011" quat="0.67603550693355607 -0.20730652031200525 0.67603550693445447 0.20730652031495128" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_22_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.087783129356367562 0.30782865771417045 0.10542494492538967" quat="0.38185622333623354 0.59513513145958008 -0.38185622333882768 0.59513513146123731" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_WJY_大腿交_1_visual" type="mesh" mesh="mesh_d21607892df8" pos="-3.5527136788005009E-15 1.5543122344752192E-15 0.019999999999999685" quat="0.047731963832243866 6.9181852167472581E-16 -6.3065693726687527E-16 0.99886018021979306" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_中心链轮1_2_visual" type="mesh" mesh="mesh_37341c7f4638" pos="0.12092654127875813 0.023131411553643844 0.11952494492451793" quat="0.67849691777023569 0.19910281910606492 -0.67849691777046328 0.19910281910683472" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1大腿轴系_step_1碗组42_52_7轴承_v1_step_1_solid11_2_visual" type="mesh" mesh="mesh_d9674fd42d5c" pos="0.10748059019053269 -0.060051755327274137 0.11952494492638133" quat="0.70566705757991843 -0.045099931808706126 -0.70566705757804427 -0.04509993177927564" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_大小腿碗组轴系_step_1碗组连接_step_1_solid1_1_visual" type="mesh" mesh="mesh_9fa70b10cff4" pos="-0.12614778359865353 -0.26083450488440518 0.11952494492439225" quat="0.70385108385011874 -0.067776483852262051 -0.70385108384968664 -0.067776483851396785" contype="0" conaffinity="0" />
+        <geom name="left_thigh_link_轮腿总装_4_大腿轴系_step_1碗组外座_step_1_solid1_2_visual" type="mesh" mesh="mesh_703b39caab7c" pos="-0.0011950791087973478 -0.12311320957345218 0.11952494492637977" quat="0.58387239042774286 -0.39886467845074491 -0.58387239041111327 -0.39886467842639295" contype="0" conaffinity="0" />
+        <body name="left_calf_link" pos="-0.20904309704400847 0.020024574358177505 1.1768364061026659E-14" quat="0.96708860483030767 7.8708072538664709E-16 6.1689342402902959E-16 0.25443983651812269">
+          <joint name="left_knee" type="hinge" pos="-2.9976021664879227E-14 4.929390229335695E-14 -1.2434497875801753E-14" axis="-7.6251843699933809E-16 1.8895803865423364E-15 1" armature="0.0001" damping="0.01" />
+          <inertial pos="0.077923361010213701 0.054889319858126659 0.014320530322226663" mass="0.68196037892274253" fullinertia="0.0031550539136567897 0.0059168119865468894 0.0089566167616926713 -0.0040965340665401213 8.851305709030282E-06 6.9065608688326529E-06" />
+          <geom name="left_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_上底_step_1_solid1_1_visual" type="mesh" mesh="mesh_e5da8932f69e" pos="-0.12229951190879318 0.26607571247813699 -0.073524944925922653" quat="0.3106957052246852 0.63519145047589021 0.310695705220289 -0.63519145047374315" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_盖板_step_1_solid1_1_visual" type="mesh" mesh="mesh_d2d635a24c08" pos="-0.16721236192245731 -0.24040274832918263 0.11952494492592569" quat="0.60526486500741905 -0.36558780503541277 -0.60526486500489318 -0.36558780503122401" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_顶板_step_1_solid1_1_visual" type="mesh" mesh="mesh_a210abf8a921" pos="0.0009850735091225804 0.29283525234175833 -0.051024944925922688" quat="0.16658076180517145 0.68720510024154458 0.16658076180041598 -0.68720510024039438" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_1连杆_step_145_52_2垫片_step_1_solid1_1_visual" type="mesh" mesh="mesh_a49ebb03079d" pos="-0.26522378384971612 0.12413621495944915 -0.081524944925256415" quat="0.5102027635722366 0.48958466075381479 0.51020276357010108 -0.48958466075159668" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_13_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.29124959259109429 0.077721081674547943 0.11952494492538968" quat="0.54265450437214613 0.45334985263312788 -0.54265450437412099 0.45334985263548822" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_14_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.39880465659226777 -0.0060622612526097797 -0.098524944925387881" quat="0.59334080447391713 0.38463838829247615 0.59334080447223803 -0.38463838828989588" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_8_12_1_1_visual" type="mesh" mesh="mesh_f04f40dc8262" pos="-0.043210294566642826 -0.051204203376937762 0.00089999999999279545" quat="0.71672787781155822 -7.7738669829124603E-16 -3.9634403394171693E-16 -0.69735295881478854" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_WJY_小腿交_1_visual" type="mesh" mesh="mesh_6a68c4f3cd0e" pos="0.090316264664835222 0.056734441896939991 -0.031999999999999473" quat="-0.028444414875853752 7.2881353408323492E-16 -2.0690515395859964E-17 0.99959537577080182" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_3508电机屁股_1_visual" type="mesh" mesh="mesh_0598f10b5a72" pos="0.18473456954745338 0.14371340892551143 -0.022440998730379635" quat="0.6448019209451511 -7.3615822838464207E-16 3.6305423447289481E-16 -0.76434971233424509" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_JA020XP0___副本_1_1_visual" type="mesh" mesh="mesh_14f0ecc9191c" pos="0.20304309704422674 0.14239908968349191 0.032350000000000212" quat="0.27251150317052808 -0.27251150317052747 -0.65248561718994169 0.65248561718994225" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_m3x16销_1_1_visual" type="mesh" mesh="mesh_ddfd9183f22d" pos="0.20817294851816637 0.15871149673626128 0.02935000000000032" quat="0.012239893724635036 0.012239893724635034 0.70700083804873304 0.70700083804873148" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_m3x16销_1_2_visual" type="mesh" mesh="mesh_ddfd9183f22d" pos="0.18635121240268404 0.13868546785117775 0.029350000000000431" quat="0.69891356756479184 0.69891356756479039 -0.10733044802783726 -0.10733044802783691" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_m3x16销_1_3_visual" type="mesh" mesh="mesh_ddfd9183f22d" pos="0.21460513021183081 0.12980030446303137 0.02935000000000032" quat="0.45010427657216051 0.45010427657216101 0.54534955781723371 0.54534955781723282" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_保持架3_0_1_1_visual" type="mesh" mesh="mesh_04fcf748b3d9" pos="0.20304309704406132 0.14239908968421089 0.042495000000002947" quat="0.10730571640077341 0.10730571640077323 0.69891736509241054 0.69891736509240909" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_内六角圆柱头螺钉_M3x10_1_1_visual" type="mesh" mesh="mesh_6df6b9036110" pos="0.19323903383193319 0.15308227013358233 0.042895000000002903" quat="0.62563133417903416 -6.470274766615333E-16 8.4309077879153344E-16 0.78011885869613606" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_内六角平圆头螺钉_M3x14_1_1_visual" type="mesh" mesh="mesh_fd2b23624e86" pos="0.19297581920106777 0.17409889278742696 0.026000000000002688" quat="-5.0982585734471362E-16 -0.5691740449609517 0.82221706777638026 -3.2312515100228996E-16" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_单轴承减速箱P15_8行星架3_9_1_1_1_visual" type="mesh" mesh="mesh_438756417698" pos="0.20304309704422718 0.14239908968348947 0.032350000000000323" quat="0.67893182358047766 -0.67893182358047799 0.19761472346383302 -0.19761472346383233" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_双联齿轮3_1_1_visual" type="mesh" mesh="mesh_8c7aa1110550" pos="0.20817294851816515 0.15871149673626395 0.036350000000000771" quat="0.70702366204493317 -0.010841646949250409 0.70702366204493305 0.010841646949248874" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_双联齿轮3_1_2_visual" type="mesh" mesh="mesh_8c7aa1110550" pos="0.18635121240268449 0.1386854678511753 0.036350000000000771" quat="0.63456214781500997 0.31197897454860901 0.63456214781500919 -0.31197897454861034" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_减速箱_1_1_双联齿轮3_1_3_visual" type="mesh" mesh="mesh_8c7aa1110550" pos="0.21460513021183014 0.12980030446303426 0.036350000000000771" quat="-0.28949089107270132 0.64513178807584237 -0.28949089107270259 -0.64513178807584159" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_垫片_1_visual" type="mesh" mesh="mesh_93874396d214" pos="1.9761969838327786E-14 -3.5527136788005009E-14 0.02800000000000169" quat="0.71672787781155822 -7.7738669829124603E-16 -3.9634403394171693E-16 -0.69735295881478854" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_下底_step_1_solid1_1_visual" type="mesh" mesh="mesh_258af10f2468" pos="-0.20104397275017416 -0.21291964776652295 0.11952494492452592" quat="0.5763780231881086 -0.40961979247405578 -0.57637802318748566 -0.40961979247317365" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_培林总成_step_1_solid1_1_visual" type="mesh" mesh="mesh_434b7adf86cc" pos="0.184714493933263 0.22723118429227629 0.1195249449259258" quat="0.38796941423976594 0.59116810943358533 -0.38796941424385734 0.5911681094362683" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_培林总成_step_2_solid1_1_visual" type="mesh" mesh="mesh_93d351e4cd6a" pos="-0.21659831903501209 -0.19707517239724037 0.11952494492451726" quat="0.56043473704209257 -0.43117618848598005 -0.56043473704143665 -0.43117618848512379" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="left_calf_link_轮腿总装_4_轴承垫块7_2_轮腿总装_1_visual" type="mesh" mesh="mesh_4529c834021c" pos="0.29124959259109384 0.077721081674547499 0.0069000000000001283" quat="0.76742935976733551 -7.1255005461052616E-16 1.8978253067116735E-15 0.64113351009528252" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <site name="left_calf_coupler_closure_a_minus" pos="-0.043210294566665919 -0.051204203376884028 -0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="left_calf_coupler_closure_a_plus" pos="-0.043210294566665919 -0.051204203376884028 0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <body name="left_wheel_link" pos="0.20304309704423629 0.14239908968348258 0.018000000000000349" quat="1 -1.644061855536101E-16 3.2579032292792988E-16 2.7686186676589841E-15">
+            <joint name="left_wheel_joint" type="hinge" pos="-4.6629367034256575E-15 7.1054273576010019E-15 -1.1102230246251565E-15" axis="-6.5158064585585414E-16 -2.6758205341586197E-16 1" />
+            <inertial pos="4.3945495423733513E-06 1.4829611216922016E-06 0.023923010552826529" mass="0.29327431304759538" fullinertia="0.00035466014870390522 0.00035462722866695591 0.00065715403004813614 1.1627671856622025E-08 -7.7877428262431593E-09 -2.78256528848649E-09" />
+            <geom name="left_wheel_link_轮腿总装_4_减速箱_1_1_上盖__0_02__1_1_visual" type="mesh" mesh="mesh_d4af26c1621e" pos="-8.2156503822261584E-15 3.7747582837255322E-15 0.016000000000000014" quat="0.25559847014055204 0.25559847014055342 0.65929463979453784 0.65929463979453728" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_轮腿总装_4_减速箱_1_1_单轴承减速箱P15_8下盖3_0_1_1_visual" type="mesh" mesh="mesh_837d9270ac2d" pos="-6.6613381477509392E-16 -2.9976021664879227E-14 0.018000000000000016" quat="0.6592946397945314 -0.65929463979453184 0.2555984701405688 -0.2555984701405673" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_轮腿总装_4_减速箱_1_1_圆柱齿轮67_0_6_1_1_visual" type="mesh" mesh="mesh_893b841b4810" pos="-8.2156503822261584E-15 3.9968028886505635E-15 0.026000000000000023" quat="-4.6471022079870073E-16 0.59047259012415132 0.80705769329836397 -1.039098896921893E-15" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_轮腿总装_4_减速箱_1_1_轮子_1_visual" type="mesh" mesh="mesh_5a23bd627135" pos="-7.3274719625260332E-15 6.6613381477509392E-16 0.033999999999999808" quat="0.59047259012414488 1.0710153768449023E-15 6.851297632932377E-16 0.80705769329836863" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_轮腿总装_4_减速箱_1_1_防尘盖_1_1_visual" type="mesh" mesh="mesh_dbf95ec20252" pos="-3.1197266991966899E-14 1.0347278589506459E-13 0.026999999999999913" quat="0.69876514171125104 0.69876514171125126 0.10829255158714864 0.10829255158714669" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_轮腿总装_4_胶轮1_1_visual" type="mesh" mesh="mesh_33b882db25ed" pos="-2.2870594307278225E-14 2.5757174171303632E-14 0.0079999999999997851" quat="0.5545552929377412 -5.1943754741888614E-17 3.1063732311126568E-16 -0.83214687830618939" contype="0" conaffinity="0" />
+            <geom name="left_wheel_link_collision" type="cylinder" pos="0 0 0.023" size="0.06 0.015" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+          </body>
+        </body>
+        <body name="left_ternary_link" pos="-0.11288327240358642 0.0108132701534982 3.9968028886505635E-15" quat="0.96708860483017067 9.610679101543673E-16 5.1940929462119562E-16 0.2544398365186436">
+          <joint name="left_thigh_ternary" type="hinge" pos="-2.0761170560490427E-13 4.3964831775156199E-14 -3.9968028886505635E-15" axis="-4.8542831389856212E-16 2.1764947421948417E-15 1" armature="0.0001" damping="0.01" />
+          <inertial pos="0.025248232645274038 0.011292069885556387 0.0068692329884765084" mass="0.1144030646781657" fullinertia="0.00020977739926502422 0.00033722911136753459 0.00054476429175841787 -0.00025449291908629632 2.7102137120394796E-07 1.9753024747946696E-07" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_19_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.35753631887232457 -0.025552415355075464 -0.10462494492538954" quat="0.62839080915328016 0.32422984281750206 0.62839080915186396 -0.32422984281476869" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_20_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.31751552257662663 0.16634012794871245 0.11842494492538957" quat="0.51578954974032598 0.48369529703781394 -0.5157895497424354 0.48369529704005648" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_25_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.37760321609724129 -0.18030307739795637 0.11842494492538969" quat="-0.45349067378439728 0.54253682713039542 0.45349067378203883 0.54253682712841655" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_26_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.31410702454204298 -0.02275286407590249 -0.10462494492538976" quat="0.32167890388883918 -0.62970047069309798 0.32167890389157905 0.62970047069450275" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_29_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.47020082015255826 0.10046934050064005 -0.10462494492538965" quat="0.32369528646045415 -0.62866633560380059 0.32369528646318957 0.62866633560521423" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_30_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.22085011448376801 -0.056930703291882878 0.11842494492539768" quat="-0.45522704152413329 0.54108071548275549 0.45522704152178123 0.54108071548076908" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_8_12_0_8_1_visual" type="mesh" mesh="mesh_e034accac284" pos="-1.1635137298071641E-13 2.2204460492503131E-14 1.1102230246251565E-16" quat="0.71672787781118241 -9.7682126551331883E-16 -3.9708521341566372E-16 -0.69735295881517489" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_8_12_1_2_visual" type="mesh" mesh="mesh_f04f40dc8262" pos="0.11270848256401034 0.074308801350152276 -0.00019999999999220641" quat="0.71672787781118241 -9.7682126551331883E-16 -3.9708521341566372E-16 -0.69735295881517489" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_轴承垫块2_2_轮腿总装_2_visual" type="mesh" mesh="mesh_d735fb590dc0" pos="-0.37760321609724151 -0.18030307739795637 0.0058000000000000274" quat="0.64133266127393984 -3.7013362111059659E-16 -2.536615841921607E-16 -0.76726293901327347" contype="0" conaffinity="0" />
+          <geom name="left_ternary_link_轮腿总装_4_连杆_step_1转折杆_step_1_solid1_1_visual" type="mesh" mesh="mesh_f0c3a3cad695" pos="0.13141041446648782 0.1272440878387342 0.11942494492452382" quat="0.49183775339455882 0.50803112536047368 -0.49183775339533631 0.50803112536122463" contype="0" conaffinity="0" />
+          <site name="left_rocker_ternary_closure_b_minus" pos="0.11270848256396759 0.074308801350059461 -0.0050000000000003332" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="left_rocker_ternary_closure_b_plus" pos="0.11270848256396759 0.074308801350059461 0.004999999999999667" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <body name="left_coupler_link" pos="-0.043210294566972451 -0.051204203376769897 7.6605388699135801E-15" quat="0.96708860483017134 -1.3615093825459997E-16 9.0376518271789906E-17 -0.25443983651864133">
+            <joint name="left_ternary_coupler" type="hinge" pos="3.2152058793144533E-13 4.7295500849031669E-14 -6.9944050551384862E-15" axis="-1.3565313934491208E-16 -2.5602855349606484E-16 1" armature="0.0001" damping="0.01" />
+            <inertial pos="-0.048656046814752552 0.0046608409519120209 -0.005280560508485908" mass="0.051142532015373478" fullinertia="2.8227461345359541E-06 8.9126659583573537E-05 9.0897583814950357E-05 8.3437531728202502E-06 2.0046624041995572E-07 -1.9202983472278785E-08" />
+            <geom name="left_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_23_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.4278830388376873 -0.12660053035180607 -0.11672494492530416" quat="0.67171694543492344 0.2208989479759271 0.67171694543395644 -0.22089894797300441" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_24_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.32372214526544751 -0.26773731101982312 0.10632494492548294" quat="0.57660864461354377 -0.40929509031869138 -0.5766086446117662 -0.40929509031617789" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_27_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.31787206758093434 -0.16565776134816801 0.10632494492548505" quat="-0.4831410926543428 0.51630871055110306 0.48314109265209698 0.5163087105489923" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_28_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.29833006250164273 0.19870661551904156 -0.11782494492529605" quat="0.15308426331697927 -0.69033702517232443 0.15308426331998415 0.69033702517299556" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_1连杆_step_1连杆传递_step_1_solid1_1_visual" type="mesh" mesh="mesh_1f07d497d7a8" pos="-0.30637510699102299 0.18606299755622469 -0.12982494492443153" quat="0.50024873101551814 0.49975114518941294 0.50024873101475098 -0.49975114518864838" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_8_12_1_3_visual" type="mesh" mesh="mesh_f04f40dc8262" pos="1.5210055437364645E-13 2.3092638912203256E-14 -0.00020000000000752749" quat="0.82833736252847134 -8.4358843852050207E-16 3.4316498562142156E-16 0.56022960814239009" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_轴承垫块1_1_轮腿总装_1_visual" type="mesh" mesh="mesh_ea318ec095cb" pos="-0.31787206758093478 -0.16565776134816823 -0.0062999999999044931" quat="0.68326468576993959 -2.5518094783044141E-15 7.5644494782371599E-16 -0.73017078083124209" contype="0" conaffinity="0" />
+            <geom name="left_coupler_link_轮腿总装_4_轴承垫块2_2_轮腿总装_1_visual" type="mesh" mesh="mesh_60359b47d9a6" pos="-0.32372214526544751 -0.26773731101982312 -0.0062999999999066025" quat="0.81544776539278474 -1.3674979863415229E-16 -2.9298780954497946E-16 -0.57883066773963698" contype="0" conaffinity="0" />
+            <site name="left_calf_coupler_closure_b_minus" pos="-0.096159824640170255 0.0092113042047445859 -0.0049999999999998891" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <site name="left_calf_coupler_closure_b_plus" pos="-0.096159824640170255 0.0092113042047445859 0.0050000000000001111" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <geom name="left_coupler_link_collision" type="box" pos="-0.04808004278 0.004604308095 -0.005200006983" quat="0.001770316507 0.04775454484 0.9988331213 0.006983204289" size="0.06272666901 0.01253205445 0.006622371729" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+          </body>
+          <geom name="left_ternary_link_collision" type="box" pos="0.02931677984 0.01673709615 0.006589592817" quat="0.004247797187 -0.3253977552 0.9454027881 -0.01765857799" size="0.1171299666 0.02180354856 0.007142694201" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+        </body>
+        <geom name="left_thigh_link_collision" type="box" pos="-0.09811259977 0.01612406104 0.002009886004" quat="-0.01058186777 0.04326373996 0.9990069664 0.001163620711" size="0.1464039236 0.0510263592 0.02489401773" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+      </body>
+      <body name="left_upper_link" pos="8.2156503822261584E-15 0.181000000000057 -4.8849813083506888E-15" quat="0.69514693331528477 -0.69514693331528488 0.12950189613420723 0.12950189613420754">
+        <joint name="left_rear1_joint" type="hinge" pos="-6.5503158452884236E-15 8.8817841970012523E-15 -5.7065463465733046E-14" axis="4.5247945733125428E-16 -9.7219920182931095E-17 1" armature="0.0158" />
+        <inertial pos="0.016277397210629718 0.0016267264113731649 -0.0042565272491742545" mass="0.33342228738383545" fullinertia="0.00016712309579862652 0.00052723742622109006 0.00051036860786591123 -3.6352082102791458E-05 -5.8598569191361955E-05 -5.8562084462160047E-06" />
+        <geom name="left_upper_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_11_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.24119212872304585 0.067382693377318059 -0.10512494492538982" quat="0.58732788761195742 0.39375874902697849 0.58732788761023891 -0.39375874902442431" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_12_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.2380768516317826 -0.061825719317750938 0.11902494492533244" quat="-0.40780099414576337 0.57766629568963057 0.40780099414325116 0.57766629568785088" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_27_35_2_垫片_1_visual" type="mesh" mesh="mesh_2aed40cad651" pos="-9.4368957093138306E-15 -1.7763568394002505E-15 0.017399999999942795" quat="0.63254908182856218 -8.3738975900687542E-16 -1.4762824176934004E-16 -0.77452027673769974" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_42_49_1_4垫片_轮腿总装_1_visual" type="mesh" mesh="mesh_34883a94ee79" pos="0.010188082122889797 0.12269675451588924 0.0013999999999997348" quat="-1.9623257237116871E-17 0.80454503604497962 -0.59389164413669149 2.1941196262298355E-16" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_8_12_0_5_1_visual" type="mesh" mesh="mesh_39e8bacda9ff" pos="0.11283791267628351 0.011276766507173797 0.00089999999994283542" quat="0.80302241376668204 -5.6525149979931466E-17 -1.2841282579941202E-18 -0.59594882581336783" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_M27_螺母_1_visual" type="mesh" mesh="mesh_6bee1bd38285" pos="-9.4368957093138306E-15 -1.7763568394002505E-15 0.019399999999942796" quat="0.82696701655366944 -8.4475019276649924E-16 9.7019678822175638E-17 -0.56225043666708086" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_中心链轮2_2_visual" type="mesh" mesh="mesh_e941082121f4" pos="0.034291871560171994 0.11824702165801693 0.11950494492439734" quat="0.47448857061443489 0.52427149107716209 -0.47448857061443822 0.52427149107715842" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1传动腿轴系2_step_1碗组27_15_38_6_3轴承_v1_step_2_solid1_1_visual" type="mesh" mesh="mesh_23e71f949081" pos="-0.084154173102566565 -0.089868602611469228 0.11912494492519043" quat="-0.39928875128331687 0.58358246470114716 0.39928875127323388 0.58358246469424135" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1传动腿轴系2_step_1碗组27_15_38_6_3轴承_v1_step_2_solid1_4_visual" type="mesh" mesh="mesh_23e71f949081" pos="0.12162136512765032 -0.019145081101878958 -0.13452494492530453" quat="0.18792618739845685 -0.68167715825414654 0.18792618741023673 0.68167715825739972" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1大腿轴系_step_1碗组42_52_7轴承_v1_step_1_solid11_5_visual" type="mesh" mesh="mesh_d9674fd42d5c" pos="0.073280991320395561 0.098935266193019178 -0.14052494492642664" quat="0.19249238343040403 0.68040185356317362 0.19249238340202504 -0.68040185355515304" contype="0" conaffinity="0" />
+        <geom name="left_upper_link_轮腿总装_4_虚拟小腿2_step_1虚拟小腿2_0_step_1_solid1_1_visual" type="mesh" mesh="mesh_32c65987e709" pos="0.010188082122889686 0.12269675451588924 0.11942494492451039" quat="0.41994480885873509 0.56889925075712822 -0.41994480885942964 0.5688992507576327" contype="0" conaffinity="0" />
+        <body name="left_rocker_link" pos="0.11283791267610077 0.011276766507033464 -6.539213615042172E-14" quat="0.96708860483026371 5.2433669023681555E-17 1.9469429770630772E-16 -0.25443983651828983">
+          <joint name="left_upper_rocker" type="hinge" pos="9.5479180117763462E-14 2.2137847111025621E-13 6.4614980033184111E-14" axis="-4.3338908418558409E-16 5.5642298501223107E-17 1" armature="0.0001" damping="0.01" />
+          <inertial pos="-0.054226771550430986 0.042325742443452302 -0.0052872846154266061" mass="0.081311583036917476" fullinertia="6.9845456402386891E-05 0.00015497709909099373 0.00022320946579087173 9.7727834007010163E-05 -4.1721846354896365E-07 2.2370222337496149E-07" />
+          <geom name="left_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_17_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.33580200035607266 -0.12538804488433297 -0.11672494492538132" quat="0.66818601913797482 0.23135998753002898 0.66818601913696241 -0.23135998752712147" contype="0" conaffinity="0" />
+          <geom name="left_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_18_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.33927415837128305 0.1156641288591076 0.10632494492539002" quat="0.55147100644827163 0.44258301938145361 -0.55147100645020264 0.44258301938385192" contype="0" conaffinity="0" />
+          <geom name="left_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_31_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.39599300114151736 -0.14617127581720757 0.10632494492539002" quat="0.52769616384182061 -0.47067691537697964 -0.52769616383977547 -0.47067691537467898" contype="0" conaffinity="0" />
+          <geom name="left_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_32_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.22256588754302364 0.19983004668047211 -0.1178249449253892" quat="0.23076603879717425 -0.66839137886160349 0.23076603880008284 0.66839137886261257" contype="0" conaffinity="0" />
+          <geom name="left_rocker_link_轮腿总装_4_1连杆_step_1虚拟小腿_step_1_solid1_1_visual" type="mesh" mesh="mesh_36477dce9fbc" pos="-0.042308926474083464 0.13208805374187005 0.11942494492449751" quat="0.5000508227989382 0.4999491720338578 -0.50005082279970525 0.49994917203462058" contype="0" conaffinity="0" />
+          <site name="left_rocker_ternary_closure_a_minus" pos="-0.1130127025160288 0.073845304996478678 -0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="left_rocker_ternary_closure_a_plus" pos="-0.1130127025160288 0.073845304996478678 0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <geom name="left_rocker_link_collision" type="box" pos="-0.05376439729 0.0411203101 -0.00534798162" quat="0.002371875802 0.2853157178 0.9584254473 0.003158710848" size="0.08269260079 0.01768050157 0.006417694502" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+        </body>
+        <geom name="left_upper_link_collision" type="box" pos="0.04029796746 0.003750444746 0.0003536305856" quat="0.01322557591 -0.08403171703 0.6998074738 0.7092483728" size="0.0884982273 0.03263023123 0.04296130314" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+      </body>
+      <body name="right_thigh_link" pos="-1.4410694859634532E-13 -0.18099999999999616 8.3932860661661834E-14" quat="0.69473406168887852 0.69473406168887741 -0.13169883647653938 0.13169883647654043">
+        <joint name="right_front1_joint" type="hinge" pos="9.7921670771938807E-14 -1.4077627952246985E-13 3.5527136788005009E-15" axis="-1.6752365228851803E-15 -1.0908648853128098E-15 1" armature="0.0158" />
+        <inertial pos="-0.10334262194642051 -0.0084049940277368812 -0.0061155228789461936" mass="0.47032275509966537" fullinertia="0.0002412301694622165 0.0037086335499430497 0.0038758125439564907 -0.00029673313156791269 0.0001009709987518326 9.2765578311678771E-06" />
+        <geom name="right_thigh_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_58_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.18416705743395645 -0.21142794256536335 0.10542494492538101" quat="0.69082407738115648 0.15087111754594573 -0.69082407738181928 0.15087111754895149" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_59_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.34044559302874822 0.26613534507057168 -0.11762494492537812" quat="0.40929509031893263 0.57660864461337313 0.40929509031641981 -0.57660864461159389" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_WJY_大腿交_2_visual" type="mesh" mesh="mesh_0d9f123be2da" pos="-4.6629367034256575E-15 -2.4424906541753444E-15 0.02000000000000357" quat="6.9474116498419518E-16 -0.047731963832243866 0.99886018021979306 6.9181746343074132E-16" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_中心链轮1_3_visual" type="mesh" mesh="mesh_c96f2fbfc17b" pos="0.12092654127875657 -0.02313141155364451 0.11952494492450993" quat="0.19910281910606362 0.67849691777023446 -0.19910281910683589 0.6784969177704645" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1大腿轴系_step_1碗组42_52_7轴承_v1_step_1_solid11_4_visual" type="mesh" mesh="mesh_d9674fd42d5c" pos="0.075562710360012941 -0.097203741639275476 0.11952494492637289" quat="0.68259496431867872 -0.18456466264505977 -0.68259496431098965 -0.18456466261659063" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_大小腿碗组轴系_step_1碗组连接_step_1_solid1_2_visual" type="mesh" mesh="mesh_227d53d471b5" pos="-0.12614778359865508 0.26083450488440452 0.11952494492438404" quat="-0.067776483852262828 0.70385108385011719 0.067776483851396008 0.7038510838496882" contype="0" conaffinity="0" />
+        <geom name="right_thigh_link_轮腿总装_4_大腿轴系_step_1碗组外座_step_1_solid1_3_visual" type="mesh" mesh="mesh_10f9dafb66b6" pos="-0.0011950791321455601 0.12311320958257044 0.11952494492637133" quat="-0.398864678426393 0.58387239041111327 0.39886467845074491 0.58387239042774286" contype="0" conaffinity="0" />
+        <body name="right_calf_link" pos="-0.20904309704401003 -0.020024574358177061 -6.6613381477509392E-16" quat="0.96708860483030767 7.8708072538664709E-16 -5.8573455998246759E-16 -0.25443983651812269">
+          <joint name="right_knee" type="hinge" pos="-3.1086244689504383E-14 -4.6629367034256575E-14 -3.3306690738754696E-15" axis="7.6251843699968134E-16 1.7671197511588854E-15 1" armature="0.0001" damping="0.01" />
+          <inertial pos="0.080071063211566068 -0.056391440837522511 0.014672752639030912" mass="0.69387079264462148" fullinertia="0.0032518038336763651 0.0061071753968997755 0.0092337641423933733 0.0042247039063194464 -2.1202676816493629E-05 1.4113445687725897E-05" />
+          <geom name="right_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_上底_step_1_solid1_2_visual" type="mesh" mesh="mesh_7e88bd96b142" pos="-0.12229951190879218 -0.26607571247813788 -0.073524944925919544" quat="0.63519145047589032 0.31069570522468548 0.63519145047374292 -0.31069570522028872" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_盖板_step_1_solid1_2_visual" type="mesh" mesh="mesh_606a8821a7f5" pos="-0.16721236192245637 0.24040274832918129 0.11952494492592924" quat="-0.36558780503541288 0.60526486500741872 0.36558780503122401 0.60526486500489352" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_1大小腿碗组轴系_step_1碗组_顶板_step_1_solid1_2_visual" type="mesh" mesh="mesh_0284b3622cde" pos="0.00098507350912346858 -0.29283525234175944 -0.051024944925919469" quat="0.6872051002415448 0.16658076180517176 0.68720510024039416 -0.16658076180041567" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_1连杆_step_145_52_2垫片_step_1_solid1_2_visual" type="mesh" mesh="mesh_368429f6b5bd" pos="-0.26522378384971523 -0.12413621495945026 -0.081524944925253084" quat="0.48958466075381479 0.51020276357223693 0.48958466075159668 -0.51020276357010075" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_37_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.37760321609691283 0.18030307739842044 -0.098524944925384328" quat="0.54253682713015061 0.45349067378468966 0.54253682712817286 -0.45349067378233088" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_39_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.022402234029207602 -0.30663957519109308 0.11952494492539434" quat="0.68610327546439698 -0.17106225591300117 -0.68610327546365646 -0.17106225591001281" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_8_12_1_7_visual" type="mesh" mesh="mesh_b3274cd38a70" pos="-0.04321029456664216 0.051204203376937762 0.00089999999999568203" quat="7.3350122263476285E-16 0.71672787781155833 0.69735295881478843 -3.5364489073064565E-16" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_WJY_小腿交_2_visual" type="mesh" mesh="mesh_e8a40cdcf8a8" pos="0.090316264664835888 -0.056734441896940879 -0.031999999999994921" quat="7.2707187352384843E-16 0.028444414875853752 0.99959537577080182 8.1896057816879489E-17" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_3508电机屁股_1_visual" type="mesh" mesh="mesh_1878cef39f47" pos="0.18473456954745404 -0.14371340892551299 -0.022440998730377082" quat="-6.579745632009312E-16 0.64480192094515099 0.7643497123342452 1.1937178798695201E-16" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_JA020XP0___副本_1_1_visual" type="mesh" mesh="mesh_7ee130fd875d" pos="0.20304309704422807 -0.14239908968349368 0.032350000000002765" quat="0.27251150317052764 -0.27251150317052775 0.65248561718994236 -0.65248561718994158" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_m3x16销_1_1_visual" type="mesh" mesh="mesh_b6c7ebff5e4c" pos="0.20817294851816737 -0.15871149673626306 0.029350000000002874" quat="-0.01223989372463467 -0.012239893724635204 0.70700083804873126 0.70700083804873326" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_m3x16销_1_2_visual" type="mesh" mesh="mesh_b6c7ebff5e4c" pos="0.18635121240268471 -0.13868546785117974 0.029350000000003096" quat="0.69891356756479017 0.69891356756479206 0.10733044802783666 0.10733044802783749" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_m3x16销_1_3_visual" type="mesh" mesh="mesh_b6c7ebff5e4c" pos="0.21460513021183258 -0.12980030446303337 0.029350000000002874" quat="-0.45010427657216057 -0.4501042765721609 0.54534955781723293 0.54534955781723371" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_保持架3_0_1_1_visual" type="mesh" mesh="mesh_7a7b07addea0" pos="0.20304309704406232 -0.14239908968421222 0.042495000000005501" quat="-0.10730571640077292 -0.10730571640077373 0.69891736509240876 0.69891736509241076" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_内六角圆柱头螺钉_M3x10_1_1_visual" type="mesh" mesh="mesh_7392ef36c530" pos="0.1932390338319343 -0.15308227013358389 0.042895000000005457" quat="1.1354748163890821E-15 -0.62563133417903416 0.78011885869613606 8.5942322995685688E-16" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_内六角平圆头螺钉_M3x14_1_1_visual" type="mesh" mesh="mesh_baf887ebcba5" pos="0.1929758192010691 -0.17409889278742852 0.02600000000000513" quat="0.5691740449609517 3.8610874277357288E-16 -7.9592704208372208E-16 0.82221706777638015" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_单轴承减速箱P15_8行星架3_9_1_1_1_visual" type="mesh" mesh="mesh_220c3d319fef" pos="0.20304309704422829 -0.14239908968349124 0.032350000000002987" quat="0.67893182358047821 -0.67893182358047732 -0.19761472346383252 0.19761472346383269" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_双联齿轮3_1_1_visual" type="mesh" mesh="mesh_bb18560bea8e" pos="0.20817294851816626 -0.1587114967362655 0.036350000000003435" quat="-0.01084164694925065 0.7070236620449335 -0.010841646949248667 -0.70702366204493272" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_双联齿轮3_1_2_visual" type="mesh" mesh="mesh_bb18560bea8e" pos="0.18635121240268571 -0.13868546785117664 0.036350000000003435" quat="0.31197897454860896 0.6345621478150103 0.3119789745486104 -0.63456214781500875" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_减速箱_1_2_双联齿轮3_1_3_visual" type="mesh" mesh="mesh_bb18560bea8e" pos="0.21460513021183114 -0.12980030446303537 0.036350000000003435" quat="0.6451317880758427 -0.28949089107270115 0.64513178807584115 0.28949089107270271" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_垫片_2_visual" type="mesh" mesh="mesh_9991a17f1f05" pos="2.0650148258027912E-14 3.5527136788005009E-14 0.028000000000004688" quat="7.3350122263476285E-16 0.71672787781155833 0.69735295881478843 -3.5364489073064565E-16" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_下底_step_1_solid1_2_visual" type="mesh" mesh="mesh_cd216665006a" pos="-0.20104397275017327 0.21291964776652206 0.11952494492452925" quat="-0.40961979247405589 0.57637802318810805 0.40961979247317365 0.5763780231874861" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_培林总成_step_1_solid1_2_visual" type="mesh" mesh="mesh_ec4c0253ddd5" pos="0.184714493933264 -0.22723118429227784 0.11952494492592924" quat="0.591168109433585 0.387969414239766 -0.59116810943626863 0.38796941424385728" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_大小腿碗组轴系_step_1碗组_培林总成_step_2_solid1_2_visual" type="mesh" mesh="mesh_db1c95346247" pos="-0.21659831903501126 0.19707517239723904 0.11952494492452059" quat="-0.43117618848598011 0.56043473704209223 0.43117618848512385 0.56043473704143698" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <geom name="right_calf_link_轮腿总装_4_轴承垫块7_2_轮腿总装_3_visual" type="mesh" mesh="mesh_0d29a6829840" pos="0.29124959259109429 -0.077721081674547055 0.0069000000000043471" quat="6.6556011110648016E-16 0.76742935976733551 -0.64113351009528252 1.8585684982061173E-15" contype="4" conaffinity="1" friction="1 0.005 0.0001" />
+          <site name="right_calf_coupler_closure_a_minus" pos="-0.043210294566668472 0.051204203376886248 -0.0050000000000039969" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="right_calf_coupler_closure_a_plus" pos="-0.043210294566668472 0.051204203376886248 0.0049999999999960033" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <body name="right_wheel_link" pos="0.20304309704423784 -0.14239908968347925 0.017999999999994687" quat="1 6.0944919466165055E-17 -4.0903065959427608E-17 -2.7686186676589841E-15">
+            <joint name="right_wheel_joint" type="hinge" pos="-7.2164496600635175E-15 -1.1102230246251565E-14 6.6613381477509392E-15" axis="8.1806131918860036E-17 6.0659521241211901E-17 1" />
+            <inertial pos="4.3945496278825513E-06 -1.482961155624228E-06 0.023923010568671854" mass="0.29327430727187642" fullinertia="0.00035466014779349784 0.00035462722775654804 0.00065715402825542054 -1.1627671856719738E-08 -7.7877428059295473E-09 2.782565281434219E-09" />
+            <geom name="right_wheel_link_轮腿总装_4_减速箱_1_2_上盖__0_02__1_1_visual" type="mesh" mesh="mesh_ea0e43ba5ac1" pos="-8.992806499463768E-15 -8.659739592076221E-15 0.01600000000000823" quat="-0.25559847014055331 -0.25559847014055204 0.65929463979453695 0.65929463979453817" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_轮腿总装_4_减速箱_1_2_单轴承减速箱P15_8下盖3_0_1_1_visual" type="mesh" mesh="mesh_dc8e18c47d80" pos="-1.5543122344752192E-15 2.55351295663786E-14 0.018000000000008232" quat="0.65929463979453218 -0.65929463979453107 -0.2555984701405673 0.25559847014056863" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_轮腿总装_4_减速箱_1_2_圆柱齿轮67_0_6_1_1_visual" type="mesh" mesh="mesh_680ae3582564" pos="-8.992806499463768E-15 -8.659739592076221E-15 0.026000000000008239" quat="0.59047259012415154 -2.1231691717087954E-16 1.3770662499649529E-15 -0.80705769329836374" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_轮腿总装_4_减速箱_1_2_轮子_1_visual" type="mesh" mesh="mesh_6f1e5d451dbd" pos="-8.3266726846886741E-15 -5.3290705182007514E-15 0.034000000000008024" quat="-8.1862207321708501E-16 -0.59047259012414488 0.80705769329836874 1.0230971163362982E-15" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_轮腿总装_4_减速箱_1_2_防尘盖_1_1_visual" type="mesh" mesh="mesh_57fcbabc737b" pos="-3.2085445411667024E-14 -1.0791367799356522E-13 0.027000000000008129" quat="0.69876514171125115 0.69876514171125126 -0.10829255158714665 -0.10829255158714872" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_轮腿总装_4_胶轮1_2_visual" type="mesh" mesh="mesh_a9eec163a1d7" pos="-2.3647750424515834E-14 -2.9976021664879227E-14 0.0080000000000088889" quat="3.8002584759165616E-16 0.55455529293774086 0.83214687830618972 3.3205045851296925E-16" contype="0" conaffinity="0" />
+            <geom name="right_wheel_link_collision" type="cylinder" pos="0 0 0.023" size="0.06 0.015" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+          </body>
+        </body>
+        <body name="right_ternary_link" pos="-0.11288327240322826 -0.010813270153748888 4.205524817280093E-13" quat="0.96708860483028936 4.3935123692984541E-13 1.4643369455159913E-12 -0.25443983651819257">
+          <joint name="right_thigh_ternary" type="hinge" pos="-6.4948046940571658E-13 4.4408920985006262E-16 -4.2610359685113508E-13" axis="-3.0558339276956457E-12 1.0455854119519853E-13 1" armature="0.0001" damping="0.01" />
+          <inertial pos="0.025248232645338622 -0.011292069885577814 0.0068692329884391798" mass="0.1144030646782056" fullinertia="0.00020977739926540827 0.00033722911136761211 0.00054476429175882998 0.00025449291908654639 2.7102137096838942E-07 -1.9753024726211198E-07" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_44_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.37760321609695185 0.18030307739834095 -0.10462494492539209" quat="0.54253682713017592 0.45349067378466013 0.54253682712819784 -0.45349067378230024" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_45_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.33439292153003775 0.12909887402114606 -0.10462494492642727" quat="0.54253682713122708 0.45349067378508701 0.54253682712754414 -0.45349067378139785" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_46_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.31410702454179895 0.022752864075337165 0.11842494492593003" quat="0.62970047069243784 0.32167890388775633 -0.62970047069573409 0.32167890389154336" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_49_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.22085011448359698 0.056930703292112028 -0.1046249449253922" quat="0.54108071548254255 0.45522704152438676 0.54108071548055692 -0.45522704152203319" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_50_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.2275379756554487 -0.18708066358656628 0.11842494492538647" quat="-0.44023178697056764 0.55334977522614248 0.44023178696816123 0.55334977522422291" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_57_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.35731731910852926 -0.028451339301239997 0.11842494492648203" quat="0.62970047069229695 0.32167890388803211 -0.62970047069559321 0.32167890389181925" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_8_12_0_8_2_visual" type="mesh" mesh="mesh_072275cbd1c6" pos="-5.5200288784362783E-13 1.9539925233402755E-14 -4.2588155224621005E-13" quat="1.1033335277038058E-12 0.71672787781150771 0.6973529588148405 1.0591793462483005E-12" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_8_12_1_4_visual" type="mesh" mesh="mesh_bb52f19be643" pos="0.11270848256350563 -0.074308801350215337 -0.00020000000006548113" quat="1.1033335277038058E-12 0.71672787781150771 0.6973529588148405 1.0591793462483005E-12" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_轴承垫块2_2_轮腿总装_4_visual" type="mesh" mesh="mesh_a001d302dfcc" pos="-0.37760321609752773 0.18030307739834983 0.0057999999984019723" quat="1.2057008946073791E-12 0.64133266127429789 0.76726293901297415 9.4052807663083558E-13" contype="0" conaffinity="0" />
+          <geom name="right_ternary_link_轮腿总装_4_连杆_step_1转折杆_step_1_solid1_2_visual" type="mesh" mesh="mesh_d14a38809040" pos="0.13141041446649226 -0.12724408783873375 0.11942494492452127" quat="0.50803112536047312 0.49183775339455887 -0.50803112536122474 0.49183775339533636" contype="0" conaffinity="0" />
+          <site name="right_rocker_ternary_closure_b_minus" pos="0.11270848256399428 -0.074308801349973655 -0.0050000000000688339" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="right_rocker_ternary_closure_b_plus" pos="0.11270848256399309 -0.074308801349964079 0.0049999999999311663" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <body name="right_coupler_link" pos="-0.043210294566717655 0.051204203377189117 -6.6258110109629342E-13" quat="0.96708860483040826 -8.3034004734573181E-13 1.5819181249276056E-14 0.25443983651774038">
+            <joint name="right_ternary_coupler" type="hinge" pos="-1.0436096431476471E-13 -2.8377300509419001E-13 6.6813221621941921E-13" axis="-4.5317040503175805E-13 -1.598028038324396E-12 1" armature="0.0001" damping="0.01" />
+            <inertial pos="-0.048656046814849425 -0.0046608409519268597 -0.0052805605084867728" mass="0.051142532015373353" fullinertia="2.8227461345475483E-06 8.9126659583596142E-05 9.0897583814981907E-05 -8.343753172875099E-06 2.0046624040732172E-07 1.9202983471314647E-08" />
+            <geom name="right_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_38_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.25415225529809504 -0.33096204172997923 0.10632494492548172" quat="0.61999760701039308 -0.34000436365320286 -0.61999760700891737 -0.34000436365050213" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_40_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.3237221452659198 0.26773731101949472 -0.11672494492529661" quat="0.40929509031901251 0.5766086446133164 0.40929509031649952 -0.57660864461153727" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_47_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.2275623206252404 0.27694861522432079 -0.11782494492598028" quat="0.40929509031958422 0.57660864461423833 0.40929509031581979 -0.57660864461069217" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_48_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.29705032983700774 -0.20061467241176967 0.10632494492548261" quat="0.69082407738120211 0.15087111754573787 -0.69082407738186435 0.15087111754874372" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_1连杆_step_1连杆传递_step_1_solid1_2_visual" type="mesh" mesh="mesh_8e76ea862d87" pos="-0.30637510699102366 -0.18606299755622691 -0.12982494492443242" quat="0.4997511451894126 0.50024873101551859 0.49975114518864822 -0.50024873101475087" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_8_12_1_6_visual" type="mesh" mesh="mesh_bb52f19be643" pos="-5.7243099149673071E-13 2.2204460492503131E-16 -0.00019999999990072403" quat="-8.5910795648547162E-13 0.82833736252873202 -0.56022960814200462 1.2678877569364271E-12" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_轴承垫块1_1_轮腿总装_2_visual" type="mesh" mesh="mesh_2f9096b5e9cb" pos="-0.31787206758179654 0.16565776134789489 -0.0063000000007744639" quat="1.119459809938871E-12 0.68326468576959976 0.73017078083155995 1.0489465377783522E-12" contype="0" conaffinity="0" />
+            <geom name="right_coupler_link_轮腿总装_4_轴承垫块2_2_轮腿总装_5_visual" type="mesh" mesh="mesh_6be45bbca26d" pos="-0.32372214526640253 0.26773731101954445 -0.006300000000790007" quat="8.8494068523815474E-13 0.81544776539251573 0.5788306677400159 1.2500301496359821E-12" contype="0" conaffinity="0" />
+            <site name="right_calf_coupler_closure_b_minus" pos="-0.096159824640873692 -0.0092113042048076257 -0.0050000000001945112" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <site name="right_calf_coupler_closure_b_plus" pos="-0.096159824640904334 -0.0092113042048076674 0.004999999999805489" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <geom name="right_coupler_link_collision" type="box" pos="-0.04808043949 -0.00460018613 -0.005199918642" quat="0.001206763322 -0.0478110598 0.998844357 0.004753612779" size="0.06272664666 0.0125112161 0.006579328794" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+          </body>
+          <geom name="right_ternary_link_collision" type="box" pos="0.02931174485 -0.01674215243 0.006586350814" quat="0.004392951261 0.3254458013 0.9453771719 0.018103458" size="0.1171301454 0.02180381678 0.00714959763" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+        </body>
+        <geom name="right_thigh_link_collision" type="box" pos="-0.0981221571 -0.01605368035 0.002003722337" quat="-0.01060593687 -0.04280551273 0.9990268635 -0.0007268311081" size="0.1464051753 0.05102898553 0.02489405125" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+      </body>
+      <body name="right_upper_link" pos="3.5016434196677437E-13 -0.18100000000025906 -2.8288482667448989E-13" quat="0.69514693331488131 0.69514693331569033 0.12950189613495922 -0.12950189613344421">
+        <joint name="right_rear1_joint" type="hinge" pos="-4.2599257454867256E-13 1.2700951401711791E-13 -2.5934809855243657E-13" axis="-2.3158369638408539E-12 7.3245138680528619E-13 1" armature="0.0158" />
+        <inertial pos="0.016268298166213582 -0.0016258170777536853 -0.0042570367145247012" mass="0.33339087145732149" fullinertia="0.00016711884251265088 0.00052694315117795968 0.00051007191762595305 3.6322805557707144E-05 -5.8582166745646725E-05 5.8545691836481424E-06" />
+        <geom name="right_upper_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_55_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.4673658573890549 -0.064145298367897396 -0.10512494492452662" quat="0.39107117131859337 -0.58912081864644139 0.3910711713206817 0.58912081864649835" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_56_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.24119212872300289 -0.067382693377588954 0.11902494492539306" quat="-0.39375874902720492 0.58732788761180543 0.39375874902465019 0.58732788761008758" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_27_35_2_垫片_2_visual" type="mesh" mesh="mesh_a357db1d5f8f" pos="-4.6929127250905367E-13 1.5187850976872141E-13 0.017399999999740068" quat="1.1291799798479495E-12 0.63254908182856817 0.77452027673769475 4.4846266179427242E-13" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_42_49_1_4垫片_轮腿总装_2_visual" type="mesh" mesh="mesh_e1f8f8f51c5a" pos="0.010188082123023245 -0.12269675451592876 0.0013999999998539625" quat="0.80454503604497951 -4.9100741405834998E-13 -3.571688125985285E-13 0.59389164413669171" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_M27_螺母_2_visual" type="mesh" mesh="mesh_28668c2efc3d" pos="-4.7395420921247933E-13 1.532107773982716E-13 0.01939999999974007" quat="9.5465448678332408E-13 0.82696701655367388 0.56225043666707419 7.5153243228584926E-13" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_中心链轮2_3_visual" type="mesh" mesh="mesh_34830755458f" pos="0.034291871559473774 -0.11824702165779799 0.11950494492435992" quat="0.52427149107672899 0.47448857061369271 -0.52427149107759907 0.47448857061517219" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1传动腿轴系2_step_1碗组27_15_38_6_3轴承_v1_step_2_solid1_5_visual" type="mesh" mesh="mesh_23e71f949081" pos="0.12162136512695587 0.019145081102100558 0.11912494492551873" quat="0.6816771582534279 0.18792618739798433 -0.68167715825812147 0.18792618741069822" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1传动腿轴系2_step_1碗组27_15_38_6_3轴承_v1_step_2_solid1_6_visual" type="mesh" mesh="mesh_23e71f949081" pos="-0.12179123112849 0.018032931158015408 -0.13452494492580147" quat="0.68252866721630268 0.1848096816550979 0.68252866721138761 -0.18480968164337538" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_多实体零件_单侧腿预组2_v45_单侧腿预组2_v45_step_1大腿轴系_step_1碗组42_52_7轴承_v1_step_1_solid11_3_visual" type="mesh" mesh="mesh_d9674fd42d5c" pos="0.11639714589844152 0.040124743142615493 -0.14052494492638801" quat="-0.017640663938705094 0.70688670023980071 -0.017640663968663213 -0.70688670023889455" contype="0" conaffinity="0" />
+        <geom name="right_upper_link_轮腿总装_4_虚拟小腿2_step_1虚拟小腿2_0_step_1_solid1_2_visual" type="mesh" mesh="mesh_f181e9c80c16" pos="0.010188082122886466 -0.12269675451588569 0.11942494492451416" quat="0.56889925075712777 0.41994480885873542 -0.56889925075763281 0.41994480885942986" contype="0" conaffinity="0" />
+        <body name="right_rocker_link" pos="0.11283791267616494 -0.011276766506628455 -3.3884006711559778E-13" quat="0.96708860483026582 -1.0342755559574595E-12 4.5386087077885002E-13 0.254439836518282">
+          <joint name="right_upper_rocker" type="hinge" pos="-1.5898393712632242E-13 -5.4156679141215136E-13 3.3462121962202218E-13" axis="-1.404199292744837E-12 -1.7695649395772781E-12 1" armature="0.0001" damping="0.01" />
+          <inertial pos="-0.054205828331065603 -0.042309395585920728 -0.0052847984363480925" mass="0.081342998963453927" fullinertia="6.9903425699677845E-05 0.00015507115367935047 0.00022335888570701492 -9.7799911627858031E-05 -4.2818068505878256E-07 -2.322585904786502E-07" />
+          <geom name="right_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_51_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.39599300114151825 0.14617127581720779 -0.11782494492539375" quat="0.47067691537698053 0.52769616384182039 0.47067691537467993 -0.52769616383977413" contype="0" conaffinity="0" />
+          <geom name="right_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_52_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.47125344745607478 -0.086040136205633555 0.10632494492429778" quat="-0.35687278145504775 0.61044395144591856 0.35687278145348861 0.61044395144622532" contype="0" conaffinity="0" />
+          <geom name="right_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_53_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="-0.33580200035653118 0.12538804488407096 0.10632494492471056" quat="-0.23135998752993461 0.66818601913686282 0.23135998752773959 0.66818601913789311" contype="0" conaffinity="0" />
+          <geom name="right_rocker_link_轮腿总装_4_1连杆_step_1法兰8_16_5轴承_1_step_1_solid1_54_visual" type="mesh" mesh="mesh_6c4b8ae68f55" pos="0.28260564628600982 -0.22049760527175577 -0.11672494492539331" quat="0.52809627824574801 -0.47022794568254644 0.52809627824779082 0.47022794568484916" contype="0" conaffinity="0" />
+          <geom name="right_rocker_link_轮腿总装_4_1连杆_step_1虚拟小腿_step_1_solid1_2_visual" type="mesh" mesh="mesh_6905a39c5974" pos="-0.04230892647408413 -0.13208805374186916 0.11942494492449307" quat="0.49994917203385764 0.50005082279893831 -0.49994917203462075 0.50005082279970514" contype="0" conaffinity="0" />
+          <geom name="right_rocker_link_轮腿总装_4_8_12_0_5_2_visual" type="mesh" mesh="mesh_2ca0d37dfc87" pos="-4.674038933671909E-13 -2.0983215165415459E-13 0.000900000000348955" quat="5.7265242249738129E-13 0.92822694759027125 0.37201442682676689 1.418397980093863E-12" contype="0" conaffinity="0" />
+          <site name="right_rocker_ternary_closure_a_minus" pos="-0.11301270251602968 -0.073845304996477346 -0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="right_rocker_ternary_closure_a_plus" pos="-0.11301270251602968 -0.073845304996477346 0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <geom name="right_rocker_link_collision" type="box" pos="-0.05377470696 -0.04109148114 -0.005600781292" quat="0.002655054908 -0.2857453879 0.9582822511 0.006136056156" size="0.08272021264 0.01772034168 0.006707675289" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+        </body>
+        <geom name="right_upper_link_collision" type="box" pos="0.04020360821 -0.003707565767 0.0005818444962" quat="-0.01562448218 -0.08663845818 -0.6988419899 0.709837676" size="0.08855772763 0.03278271109 0.04296315461" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="4" conaffinity="1" />
+      </body>
+      <body name="yaw_link" pos="0 0 0.040999999999999037" quat="1 0 0 0">
+        <joint name="yaw_joint" type="hinge" pos="0 0 0" axis="-8.3266726846886753E-17 -4.6160688907073262E-30 1" armature="0.0001" damping="0" />
+        <inertial pos="-0.090180105452877912 0.023916202485407489 0.043575115172293177" mass="1.8532961162235424" fullinertia="0.0068176340668092694 0.014857724828604875 0.01690960948395907 -0.0017232252708397466 0.0027047516088256232 -0.00058179337663304771" />
+        <geom name="yaw_link_狗腿子头_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_4310__________________Ver_B_STEP_1_visual" type="mesh" mesh="mesh_abd2cc36d4b3" pos="-0.066950646068958397 0.033499999999999974 0.038499999999999535" quat="-2.1244549984328702E-16 0.98836463981876599 -1.1257367717703438E-16 0.15210305307889446" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_g43_v1_1_220606a_STEP_1_visual" type="mesh" mesh="mesh_682e6101e2e0" pos="-0.066969636127661492 0.027050000000000018 0.038485516651381779" quat="0.1075531002712648 -0.10755310027126466 0.69887933910084876 0.69887933910084898" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_Copy_of_枪弹连接上_狗腿子头_1_visual" type="mesh" mesh="mesh_f26a14a0a824" pos="0.012478542360416123 -0.0053679816126419588 -0.041404777676400162" quat="0.05300505758181466 -0.05300505758181473 0.70511734049784114 0.70511734049784125" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_MT2042_S12_1_visual" type="mesh" mesh="mesh_9206067d560f" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 -0.07380000000000031" quat="0.04537059314467827 -2.4867513135886307E-16 -2.4910309582871369E-17 0.99897022441997751" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_STD_M3_6_21mm方条四牙孔_pitch_开源_1_visual" type="mesh" mesh="mesh_73449ae46c30" pos="-0.023266620522351511 0.027200000000000557 0.08371382251163606" quat="0.026657314997450953 0.70660412364854341 0.70660412364854441 0.026657314997451161" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_STD_M3_6_21mm方条四牙孔_pitch_开源_2_visual" type="mesh" mesh="mesh_73449ae46c30" pos="-0.002326311967552952 0.027200000000000557 0.085296060682654495" quat="0.026657314997450953 0.70660412364854341 0.70660412364854441 0.026657314997451161" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_STD_M3_6_21mm方条四牙孔_pitch_开源_3_visual" type="mesh" mesh="mesh_73449ae46c30" pos="-0.023266620522351511 -0.027199999999996893 0.083713822511636504" quat="0.70660412364854341 0.026657314997449378 -0.026657314997452733 -0.70660412364854441" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_STD_M3_6_21mm方条四牙孔_pitch_开源_4_visual" type="mesh" mesh="mesh_73449ae46c30" pos="-0.002326311967552952 -0.027199999999997004 0.085296060682654495" quat="0.70660412364854341 0.026657314997449378 -0.026657314997452733 -0.70660412364854441" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_GFB_2mm_pitch_support_pitch_开源_1_visual" type="mesh" mesh="mesh_f71a2356cdd2" pos="0.0043650849643654954 -0.026199999999998891 0.06509055516998119" quat="0.026657314997452657 -0.026657314997448694 0.70660412364854341 0.70660412364854441" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_GFB_2mm_pitch_support_pitch_开源_2_visual" type="mesh" mesh="mesh_f71a2356cdd2" pos="0.0043650849643657175 0.024200000000000443 0.06509055516998119" quat="0.026657314997449173 -0.026657314997452178 0.70660412364854508 0.70660412364854275" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_6_15_5_法兰轴承_F696ZZ_pitch_开源_4_visual" type="mesh" mesh="mesh_1775344203b3" pos="0.0043650849643654954 -0.026199999999999335 0.065090555169980302" quat="0.71930190904335944 1.7644710978762969E-16 -0.69469760590243768 -5.3910963573002881E-16" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_6_15_5_法兰轴承_F696ZZ_pitch_开源_6_visual" type="mesh" mesh="mesh_1775344203b3" pos="0.0043650849643654954 0.026200000000000889 0.065090555169980302" quat="1.4383128993632243E-15 0.71930190904335944 7.5678944555025269E-16 0.69469760590243768" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_云台底座5M32齿_2_visual" type="mesh" mesh="mesh_d5225e7c2b07" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 -0.012000000000000455" quat="1.508750164639292E-16 -0.67429676581175202 0.73846047396987413 -7.9236825293207247E-17" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_云台轴颈_4_visual" type="mesh" mesh="mesh_5ac1948fa69a" pos="-3.3306690738754696E-15 -1.1102230246251565E-16 -4.4408920985006262E-16" quat="5.8052784006000099E-17 0.73846047396987402 0.67429676581175224 1.8079065985563239E-16" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_喵喵灯条模块嘎嘎_0517_1_visual" type="mesh" mesh="mesh_ef11d34b7afc" pos="0.068804898851940965 0.086089278771726563 0.085749366014089112" quat="1 0 0 0" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_攀升_小电脑_2_visual" type="mesh" mesh="mesh_a57d27004201" pos="-0.17104581887275017 4.5818872749237016E-05 0.088742767624302665" quat="-4.6167156793684088E-16 0.70710678118654757 -0.70710678118654757 1.8959109881013156E-18" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_枪弹连接下_狗腿子头_1_visual" type="mesh" mesh="mesh_50b94a7b5bf0" pos="0.027918369169390722 -0.0019999999999993356 -0.038888641839163629" quat="0.11769160953936462 -0.11769160953936462 0.69724363392148203 0.69724363392148214" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_狗头链条1_0_1_visual" type="mesh" mesh="mesh_eee23ee21b24" pos="-0.0031582992841814317 -0.0020000000000001128 -0.041909444830018572" quat="0.70710678118654746 0.70710678118654757 -1.5505033379233704E-16 1.5869812702577571E-16" contype="0" conaffinity="0" />
+        <geom name="yaw_link_狗腿子头_1_链条碳管_1_visual" type="mesh" mesh="mesh_3891a10fd043" pos="-2.6645352591003757E-15 6.6613381477509392E-16 -0.080000000000000515" quat="0.42649249187081922 0 0 0.90449110243153819" contype="0" conaffinity="0" />
+        <body name="pitch_crank_link" pos="-0.066950646068958397 -0.020000000000000018 0.038499999999999535" quat="0.70710678118654757 0.70710678118654746 0 0">
+          <joint name="pitch_drive_joint" type="hinge" pos="-2.2204460492503131E-16 0 0" axis="5.4234187233944562E-30 -6.1230317691126752E-17 1" armature="0.0001" damping="0.01" />
+          <inertial pos="0.005311492979602539 -0.0004066393135935264 -0.00073172555592526667" mass="0.014762615023893106" fullinertia="1.4807590070333675E-06 3.3368547181131374E-06 4.4622781722978799E-06 1.429374693434693E-07 -2.5222193003543274E-07 1.9309703109198488E-08" />
+          <geom name="pitch_crank_link_狗腿子头_1_4310_开源_1_4310_减速电机_3D_20240304_STEP_1_4310_________Ver_B_3D_STEP_1_visual" type="mesh" mesh="mesh_61263852c7ff" pos="0 0 -0.0080000000000000071" quat="0.69887933910084921 -0.69887933910084876 -0.10755310027126373 0.10755310027126359" contype="0" conaffinity="0" />
+          <geom name="pitch_crank_link_狗腿子头_1_5_8_1_1_visual" type="mesh" mesh="mesh_e001d95ea3d5" pos="0.037889124624522097 -0.0029007301128176621 0.0052000000000000934" quat="-2.1024547828220017E-16 0.70710794222890117 -0.70710562014228751 -1.5501499319831059E-16" contype="0" conaffinity="0" />
+          <geom name="pitch_crank_link_狗腿子头_1_pitch垫片_1_visual" type="mesh" mesh="mesh_8717f65f572a" pos="-6.6613381477509392E-16 0 -0.0074999999999999512" quat="0.7071067811880164 1.2349655887405113E-16 -1.7872723284073844E-16 0.70710678118507864" contype="0" conaffinity="0" />
+          <geom name="pitch_crank_link_狗腿子头_1_连杆1_1_visual" type="mesh" mesh="mesh_3057647dcc1b" pos="2.2204460492503131E-16 -4.4408920985006262E-16 0.0041999999999993154" quat="-1.240421812641613E-16 0.73359900591838489 0.67958259138647559 2.4460791530476031E-16" contype="0" conaffinity="0" />
+          <body name="pitch_rod_link" pos="0.037889124624522541 -0.0029007301128181062 0.0050000000000000044" quat="1 0 0 0">
+            <joint name="pitch_crank_rod_joint" type="hinge" pos="8.8817841970012523E-16 -2.6645352591003757E-15 0" axis="-2.4651903288156619E-32 -6.1230317691118863E-17 1" armature="0.0001" damping="0.01" />
+            <inertial pos="-0.0018635748669149077 0.011112965902618566 0.0036859032361943331" mass="0.0067270243362141718" fullinertia="1.0697228816436629E-06 1.3538226939072821E-07 1.1654810401259893E-06 1.6121668134385884E-07 5.1790197043006453E-09 -3.0883797804243852E-08" />
+            <geom name="pitch_rod_link_狗腿子头_1_5_9_3_1_visual" type="mesh" mesh="mesh_d795d3d863a4" pos="-4.4408920985006262E-16 4.4408920985006262E-16 0.000200000000000089" quat="0.12779416803464719 0.12779416803464705 0.69546290383911347 0.69546290383911402" contype="0" conaffinity="0" />
+            <geom name="pitch_rod_link_狗腿子头_1_5_9_3_2_visual" type="mesh" mesh="mesh_d795d3d863a4" pos="-4.4408920985006262E-16 4.4408920985006262E-16 0.0065800000000000303" quat="0.7035902319038746 -0.70359023190387415 -0.070432844394163308 0.070432844394163127" contype="0" conaffinity="0" />
+            <geom name="pitch_rod_link_狗腿子头_1_5_9_3_3_visual" type="mesh" mesh="mesh_d795d3d863a4" pos="-0.0044653804998826541 0.026628187640004519 0.0065800000000000303" quat="0.70574850882738083 -0.70574850882738027 0.043806874893432581 -0.0438068748934329" contype="0" conaffinity="0" />
+            <geom name="pitch_rod_link_狗腿子头_1_连杆_1_visual" type="mesh" mesh="mesh_029a8fdcb637" pos="2.2204460492503131E-16 4.4408920985006262E-16 0.00088999999999928026" quat="0.64599362885457579 8.3503813726448883E-17 -4.9588090149245997E-16 0.76334280076470018" contype="0" conaffinity="0" />
+            <site name="pitch_rod_closure_a_minus" pos="-0.0044653804998799895 0.026628187640000078 -0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <site name="pitch_rod_closure_a_plus" pos="-0.0044653804998799895 0.026628187640000078 0.0050000000000000001" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+            <geom name="pitch_rod_link_collision" type="box" pos="-0.002230398657 0.01330125176 0.003680751371" quat="-0.01726209745 0.6458685658 0.7631194303 0.01430212298" size="0.02192050405 0.007790340111 0.003878541291" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+          </body>
+          <geom name="pitch_crank_link_collision" type="box" pos="0.007654201663 -0.0007603693487 -0.02104557331" quat="0.08011294901 0.04808215389 0.9956229853 -0.002212029167" size="0.04146020114 0.02969187126 0.03010371514" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+        </body>
+        <body name="pitch_link" pos="0.0043650849643652734 0 0.065090555169980302" quat="0.70710678118654757 0.70710678118654746 0 0">
+          <joint name="pitch_joint" type="hinge" pos="0 0 0" axis="5.4234187233944562E-30 -6.1230317691126752E-17 1" armature="0.0001" damping="0" />
+          <inertial pos="0.063757410792454727 0.012175419902402828 0.0012750753448462233" mass="1.7968066257117934" fullinertia="0.0030630981021733256 0.0083809714013748267 0.0058563653228602712 -0.0002101741605994428 -0.0010327185858888775 -0.00015261382585914776" />
+          <geom name="pitch_link_狗腿子头_1_3_6_0_5_1_visual" type="mesh" mesh="mesh_a191b33c062d" pos="-0.0012964901183922795 -0.014435418399683542 0.0025222635744509558" quat="0.05662780364021134 -0.70483564882378724 0.7048356488266958 -0.056627803639973481" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_6_10_1_1_visual" type="mesh" mesh="mesh_ab631abe63ae" pos="3.7747582837255322E-15 -8.8817841970012523E-16 -0.016000000000004788" quat="6.618958802376492E-16 0.7072348953280152 -0.70697864382905617 1.0307972384989515E-15" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_6_6_21_3_1_visual" type="mesh" mesh="mesh_27935062c737" pos="0.190966244982397 0.04216036184285521 0.05949999999999811" quat="-0.48079499924333913 0.518494135649187 -0.48079499924334024 -0.51849413564918589" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_6_6_21_3_2_visual" type="mesh" mesh="mesh_27935062c737" pos="0.1905141769335339 0.048143307144226544 0.03749999999999809" quat="0.48079499924334024 0.51849413564918601 -0.48079499924333913 0.518494135649187" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_6_6_21_3_3_visual" type="mesh" mesh="mesh_27935062c737" pos="0.19450744469848469 -0.0047060430178849089 0.059499999999998665" quat="-0.48079499924333979 0.51849413564918767 -0.48079499924333913 -0.51849413564918589" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_6_6_21_3_4_visual" type="mesh" mesh="mesh_27935062c737" pos="0.19727288332473925 -0.0014885363427676879 0.037499999999993983" quat="-0.026657314997451009 -0.70660412364854386 -0.026657314997451099 0.70660412364854397" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_STD_M3_40_双通_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_636c90d8d838" pos="0.01289310627685647 -0.015420170656825327 -0.036405043347802923" quat="0.20351537648905818 -0.036909024523665415 0.97834567850365151 0.0076778118274777951" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_3_Nylon_Hexagon_Nuts_pitch_开源_1_visual" type="mesh" mesh="mesh_19c0ccf12643" pos="0.014362291535071403 -0.016211725325697035 -0.0070000000000002283" quat="0.4671753800230406 -0.46717538002304237 0.53079860992689876 -0.53079860992689665" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_3_Nylon_Hexagon_Nuts_pitch_开源_2_visual" type="mesh" mesh="mesh_b23d782f5292" pos="0.012101951290759638 0.013703001181157859 -0.0071999999999976527" quat="0.51282264490495255 -0.51282264490495422 0.48683974249509376 -0.48683974249509154" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_3DP_shooter_pitch_开源_1_visual" type="mesh" mesh="mesh_4b7cf67440cb" pos="0.082101194743280814 -0.010190845643384794 -4.4408920985006262E-16" quat="0.48079499924333763 0.51849413564919022 -0.48079499924333619 0.51849413564918789" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_STD_M2x15_半牙_pitch_开源_1_visual" type="mesh" mesh="mesh_f9a871fb7b40" pos="0.014362291535071403 -0.016211725325697035 0.0059999999999997833" quat="-0.27056044719503636 -0.27056044719503408 0.65329705679240724 0.65329705679240846" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_STD_M3x16_半牙_pitch_开源_1_visual" type="mesh" mesh="mesh_2991e1ec37c4" pos="0.01210195129075986 0.013703001181157415 0.0060000000000021148" quat="-0.20919568371101649 -0.20919568371101421 0.67545330402380899 0.67545330402381021" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_STD_黄铜轴套_2x3_pitch_开源_1_visual" type="mesh" mesh="mesh_26e8524274f0" pos="0.014362291535071847 -0.016211725325697479 -0.0030000000000002247" quat="0.1995626700821958 0.19956267008219841 0.67836180664131185 0.6783618066413114" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_shoot__ShooterMainBodyAssembly_V0_2V1_0_Leg_pitch_开源_1_哨兵鹅颈云台_枪管固定加工件_v1_0_V0_1V1_0_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_0669ed9dcfc3" pos="0.031498708872598424 0.0025326925322706195 -4.4408920985006262E-16" quat="0.70660412364854241 -0.026657314997454516 0.70660412364854508 0.026657314997454995" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_3_35_1_visual" type="mesh" mesh="mesh_a407710cc568" pos="0.16623357375109538 0.0011804032979387813 0.064999999999995173" quat="0.70008035367132948 -0.69059844480629951 -0.15190058601309323 -0.099435900978599154" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_3_38_1_visual" type="mesh" mesh="mesh_f6adeaa842d8" pos="0.12582542913377992 -0.0048813654912542859 -0.087500000000001799" quat="0.51849413564918623 -0.48079499924333946 -0.51849413564918745 -0.48079499924333929" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_CFB_2mm_枪管固定_开源_1_visual" type="mesh" mesh="mesh_0ef7f837a324" pos="0.079562079202170954 0.023413363799316134 -7.7715611723760958E-16" quat="0.70660412364854364 0.026657314997451075 -0.70660412364854419 0.0266573149974518" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_CF_2mm_wheelprotect_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_f350285923c5" pos="0.12749826931416663 -0.0087663688186734312 -3.6637359812630166E-15" quat="0.70660412364854364 0.026657314997451075 -0.70660412364854419 0.0266573149974518" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_GFB_6mm_pitch_side_pitch_开源_2_visual" type="mesh" mesh="mesh_f06958fa6ffc" pos="0.011762640259562529 0.024608434047011407 0.024199999999999333" quat="0.026657314997451487 -0.026657314997451387 0.70660412364854397 -0.70660412364854386" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_GFB_6mm_pitch_side_pitch_开源_3_visual" type="mesh" mesh="mesh_ff8a50a20d2d" pos="0.011762640259562307 0.024608434047010963 -0.01820000000000066" quat="0.02665731499745147 -0.026657314997451366 0.70660412364854397 -0.70660412364854375" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_PITCH_摩擦轮总装_Leg_pitch_开源_2_STD_3508转子_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_30e780466d0b" pos="0.069013544100112068 -0.021650502654960491 -0.031440962050995891" quat="0.57177206741653064 -0.60149209352486255 0.37176237225824604 0.41602488257582138" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_PITCH_摩擦轮总装_Leg_pitch_开源_3_STD_3508转子_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_30e780466d0b" pos="0.046233313642580542 -0.023371764310688103 0.054286136492454284" quat="0.69847794044334188 -0.68819486011147835 -0.16244332709022966 -0.11012977215098042" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_RM_3508电调_pitch_开源_11_visual" type="mesh" mesh="mesh_5402b195050e" pos="-0.012443665606161503 0.017364025937020244 -0.051000000000001822" quat="0.99928913489252624 -6.8558172907391642E-16 9.6900719802826645E-17 0.037699136405847516" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_RM_3508电调_pitch_开源_9_visual" type="mesh" mesh="mesh_5402b195050e" pos="-0.012443665606161503 0.017364025937020244 0.050999999999998047" quat="0.99928913489252624 -6.8558172907391642E-16 9.6900719802826645E-17 0.037699136405847516" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_RM_新图传_pitch_开源_4_visual" type="mesh" mesh="mesh_15d9045248a9" pos="0.13054415040339085 -0.0026985980982749957 -0.060098961307880505" quat="0.001439026592565857 -0.037699097316633387 0.99928809875666957 5.4288651712284391E-05" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_测速模块_Leg_pitch_开源_3_visual" type="mesh" mesh="mesh_72f599b81364" pos="0.2330527381258789 0.072183707924533547 0.021295675947452519" quat="0.026657314997451918 0.70660412364854408 0.026657314997451338 -0.70660412364854375" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_6_15_5_法兰轴承_F696ZZ_pitch_开源_3_visual" type="mesh" mesh="mesh_1775344203b3" pos="2.2204460492503131E-16 0 0.018199999999999328" quat="0.48450985308673 0.48450985308672995 0.51502446763418441 0.51502446763418497" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_6_15_5_法兰轴承_F696ZZ_pitch_开源_7_visual" type="mesh" mesh="mesh_1775344203b3" pos="2.2204460492503131E-16 0 -0.018200000000000771" quat="0.48450985308672923 -0.48450985308673089 -0.51502446763418419 0.51502446763418519" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_CV_Camera_2024_pitch_开源_9_visual" type="mesh" mesh="mesh_43636beff3cf" pos="0.11045135985681176 0.026048195983506606 0.032999999999999363" quat="-0.026657314997450984 0.70660412364854397 0.026657314997451886 0.70660412364854386" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_M3_40_双通_Leg_pitch_开源_19_visual" type="mesh" mesh="mesh_636c90d8d838" pos="0.076497605859246809 -0.010614249730473091 0.058749999999999303" quat="-0.26120540702085854 -0.036388448291234492 0.9645467901855882 -0.0098542232927249316" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_M3_40_双通_Leg_pitch_开源_34_visual" type="mesh" mesh="mesh_636c90d8d838" pos="0.084394398828378847 -0.010017572406847641 -0.040384689303639587" quat="-0.43460310162421617 -0.033947048124985099 0.89983271732742887 -0.016395816824625549" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_STD_M3_40_双通_Leg_pitch_开源_35_visual" type="mesh" mesh="mesh_636c90d8d838" pos="0.076497605859237483 -0.010614249730474423 -0.058750000000003744" quat="-0.43460310162421617 -0.033947048124985099 0.89983271732742887 -0.016395816824625549" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_保护摩擦轮套_1_visual" type="mesh" mesh="mesh_535d98203139" pos="0.047375557749491204 0.031310728670158827 -0.036700000000001842" quat="0.55517529752621242 -0.031345686331510948 0.83087854956722451 0.020944517997634374" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_保护摩擦轮套_2_visual" type="mesh" mesh="mesh_535d98203139" pos="0.047375557749491204 0.031310728670158827 0.036699999999998068" quat="0.98008807436947232 -0.0073547366611466112 0.19495163911337915 0.036974758070768686" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_图传承载_1_visual" type="mesh" mesh="mesh_a424c1360e76" pos="0.14143206051194257 -0.0057078381321500338 -0.06000000000000183" quat="0.51849413564918667 -0.48079499924333957 -0.51849413564918712 -0.48079499924333896" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_相机承载_1_visual" type="mesh" mesh="mesh_0e736edbca0d" pos="0.15626199824881026 0.00042695654983448961 0.04749999999999599" quat="0.518494135649187 0.48079499924333907 0.51849413564918667 -0.48079499924333974" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_转接_1_visual" type="mesh" mesh="mesh_bd52894eaf30" pos="0.12540872311023921 0.027178366105662821 0.047499999999999321" quat="0.51849413564918656 -0.48079499924333985 -0.518494135649187 -0.48079499924333913" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_亚克力保护摄像头_1_visual" type="mesh" mesh="mesh_d49c54a59084" pos="0.19550228346669529 0.021944666087601927 0.048499999999993992" quat="0.70660412364854386 -0.026657314997450929 0.70660412364854397 0.026657314997451109" contype="8" conaffinity="0" />
+          <geom name="pitch_link_狗腿子头_1_狗头盖骨_1_visual" type="mesh" mesh="mesh_30c722221a23" pos="0.032719573195305163 0.026191928347089277 -1.7763568394002505E-15" quat="0.51849413564918601 -0.48079499924334018 -0.51849413564918712 -0.48079499924333913" contype="8" conaffinity="0" />
+          <site name="pitch_rod_closure_b_minus" pos="-0.037891986908681119 -0.0028630976427987949 0.020000000000000021" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <site name="pitch_rod_closure_b_plus" pos="-0.037891986908681119 -0.0028630976427987957 0.030000000000000023" size="0.002" rgba="0.6 0.2 0.9 0.7" />
+          <geom name="shooter_wheel_1_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_PITCH_摩擦轮总装_Leg_pitch_开源_2_STD_溪地摩擦轮_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_5a224d898905" pos="0.050246189859767261 -0.0066809739935472789 -0.036700000000001808" quat="0.75609071026718566 0.024649389575704412 -0.65338014429726599 0.028524243711128456" contype="8" conaffinity="0" />
+          <geom name="shooter_wheel_2_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1_PITCH_摩擦轮总装_Leg_pitch_开源_3_STD_溪地摩擦轮_Leg_pitch_开源_1_visual" type="mesh" mesh="mesh_5a224d898905" pos="0.050246189859767233 -0.0066809739935468349 0.036699999999998102" quat="0.90440456963878246 -0.016033803585200502 0.42500723468047213 0.034119525617128971" contype="8" conaffinity="0" />
+          <geom name="shooter_idler_1_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_13_pitch_开源_2_visual" type="mesh" mesh="mesh_d5a676188e68" pos="0.03858591306871606 0.017569416761090029 0.0029999999999993365" quat="2.048808150679512e-15 0.16523131401351673 0.98625484174698308 6.8991004561265048e-16" contype="8" conaffinity="0" />
+          <geom name="shooter_idler_2_link_狗腿子头_1_Sub_小yaw_开源_1_PITCH_SHOOTER_开源_1__ShooterMainBodyAssembly_14_6_Leg_pitch_开源_1_13_pitch_开源_1_visual" type="mesh" mesh="mesh_d5a676188e68" pos="0.040764881064232927 -0.011268379591518496 0.0029999999999991145" quat="2.048808150679512e-15 0.16523131401351673 0.98625484174698308 6.8991004561265048e-16" contype="8" conaffinity="0" />
+          <geom name="pitch_link_collision" type="box" pos="0.06970968588 0.01163370734 -0.009863577714" quat="0.007583484054 -0.02774629157 0.7342490485 0.678270572" size="0.139334783 0.08978711814 0.03285992146" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+        </body>
+        <geom name="yaw_link_collision" type="box" pos="-0.07769202137 0.04180415042 0.03582913054" quat="-0.07371771336 -0.06562968199 0.9815447711 0.1637934857" size="0.1867588907 0.1055298448 0.09253823012" friction="1 0.005 0.0001" rgba="0.2 0.2 0.2 0" contype="2" conaffinity="1" />
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <connect name="left_calf_coupler_closure_minus" site1="left_calf_coupler_closure_a_minus" site2="left_calf_coupler_closure_b_minus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="left_calf_coupler_closure_plus" site1="left_calf_coupler_closure_a_plus" site2="left_calf_coupler_closure_b_plus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="left_rocker_ternary_closure_minus" site1="left_rocker_ternary_closure_a_minus" site2="left_rocker_ternary_closure_b_minus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="left_rocker_ternary_closure_plus" site1="left_rocker_ternary_closure_a_plus" site2="left_rocker_ternary_closure_b_plus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="pitch_rod_closure_minus" site1="pitch_rod_closure_a_minus" site2="pitch_rod_closure_b_minus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="pitch_rod_closure_plus" site1="pitch_rod_closure_a_plus" site2="pitch_rod_closure_b_plus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="right_calf_coupler_closure_minus" site1="right_calf_coupler_closure_a_minus" site2="right_calf_coupler_closure_b_minus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="right_calf_coupler_closure_plus" site1="right_calf_coupler_closure_a_plus" site2="right_calf_coupler_closure_b_plus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="right_rocker_ternary_closure_minus" site1="right_rocker_ternary_closure_a_minus" site2="right_rocker_ternary_closure_b_minus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+    <connect name="right_rocker_ternary_closure_plus" site1="right_rocker_ternary_closure_a_plus" site2="right_rocker_ternary_closure_b_plus" solref="0.0040000000000000001 1" solimp="0.9999 0.9999 0.001 0.5 2" />
+  </equality>
+  <contact>
+    <exclude body1="base_link" body2="chassis_roller_1_link" />
+    <exclude body1="base_link" body2="chassis_roller_2_link" />
+    <exclude body1="base_link" body2="chassis_roller_3_link" />
+    <exclude body1="base_link" body2="chassis_roller_4_link" />
+    <exclude body1="base_link" body2="chassis_roller_5_link" />
+    <exclude body1="base_link" body2="chassis_roller_6_link" />
+    <exclude body1="base_link" body2="chassis_roller_7_link" />
+    <exclude body1="base_link" body2="chassis_roller_8_link" />
+    <exclude body1="base_link" body2="feeder_link" />
+    <exclude body1="base_link" body2="yaw_link" />
+    <exclude body1="left_calf_link" body2="left_coupler_link" />
+    <exclude body1="left_calf_link" body2="left_thigh_link" />
+    <exclude body1="left_calf_link" body2="left_wheel_link" />
+    <exclude body1="left_coupler_link" body2="left_ternary_link" />
+    <exclude body1="left_rocker_link" body2="left_ternary_link" />
+    <exclude body1="left_rocker_link" body2="left_upper_link" />
+    <exclude body1="left_ternary_link" body2="left_thigh_link" />
+    <exclude body1="left_thigh_link" body2="left_upper_link" />
+    <exclude body1="pitch_crank_link" body2="pitch_rod_link" />
+    <exclude body1="pitch_crank_link" body2="yaw_link" />
+    <exclude body1="pitch_link" body2="pitch_rod_link" />
+    <exclude body1="pitch_link" body2="yaw_link" />
+    <exclude body1="right_calf_link" body2="right_coupler_link" />
+    <exclude body1="right_calf_link" body2="right_thigh_link" />
+    <exclude body1="right_calf_link" body2="right_wheel_link" />
+    <exclude body1="right_coupler_link" body2="right_ternary_link" />
+    <exclude body1="right_rocker_link" body2="right_ternary_link" />
+    <exclude body1="right_rocker_link" body2="right_upper_link" />
+    <exclude body1="right_ternary_link" body2="right_thigh_link" />
+    <exclude body1="right_thigh_link" body2="right_upper_link" />
+  </contact>
+  <sensor>
+    <framequat name="imu" objtype="site" objname="base_link_site" />
+    <gyro name="gyro" site="base_link_site" />
+    <accelerometer name="accelerometer" site="base_link_site" />
+  </sensor>
+  <keyframe>
+    <!-- Spawn at the open centre of the imported 13 m x 9 m 3v3 map. -->
+    <key name="dogleg_neutral" qpos="6.500000000000 4.500000000000 0.324890038598 1.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.000000000000 0.451153678380 -0.693702108734 0.000000000000 -0.693702108736 0.693702108736 -0.645241997787 0.693702108736 -0.451153678380 0.693702108734 0.000000000000 0.693702108739 -0.693702108737 0.645241997789 -0.693702108737 0.000000000000 0.000000000000 0.000000000000 0.000000000000" />
+  </keyframe>
+</mujoco>

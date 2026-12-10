@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mujoco model="dogleg_rough_test_scene">
+  <!-- Dogleg robot and its calibrated neutral keyframe. -->
+  <include file="dogleg_floating.xml" />
+
+  <option timestep="0.002" integrator="Euler" solver="Newton" iterations="80" tolerance="1e-8" />
+  <statistic center="0 0 0.4" extent="8" />
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.08 0.12 0.18" rgb2="0.01 0.02 0.03" width="512" height="512" />
+    <texture type="2d" name="ground_texture" builtin="checker" mark="edge"
+             rgb1="0.25 0.28 0.32" rgb2="0.12 0.15 0.18" markrgb="0.55 0.58 0.62"
+             width="300" height="300" />
+    <material name="ground_material" texture="ground_texture" texuniform="true" texrepeat="12 12" reflectance="0.15" />
+    <material name="platform_material" rgba="0.12 0.42 0.80 1" />
+    <material name="ramp_material" rgba="0.16 0.68 0.34 1" />
+    <material name="rough_material" rgba="0.48 0.30 0.12 1" />
+    <!-- Deterministic 6 m x 6 m heightfield, generated with this scene. -->
+    <hfield name="rough_6x6" file="rough_6x6.png" size="3 3 0.12 0.04" />
+    <!-- A 30 degree wedge: rise=0.4 m, length=0.6928 m, width=3 m. -->
+    <mesh name="ramp_30deg_mesh"
+          vertex="-0.3464102 -1.5 0   -0.3464102 1.5 0   0.3464102 -1.5 0.4   0.3464102 1.5 0.4
+                   -0.3464102 -1.5 -0.04 -0.3464102 1.5 -0.04 0.3464102 -1.5 -0.04 0.3464102 1.5 -0.04"
+          face="0 2 3  0 3 1  4 5 7  4 7 6  0 4 6  0 6 2  1 3 7  1 7 5  0 1 5  0 5 4  2 6 7  2 7 3" />
+  </asset>
+
+  <worldbody>
+    <light pos="0 -2 7" dir="0 0 -1" directional="true" />
+    <!-- Ordinary plane remains everywhere outside the three test regions. -->
+    <geom name="ordinary_plane" type="plane" size="0 0 0.04" material="ground_material" friction="1 0.01 0.01" group="3" />
+
+    <!-- Region 1: rough 6 m x 6 m patch, centered at x=-6 m. -->
+    <geom name="rough_6x6_patch" type="hfield" hfield="rough_6x6" pos="-6 0 0" material="rough_material" friction="1 0.01 0.01" group="3" />
+
+    <!-- Region 2: 30 degree, 0.4 m high, 3 m wide ramp, centered near x=2.5 m. -->
+    <geom name="ramp_30deg_040m" type="mesh" mesh="ramp_30deg_mesh" pos="2.5 0 0" material="ramp_material" friction="1 0.01 0.01" group="3" />
+    <!-- Larger landing after the ramp: 2.5 m long x 3 m wide at z=0.4 m. -->
+    <geom name="ramp_top_landing" type="box" pos="4.0964102 0 0.2" size="1.25 1.5 0.2" material="ramp_material" friction="1 0.01 0.01" group="3" />
+
+    <!-- Region 3: 6 m long x 2 m wide, 120 mm raised step, centered at x=9 m. -->
+    <geom name="platform_6x2x120" type="box" pos="9 0 0.06" size="3 1 0.06" material="platform_material" friction="1 0.01 0.01" group="3" />
+
+    <!-- Region 4: a separate 6 m long x 2 m wide, 200 mm raised platform. -->
+    <!-- It is intentionally beyond the 120 mm step so both obstacles can be tested in one run. -->
+    <geom name="platform_6x2x200" type="box" pos="16 0 0.10" size="3 1 0.10" material="platform_material" friction="1 0.01 0.01" group="3" />
+  </worldbody>
+</mujoco>

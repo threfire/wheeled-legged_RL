@@ -1,0 +1,28 @@
+{
+  "checkpoint": "/root/gpufree-data/wheeled-legged_RL/logs/rsl_rl/holepassleg_v2/2026-12-01_09-13-55_hpv2-height-landing-yaw01-from4500-16384/model_4000_hland.pt",
+  "checkpoint_iteration": 4000,
+  "checkpoint_sha256": "4d2859948c5bb5ea16db2af4cdce570bffe9308c83df4566b6fa6646846fc04c",
+  "onnx": "/root/gpufree-data/wheelbipe_ros2_sim2sim/src/controllers/template_ros2_controller/policy/parallel/holepassleg-v2-4000-hland.onnx",
+  "onnx_sha256": "92c5e98aa8d3ccffe58b82f932c8c50c2d79b7a889fe18b3b444226821db2b83",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "actor_hidden_dims": [
+    256,
+    128,
+    64
+  ],
+  "activation": "elu",
+  "empirical_normalization": false,
+  "max_abs_pytorch_onnx_error": 1.9073486328125e-06,
+  "validation_inputs": [
+    "zeros",
+    "normal_std_0.25",
+    "normal_std_1.0"
+  ]
+}

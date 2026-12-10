@@ -319,6 +319,14 @@ flowchart TB
 - [ ] 自动化评测与报告（定量指标、可视化）
 - [ ] 文档与教程完善（原理详解、视频演示）
 
+## MuJoCo 3v3 deployment
+
+A self-contained copy of the ROS 2 classic MuJoCo deployment workspace is in
+[`mujoco_3v3_deployment/`](./mujoco_3v3_deployment/3V3_QUICKSTART.md). It includes
+the Holepass v2 3v3 map, keyboard teleoperation, and the exported
+`holepassleg-v2-4000-prog.onnx` policy. Start instructions are in that directory's
+`3V3_QUICKSTART.md`.
+
 ## Citation
 
 If you find this project useful in your research, please consider citing:

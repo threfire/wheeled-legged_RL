@@ -1,0 +1,33 @@
+/**:
+  controller_manager:
+    ros__parameters:
+      update_rate: 200
+      joint_state_broadcaster:
+        type: joint_state_broadcaster/JointStateBroadcaster
+      template_ros2_controller:
+        type: robot_locomotion/TemplateRos2Controller
+  joint_state_broadcaster:
+    ros__parameters:
+      update_rate: 200
+  template_ros2_controller:
+    ros__parameters:
+      update_rate: 200
+      joints:
+      - left_hip
+      - left_rocker_base
+      - right_base_thigh
+      - right_rocker_base
+      - left_foot_wheel
+      - right_foot_wheel
+      command_interfaces:
+      - position
+      - velocity
+      - effort
+      - kp
+      - kd
+      state_interfaces:
+      - position
+      - velocity
+      - effort
+      sensors:
+      - imu

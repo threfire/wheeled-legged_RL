@@ -1,0 +1,11 @@
+build/
+install/
+log/
+outputs/
+.cache/
+.deps/
+.vscode/
+*.log
+MUJOCO_LOG.TXT
+__pycache__/
+*.pyc

@@ -1,0 +1,101 @@
+# Xiaochuan deployment parameters for the 6000-iteration 416 rpm checkpoint.
+template_ros2_controller:
+  update_rate:
+    type: int
+    default_value: 200
+  rl_model_path:
+    type: string
+    default_value: "policy/parallel/xiaochuan-1000.onnx"
+  rl_inference_frequency:
+    type: int
+    default_value: 50
+  rl_publish_network_io:
+    type: bool
+    default_value: true
+  lowlevel_output_mode:
+    type: string
+    default_value: "hardware_pd_vel"
+  rl_action_filter_type:
+    type: string
+    default_value: "none"
+  terrain_stepup_enabled:
+    type: bool
+    default_value: false
+  leg_angle_wrap_enabled:
+    type: bool
+    default_value: true
+  joint_stiffness:
+    type: double_array
+    default_value: [6.0, 6.0, 6.0, 6.0, 0.0, 0.0, 0.0, 0.0]
+  joint_damping:
+    type: double_array
+    default_value: [0.2, 0.2, 0.2, 0.2, 0.03, 0.03, 0.0, 0.0]
+  joint_output_max:
+    type: double_array
+    default_value: [1.8, 1.8, 1.8, 1.8, 0.8, 0.8, 0.0, 0.0]
+  joint_output_min:
+    type: double_array
+    default_value: [-1.8, -1.8, -1.8, -1.8, -0.8, -0.8, 0.0, 0.0]
+  default_dof_pos:
+    type: double_array
+    default_value: [-0.07351374626159668, 0.07351374626159668, 0.07351374626159668, -0.07351374626159668, 0.0, 0.0, 0.0, 0.0]
+  prepare_dof_pos:
+    type: double_array
+    default_value: [-0.07351374626159668, 0.07351374626159668, 0.07351374626159668, -0.07351374626159668]
+  prepare_kp:
+    type: double_array
+    default_value: [6.0, 6.0, 6.0, 6.0]
+  prepare_kd:
+    type: double_array
+    default_value: [0.2, 0.2, 0.2, 0.2]
+  policy_input_cmd_scale:
+    type: double_array
+    default_value: [1.0, 0.0, 1.0, 5.0]
+  policy_input_ang_vel_max:
+    type: double_array
+    default_value: [50.0, 50.0, 50.0]
+  policy_input_ang_vel_min:
+    type: double_array
+    default_value: [-50.0, -50.0, -50.0]
+  policy_input_joint_pos_scale:
+    type: double_array
+    default_value: [1.0, 1.0, -1.0, -1.0, 1.0, 1.0]
+  policy_input_joint_vel_scale:
+    type: double_array
+    default_value: [0.1, 0.1, -0.1, -0.1]
+  policy_input_joint_vel_max:
+    type: double_array
+    default_value: [200.0, 200.0, 200.0, 200.0]
+  policy_input_joint_vel_min:
+    type: double_array
+    default_value: [-200.0, -200.0, -200.0, -200.0]
+  policy_input_wheel_vel_scale:
+    type: double_array
+    default_value: [0.1, 0.1]
+  policy_input_wheel_vel_max:
+    type: double_array
+    default_value: [200.0, 200.0]
+  policy_input_wheel_vel_min:
+    type: double_array
+    default_value: [-200.0, -200.0]
+  motion_linear_x_min:
+    type: double
+    default_value: -0.6
+  motion_linear_x_max:
+    type: double
+    default_value: 0.6
+  motion_angular_z_min:
+    type: double
+    default_value: -1.5
+  motion_angular_z_max:
+    type: double
+    default_value: 1.5
+  command_height_min:
+    type: double
+    default_value: 0.11771
+  command_height_max:
+    type: double
+    default_value: 0.21771
+  default_command_height:
+    type: double
+    default_value: 0.14771
