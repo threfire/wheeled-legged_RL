@@ -1,0 +1,56 @@
+{
+  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\checkpoints\\holepassleg_v2\\model_4000_prog.onnx",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "observation_layout": [
+    "command:3",
+    "task_flag:0",
+    "height_cmd:1",
+    "root_ang_vel_b:3",
+    "projected_gravity_b:3",
+    "joint_pos:6",
+    "joint_vel_leg:4",
+    "joint_vel_wheel:2",
+    "actions:6",
+    "ctrl_mode_obs:7"
+  ],
+  "hidden_sizes": [
+    256,
+    128,
+    64
+  ],
+  "weight_type": "int8 symmetric per output channel",
+  "activation_type": "int16 per layer",
+  "accumulator_type": "int32",
+  "activation": "ELU",
+  "calibration_samples": 20000,
+  "test_samples": 4001,
+  "input_scale": 0.00014051389995447706,
+  "hidden_activation_scales": [
+    0.00024103438024369238,
+    0.0008724067821404311,
+    0.001558648141829587
+  ],
+  "max_abs_action_error": 1.3849620819091797,
+  "mean_abs_action_error": 0.009145793505012989,
+  "rmse_action_error": 0.018312616273760796,
+  "action_error_p99": 0.05411783456802369,
+  "max_abs_action_error_by_dimension": [
+    0.1359790563583374,
+    0.1725165843963623,
+    0.14287567138671875,
+    0.17931127548217773,
+    1.1024646759033203,
+    1.3849620819091797
+  ],
+  "weight_storage_bytes": 50304,
+  "bias_and_scale_storage_bytes": 3632,
+  "onnx_file_bytes": 203954,
+  "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use."
+}
