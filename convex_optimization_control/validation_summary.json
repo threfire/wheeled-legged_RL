@@ -1,0 +1,21 @@
+{
+  "model": "D:\\RM\\2027轮腿\\wheeled-legged_RL\\windows_mujoco_deployment\\mjcf\\holepassleg_v2_map.xml",
+  "baseline": "linearized_rl",
+  "target_pitch_rad": 0.0,
+  "perturb_pitch_rad": 0.25,
+  "settle_seconds": 6.0,
+  "duration_seconds": 8.0,
+  "horizon_steps": 16,
+  "linearization_seconds": 0.22073469999304507,
+  "tail_pitch_error_peak_rad": 0.0014686834105856878,
+  "tail_pitch_error_rms_rad": 0.0014236313236730353,
+  "tail_pitch_rate_rms_rad_s": 0.00013051017559405614,
+  "tail_height_error_rms_m": 0.00016540931700038272,
+  "tail_forward_velocity_error_rms_m_s": 0.013531710021273926,
+  "peak_hip_torque_correction_nm": 0.6731990674515635,
+  "peak_wheel_torque_correction_nm": 0.8642600066323298,
+  "torque_correction_limits_satisfied": true,
+  "mean_qp_solve_ms": 0.33472975,
+  "all_qp_solves_succeeded": true,
+  "validation_passed": true
+}

@@ -8,6 +8,9 @@ outputs/*
 logs/*
 pretrained/*
 
+# Machine-local Windows MuJoCo deployment
+/windows_mujoco_deployment/
+
 # C extensions
 *.so
 
@@ -221,3 +224,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# GCC firmware output for embedded chassis
+/c/chassis/build-gcc/
+
+/c/chassis/build-gcc-bench/

@@ -351,3 +351,16 @@ This project uses or derives from the following open-source projects. We are gra
 - [HIMLoco](https://github.com/InternRobotics/HIMLoco)
 - [DreamWaQ](https://github.com/Manaro-Alpha/DreamWaQ)
 - [ddt_rl_isaacgym](https://github.com/DDTRobot/ddt_rl_isaacgym)
+
+## 底盘固件的 GCC 构建
+
+`c/chassis/Balanced-infantry.ioc` 继续作为 CubeMX 配置入口，`c/chassis/MDK-ARM/Balanced-infantry.uvprojx` 继续作为 Keil 构建入口。新增 CMake + ARM GCC 构建入口会从 Keil 工程读取源码、宏定义和头文件目录，工程配置与 CubeMX `.ioc` 保持不变。
+
+在 `c/chassis` 目录安装或配置 CMake、Ninja、Python 3.8+ 和 Arm GNU Toolchain 后执行：
+
+```powershell
+cmake --preset gcc -DARM_GNU_TOOLCHAIN_ROOT="D:/path/to/arm-gnu-toolchain"
+cmake --build --preset gcc
+```
+
+构建输出位于 `c/chassis/build-gcc/`，包含 ELF、HEX、BIN 和 MAP 文件。

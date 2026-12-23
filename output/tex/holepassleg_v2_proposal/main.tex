@@ -1,0 +1,190 @@
+﻿% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,fontset=windows]{ctexart}
+
+\usepackage[a4paper,margin=2.65cm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,pageanchor=false]{hyperref}
+
+\newcommand{\reporttitle}{基于 PPO 的 RoboMaster 机器人地形感知与自适应运动控制研究}
+\hypersetup{pdftitle={\reporttitle}}
+\ctexset{
+  section={name={第,章},number=\chinese{section},aftername=\quad},
+  subsection={number=\arabic{section}.\arabic{subsection}}
+}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\setlength{\emergencystretch}{2em}
+\linespread{1.25}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{本科毕业设计开题报告}
+\fancyhead[R]{HolepassLeg v2}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\zihao{2}\heiti 本科毕业设计开题报告\par}
+  \vspace{2.2cm}
+  {\zihao{2}\heiti 基于 PPO 的 RoboMaster 机器人\\[0.5em]
+  地形感知与自适应运动控制研究\par}
+  \vspace{2.4cm}
+  \renewcommand{\arraystretch}{2.0}
+  \begin{tabular}{>{\heiti}r p{8cm}}
+    学院 & \hrulefill \\
+    专业 & \hrulefill \\
+    学生姓名 & \hrulefill \\
+    学号 & \hrulefill \\
+    指导教师 & \hrulefill
+  \end{tabular}
+  \vfill
+  {\zihao{4}\underline{\hspace{2.5em}} 年 \underline{\hspace{1.5em}} 月\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\section*{摘\quad 要}
+
+HolepassLeg v2 轮腿机器人接近台阶时，前方地面高度可以为腿部伸缩和轮速调节提供信息。本课题拟用机器人前方的局部高度采样构造地形观测，并将其与机身姿态、关节状态和运动指令一起送入近端策略优化（Proximal Policy Optimization，PPO）训练得到的控制策略。策略输出四个腿部关节位置目标和两个驱动轮速度目标。仿真实验将以台阶和斜坡为主，记录通过率、速度跟踪误差和机身倾角，评估地形观测对运动控制的作用。部署阶段计划完成模型导出和 MuJoCo 复测，再进行传感器标定、实机低速启停及障碍通过试验。
+
+\noindent\textbf{关键词}\quad 轮腿机器人，地形感知，近端策略优化，强化学习，实机部署
+
+\clearpage
+{\small \tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+
+\section{绪论}
+
+\subsection{选题背景与研究问题}
+
+RoboMaster 轮腿机器人用车轮行驶，通过腿部关节改变车身高度和轮心位置。机器人驶上台阶时，轮轴会先遇到台阶边缘，车身随之产生俯仰扰动。如果策略能在车轮接触边缘之前获得前方高度采样，就可以提前调整腿部位置和轮速。本课题拟研究的问题是，在训练条件一致时，局部地形观测能否提高台阶和斜坡的稳定通过率，以及这种能力在实机上如何复现。
+
+\subsection{相关研究现状}
+
+Bjelonic 等针对轮式四足机器人研究了全身运动规划与控制，给出了车轮驱动和腿部支撑协同工作的方案\cite{bjelonic2019rollin}。Hwangbo 等使用强化学习获得足式机器人的动态运动策略\cite{hwangbo2019agile}，Lee 等研究了复杂地形上的四足运动学习\cite{lee2020terrain}。Miki 等将地形测量和机身状态结合，在野外环境中验证了感知运动控制\cite{miki2022perceptive}。Rudin 等在并行物理仿真中训练四足机器人，并用逐步增加地形难度的方法组织训练\cite{rudin2022minutes}。Cheng 等使用前向深度相机进行足式机器人越障训练，并用实机验证了策略在不同障碍上的表现\cite{cheng2023extreme}。这些工作为本课题选取局部地形输入、组织仿真训练和定义实机测试工况提供了参考。
+
+\subsection{研究内容与范围}
+
+研究对象为 HolepassLeg v2，主要试验场景为平地、单级台阶和斜坡。平地用于检查启停、速度跟踪和机身高度控制。台阶与斜坡用于考察局部地形观测的作用。仿真阶段将保留一组独立的地形参数和初始条件，用于训练后的评测。实机阶段先完成平地控制闭环，再按传感器接入和场地条件安排低台阶试验。报告的技术主线从轮腿机构和地形观测出发，经 PPO 理论与策略训练，落实到模型部署和车体运动测试。
+
+\section{轮腿机器人建模与地形感知}
+
+\subsection{轮腿机构与控制接口}
+
+HolepassLeg v2 两侧各有两个腿部驱动关节和一个驱动轮。连杆闭链约束被动关节与轮心的位置，气弹簧沿滑动轴提供被动力。仿真重置时，按采样得到的腿长和腿角查询关节位置表，并同步设置气弹簧关节状态。查表过程属于逆运动学，即用期望的机构姿态反求关节位置。训练时，策略输出六个数值，控制器将其中四个映射到腿部关节角，另外两个映射到左右驱动轮角速度。腿部关节角和轮速的排列顺序、单位、方向和限幅将在模型导出时一并记录。
+
+\subsection{局部地形采样}
+
+仿真中拟在车体前方布置两条采样带，分别覆盖左右轮将要经过的区域。采样点随车体平移与转向，在沿重力方向发射的射线上读取地面命中点。以近轮处的地面高度为参考，将同一采样带上的地面高度和相邻点的纵向坡度写成
+\begin{equation}
+  h_i = z_i-z_{\mathrm{ref}},\qquad
+  s_i = \frac{h_{i+1}-h_i}{x_{i+1}-x_i}.
+\end{equation}
+其中 $z_i$ 为第 $i$ 个采样点的地面高度，$z_{\mathrm{ref}}$ 为该采样带的参考高度，$x_i$ 为采样点在车体前进方向的位置。实机拟用深度相机取得前方点云，并通过相机与车体之间的安装位置和姿态将点云转换到同一采样框架。平地和已知尺寸的台阶用于检查采样高度、障碍距离和纵向坡度的计算结果。
+
+\subsection{策略观测}
+
+平地基线的策略观测为 35 维，包含机身角速度、重力方向在车体坐标系下的分量、关节状态、上一步动作、运动指令及控制模式等。地形策略拟在此基础上加入按固定顺序排列的高度特征，以及表示采样点是否有效的标记。采样范围和点数由低台阶预实验确定。控制端将统一各项数据的单位、尺度和更新时间。地形数据的时间戳将用于识别过期观测，训练阶段拟加入测量噪声、缺失和延迟，使策略能接触到实机可能出现的测量情况。
+
+\section{深度强化学习理论与 PPO 算法理论}
+
+\subsection{强化学习控制问题}
+
+强化学习通过控制器与环境的交互获取训练数据。每个控制周期，环境将策略动作施加到机器人，并返回下一时刻的观测和奖励。状态 $s_t$ 描述仿真器中的机身、关节及地形状态，观测 $o_t$ 是策略在时刻 $t$ 实际收到的测量与指令，动作 $a_t$ 表示六维轮腿控制量，奖励 $r_t$ 按任务目标给本步运动打分。策略以折扣累计奖励的期望为优化目标
+\begin{equation}
+  J(\theta)=\mathbb{E}_{\pi_\theta}
+  \left[\sum_{t=0}^{T-1}\gamma^t r_t\right].
+\end{equation}
+$\pi_\theta(a_t\mid o_t)$ 表示由参数 $\theta$ 定义的动作分布，$T$ 为一回合的步数，折扣因子 $\gamma$ 决定后续奖励计入目标的权重。仿真交互数据包括速度跟踪、车身稳定以及障碍通过等行为，策略据此调整在不同局部地形下的动作选择。
+
+\subsection{策略网络、价值网络与优势估计}
+
+训练使用策略网络和价值网络。策略网络根据观测生成连续动作的分布，训练时从分布中采样。价值网络估计从当前输入 $x_t$ 出发可获得的未来折扣收益，$x_t$ 表示提供给价值网络的输入。广义优势估计（Generalized Advantage Estimation，GAE）把后续若干步的价值预测误差加权累加，用于估计本步动作带来的收益变化\cite{schulman2016gae}
+\begin{equation}
+  \delta_t=r_t+\gamma V_\phi(x_{t+1})-V_\phi(x_t),
+  \qquad
+  \widehat{A}_t=\sum_{k=0}^{K-1}(\gamma\lambda)^k\delta_{t+k}.
+\end{equation}
+$V_\phi$ 为价值网络，$K$ 为可用的后续步数，$\lambda$ 控制后续预测误差的衰减。回合因失败终止时，终止后的价值设为零。样本因到达采样长度而截断时，由价值网络估计未采样部分的收益。部署时只使用策略网络，并取其动作分布的均值生成指令。
+
+\subsection{PPO 裁剪目标与更新过程}
+
+PPO 对同一批交互样本计算新旧策略选中相同动作的概率密度比 $\rho_t(\theta)=\pi_\theta(a_t\mid o_t)/\pi_{\theta_{\mathrm{old}}}(a_t\mid o_t)$，再用裁剪目标更新策略\cite{schulman2017ppo}
+\begin{equation}
+  L^{\mathrm{clip}}(\theta)=\mathbb{E}_t\!\left[
+  \min\!\left(\rho_t(\theta)\widehat A_t,\,
+  \operatorname{clip}\!\left(\rho_t(\theta),1-\epsilon,1+\epsilon\right)\widehat A_t\right)
+  \right].
+\end{equation}
+$\epsilon$ 为裁剪参数。该目标限制概率比变化过大时带来的更新收益。每轮先固定旧策略并行采样，再计算优势和价值目标，将样本分成小批次多次更新网络。价值损失用于拟合收益估计，熵项用于维持训练初期的动作探索。第四章将记录训练配置及采样预算，以便复现实验。
+
+\section{策略训练}
+
+\subsection{训练场景与难度安排}
+
+训练计划使用 Isaac Lab 并行采样。HolepassLeg v2 平地配置的物理步长为 $4\,\mathrm{ms}$，每五个物理步更新一次策略，对应 $250\,\mathrm{Hz}$ 的物理频率和 $50\,\mathrm{Hz}$ 的控制频率。策略与价值网络均使用 256、128 和 64 个隐藏单元组成的三层网络。初始训练配置采用每个环境每轮采集 24 个控制步，折扣因子 $\gamma=0.99$，优势估计参数 $\lambda=0.95$，裁剪参数 $\epsilon=0.2$。
+
+训练先在平地练习行驶和高度跟踪，再加入低台阶和缓坡，最后扩大台阶高度、坡度和进入速度的取值范围。各阶段保留一定数量的平地样本，用于维持启停和速度跟踪能力。若使用平地策略权重初始化地形策略，先检查扩展后的输入层维度，将旧权重复制到原有观测对应的列，并单独初始化新增地形通道的权重。训练时将对轮地摩擦、质量和控制延迟设置随机范围，实机测得的延迟与执行响应可用于校准相应范围\cite{peng2018sim2real}。
+
+\subsection{奖励与回合判定}
+
+奖励包括前进速度、转向速度和目标高度的跟踪项，以及机身倾斜、接触异常和相邻控制步动作变化的惩罚项。地形通过任务根据车轮在目标路段的进度与离开障碍后的稳定状态评价完成情况。目标高度以机器人当前支撑面附近的地面高度为参考，避免全局坐标中的地面抬升直接改变跟踪误差。倒地、持续卡滞或达到时限时结束测试回合，对应门槛将在预实验后固定。
+
+\subsection{评测安排与记录指标}
+
+训练两组 PPO 策略，其中地形策略接收完整的局部地形观测，基线策略的相应通道在训练与测试期间保持为零。各组使用相同的初始权重、训练交互步数、随机化设置、奖励和运动指令，每组计划使用三个训练随机种子。控制模式按相同规则给定，精确的台阶距离和地形标签仅用于场景管理及通过判定。
+
+正式评测使用相同的起始条件和预先留出的地形参数。台阶以双轮越过边缘并在上平台保持直立达到规定时长为通过条件，斜坡以越过终点并保持稳定为通过条件。结果按地形和难度报告成功次数、总试次及通过率，并记录速度跟踪均方根误差、机身俯仰和横滚变化，以及倒地、卡滞和超时的次数。台阶试验还将同步绘制地形高度、腿部目标和轮速的时间曲线，检查动作是否在接触之前发生变化。
+
+\section{实机部署}
+
+\subsection{模型导出与跨仿真复测}
+
+仓库中已有 35 维输入、6 维输出的 HolepassLeg v2 基线模型和 MuJoCo 运行入口。扩展地形观测后，计划将策略网络导出为开放神经网络交换格式（ONNX），并更新部署端的输入维度与观测组装程序。导出时保存观测顺序、限幅和缩放参数，以及腿部和轮部的动作映射。先用同一批输入数据核对训练端与 ONNX 文件的六维输出，再在 MuJoCo 中复测固定速度指令、启停和已知台阶场景，检查动作方向、控制周期和接触响应。已有 MuJoCo 运行入口用于接口复测，实机通信和执行器适配属于本章计划工作。
+
+\subsection{车载观测与控制链路}
+
+车体姿态和角速度由惯性测量单元（IMU）提供，关节位置与速度由编码器提供。地形采样节点根据深度测量生成高度观测，推理节点每 $20\,\mathrm{ms}$ 读取时间对齐的观测并计算一次动作，底层控制器按自身周期跟踪腿部角度和驱动轮速度目标。上车前拟在架空状态下逐项核对关节零位、动作方向、单位和传感器时间戳，并记录感知、推理与指令下发的延时。当观测过期、推理超时或接收到停车信号时，控制器进入经低速验证的安全停机状态。地形传感链路的有效性和停机功能均列入上车检查。
+
+\subsection{实机试验与结果分析}
+
+上车试验从架空方向检查开始，在平地完成低速起步、匀速行驶、停车和高度跟踪。地形测量完成标定后，再进行已知高度的台阶试验，并用与仿真一致的障碍尺寸、起始距离、速度指令和通过判据记录结果。试验日志将保存地形测量、编码器、机身姿态、下发动作和推理耗时。车体速度用经检查的里程估计或外部测量获得。根据通过次数、运动轨迹和姿态变化，分析实机中的测量延迟、轮地接触及执行响应。若地形传感器未能完成接入，实机环节记录基线模型的平地闭环结果，地形策略的通过率结论限定在仿真试验范围内。
+
+\section*{研究进度与预期成果}
+\addcontentsline{toc}{section}{研究进度与预期成果}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+阶段 & 主要工作 & 阶段产出 \\
+\midrule
+第 1--4 周 & 阅读文献，核对模型与控制接口，配置台阶、斜坡与地形采样 & 地形场景和观测记录 \\
+第 5--9 周 & 接入局部地形观测，训练两组策略，在留出场景中开展测试 & 模型权重、训练日志和评测数据 \\
+第 10--13 周 & 导出模型，进行 MuJoCo 复测，开展车载接口适配及分阶段上车试验 & 部署配置、复测和实机日志 \\
+第 14--16 周 & 整理通过率和典型轨迹，分析失败工况，撰写论文 & 毕业论文和答辩材料 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+预期形成轮腿机器人的地形观测程序、可复现的 PPO 训练与评测配置，以及包含模型接口和测试记录的部署材料。论文将给出局部地形输入对所选工况的实际影响，并说明已完成验证的地形范围。
+
+\addcontentsline{toc}{section}{参考文献}
+\begin{thebibliography}{99}\raggedright
+\bibitem{bjelonic2019rollin} Bjelonic M, Bellicoso C D, de Viragh Y, et al. Keep Rollin'---Whole-Body Motion Control and Planning for Wheeled Quadrupedal Robots. \emph{IEEE Robotics and Automation Letters}, 2019, 4(2), 2116--2123. DOI \href{https://doi.org/10.1109/LRA.2019.2899750}{10.1109/LRA.2019.2899750}.
+\bibitem{hwangbo2019agile} Hwangbo J, Lee J, Dosovitskiy A, et al. Learning agile and dynamic motor skills for legged robots. \emph{Science Robotics}, 2019, 4(26), eaau5872.
+\bibitem{lee2020terrain} Lee J, Hwangbo J, Wellhausen L, et al. Learning quadrupedal locomotion over challenging terrain. \emph{Science Robotics}, 2020, 5(47), eabc5986.
+\bibitem{miki2022perceptive} Miki T, Lee J, Hwangbo J, et al. Learning robust perceptive locomotion for quadrupedal robots in the wild. \emph{Science Robotics}, 2022, 7(62), eabk2822.
+\bibitem{rudin2022minutes} Rudin N, Hoeller D, Reist P, Hutter M. Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning. \emph{Proceedings of the 5th Conference on Robot Learning}, PMLR, 2022, 164, 91--100.
+\bibitem{cheng2023extreme} Cheng X, Shi K, Agarwal A, Pathak D. Extreme Parkour with Legged Robots. 2023. \href{https://arxiv.org/abs/2309.14341}{arXiv 2309.14341}.
+\bibitem{schulman2016gae} Schulman J, Moritz P, Levine S, Jordan M, Abbeel P. High-Dimensional Continuous Control Using Generalized Advantage Estimation. \emph{International Conference on Learning Representations}, 2016. \href{https://arxiv.org/abs/1506.02438}{arXiv 1506.02438}.
+\bibitem{schulman2017ppo} Schulman J, Wolski F, Dhariwal P, et al. Proximal Policy Optimization Algorithms. 2017. \href{https://arxiv.org/abs/1707.06347}{arXiv 1707.06347}.
+\bibitem{peng2018sim2real} Peng X B, Andrychowicz M, Zaremba W, Abbeel P. Sim-to-Real Transfer of Robotic Control with Dynamics Randomization. \emph{2018 IEEE International Conference on Robotics and Automation}, 2018, 3803--3810.
+\end{thebibliography}
+
+\end{document}

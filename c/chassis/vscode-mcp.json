@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "chipview": {
+      "type": "stdio",
+      "command": "C:\\Users\\huang\\Desktop\\ChipView\\dist\\ChipView.exe",
+      "args": [
+        "--mcp"
+      ]
+    }
+  }
+}

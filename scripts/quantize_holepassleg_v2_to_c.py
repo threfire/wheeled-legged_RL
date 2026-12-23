@@ -65,7 +65,7 @@ def emit_array(name, values, ctype, width=12):
     return f"static const {ctype} {name}[{len(flat)}] = {{\n    " + ",\n    ".join(chunks) + "\n};\n"
 
 
-def c_source(layers, input_scale, activation_scales):
+def c_source(layers):
     sections = []
     for index, (weight, bias) in enumerate(layers):
         qweight, weight_scale = quantize_weights(weight)
@@ -73,9 +73,6 @@ def c_source(layers, input_scale, activation_scales):
         sections.append(emit_array(f"policy_ws{index}", weight_scale, "float"))
         sections.append(emit_array(f"policy_b{index}", bias, "float"))
 
-    for index, scale in enumerate(activation_scales):
-        sections.append(f"static const float policy_as{index} = {scale:.9g}f;\n")
-    sections.append(f"static const float policy_input_scale = {input_scale:.9g}f;\n")
     sections.append("""
 static int16_t quantize_value(float value, float scale)
 {
@@ -85,11 +82,27 @@ static int16_t quantize_value(float value, float scale)
     return (int16_t)quantized;
 }
 
+static float quantize_vector(const float *input, int size, int16_t *output)
+{
+    int index;
+    float max_abs = 0.0f;
+    for (index = 0; index < size; ++index)
+    {
+        const float value = fabsf(input[index]);
+        if (value > max_abs) max_abs = value;
+    }
+    const float scale = max_abs > 0.0f ? max_abs / 32767.0f : 1.0f;
+    for (index = 0; index < size; ++index)
+    {
+        output[index] = quantize_value(input[index], scale);
+    }
+    return scale;
+}
+
 static void fully_connected(const int16_t *input, int input_size,
                             const int8_t *weights, const float *weight_scales,
                             const float *bias, int output_size,
-                            float input_scale, float output_scale,
-                            int16_t *output, int apply_elu)
+                            float input_scale, float *output, int apply_elu)
 {
     int output_index;
     for (output_index = 0; output_index < output_size; ++output_index)
@@ -107,7 +120,7 @@ static void fully_connected(const int16_t *input, int input_size,
         {
             value = expf(value) - 1.0f;
         }
-        output[output_index] = quantize_value(value, output_scale);
+        output[output_index] = value;
     }
 }
 
@@ -117,21 +130,23 @@ void policy_predict(const float observation[35], float action[6])
     int16_t hidden0[256];
     int16_t hidden1[128];
     int16_t hidden2[64];
+    float values[256];
+    float input_scale;
     int i;
     if (observation == 0 || action == 0)
     {
         return;
     }
-    for (i = 0; i < 35; ++i)
-    {
-        input0[i] = quantize_value(observation[i], policy_input_scale);
-    }
+    input_scale = quantize_vector(observation, 35, input0);
     fully_connected(input0, 35, policy_w0, policy_ws0, policy_b0, 256,
-                    policy_input_scale, policy_as0, hidden0, 1);
+                    input_scale, values, 1);
+    input_scale = quantize_vector(values, 256, hidden0);
     fully_connected(hidden0, 256, policy_w1, policy_ws1, policy_b1, 128,
-                    policy_as0, policy_as1, hidden1, 1);
+                    input_scale, values, 1);
+    input_scale = quantize_vector(values, 128, hidden1);
     fully_connected(hidden1, 128, policy_w2, policy_ws2, policy_b2, 64,
-                    policy_as1, policy_as2, hidden2, 1);
+                    input_scale, values, 1);
+    input_scale = quantize_vector(values, 64, hidden2);
 
     for (i = 0; i < 6; ++i)
     {
@@ -142,7 +157,7 @@ void policy_predict(const float observation[35], float action[6])
         {
             accumulator += (int32_t)hidden2[j] * (int32_t)row[j];
         }
-        action[i] = (float)accumulator * policy_as2 * policy_ws3[i] + policy_b3[i];
+        action[i] = (float)accumulator * input_scale * policy_ws3[i] + policy_b3[i];
     }
 }
 """)
@@ -164,26 +179,7 @@ def main():
         rng.normal(0.0, 1.0, size=(args.samples - args.samples // 2 - 1, 35)).astype(np.float32),
     ])
 
-    activation_ranges = []
-    value = calibration
-    for index, (weight, bias) in enumerate(layers[:-1]):
-        value = value @ weight.T + bias
-        value = np.where(value >= 0, value, np.expm1(value)).astype(np.float32)
-        activation_ranges.append(float(np.max(np.abs(value))))
     input_range = float(np.max(np.abs(calibration)))
-    activation_scales = [max(value, 1.0) / 32767.0 for value in activation_ranges]
-    input_scale = max(input_range, 1.0) / 32767.0
-
-    # The C implementation rounds each hidden layer to its calibrated int16 scale.
-    qlayers = [(quantize_weights(weight), bias) for weight, bias in layers]
-    value = np.clip(np.rint(calibration / input_scale), -32767, 32767).astype(np.int16)
-    for index, ((qweight, weight_scale), bias) in enumerate(qlayers[:-1]):
-        accum = value.astype(np.int32) @ qweight.astype(np.int32).T
-        value_float = accum.astype(np.float32) * input_scale * weight_scale[None, :] + bias
-        value_float = np.where(value_float >= 0, value_float, np.expm1(value_float)).astype(np.float32)
-        output_scale = activation_scales[index]
-        value = np.clip(np.rint(value_float / output_scale), -32767, 32767).astype(np.int16)
-        input_scale = output_scale
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     header = """#ifndef HOLEPASSLEG_V2_POLICY_H
@@ -208,8 +204,7 @@ void policy_predict(const float observation[35], float action[6]);
 """
     (args.output_dir / "policy.h").write_text(header, encoding="utf-8")
     # Restore model input scale for the first layer after the calibration loop.
-    ctext = c_source(layers, max(float(np.max(np.abs(calibration))), 1.0) / 32767.0,
-                     activation_scales)
+    ctext = c_source(layers)
     (args.output_dir / "policy.c").write_text(ctext, encoding="utf-8")
 
     tests = np.concatenate([
@@ -222,17 +217,23 @@ void policy_predict(const float observation[35], float action[6]);
         session.run(None, {session.get_inputs()[0].name: sample[None, :]})[0]
         for sample in tests
     ], axis=0)
-    # Quantized reference follows the generated C arithmetic exactly, including per-layer clipping.
-    quantized = np.clip(np.rint(tests / (max(input_range, 1.0) / 32767.0)), -32767, 32767).astype(np.int16)
-    scale = max(input_range, 1.0) / 32767.0
+    # Quantized reference follows the generated C dynamic activation scaling.
+    scales = np.max(np.abs(tests), axis=1) / 32767.0
+    scales = np.where(scales > 0.0, scales, 1.0)
+    quantized = np.clip(
+        np.rint(tests / scales[:, None]),
+        -32767,
+        32767,
+    ).astype(np.int16)
     for index, (weight, bias) in enumerate(layers):
         qweight, weight_scale = quantize_weights(weight)
         accum = quantized.astype(np.int32) @ qweight.astype(np.int32).T
-        value = accum.astype(np.float32) * scale * weight_scale[None, :] + bias
+        value = accum.astype(np.float32) * scales[:, None] * weight_scale[None, :] + bias
         if index < 3:
             value = np.where(value >= 0, value, np.expm1(value)).astype(np.float32)
-            scale = activation_scales[index]
-            quantized = np.clip(np.rint(value / scale), -32767, 32767).astype(np.int16)
+            scales = np.max(np.abs(value), axis=1) / 32767.0
+            scales = np.where(scales > 0.0, scales, 1.0)
+            quantized = np.clip(np.rint(value / scales[:, None]), -32767, 32767).astype(np.int16)
         else:
             quantized = value
     error = np.asarray(quantized, dtype=np.float32) - reference
@@ -247,13 +248,12 @@ void policy_predict(const float observation[35], float action[6]);
         ],
         "hidden_sizes": [256, 128, 64],
         "weight_type": "int8 symmetric per output channel",
-        "activation_type": "int16 per layer",
+        "activation_type": "dynamically scaled int16 per sample",
         "accumulator_type": "int32",
         "activation": "ELU",
         "calibration_samples": len(calibration),
         "test_samples": len(tests),
-        "input_scale": max(input_range, 1.0) / 32767.0,
-        "hidden_activation_scales": activation_scales,
+        "activation_scale": "max(abs(tensor)) / 32767 for each inference sample",
         "max_abs_action_error": float(np.max(np.abs(error))),
         "mean_abs_action_error": float(np.mean(np.abs(error))),
         "rmse_action_error": float(np.sqrt(np.mean(error ** 2))),
