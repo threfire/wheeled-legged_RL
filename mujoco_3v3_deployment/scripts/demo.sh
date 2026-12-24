@@ -136,7 +136,7 @@ if [[ "${WHEELBIPE_RL_MODEL_PATH:-}" == "/绝对路径/你的rough策略.onnx" ]
 fi
 if [[ -z "${WHEELBIPE_RL_MODEL_PATH:-}" ]]; then
   if [[ "${robot_variant}" == holepassleg_v2 ]]; then
-    export WHEELBIPE_RL_MODEL_PATH="${repository_root}/src/controllers/template_ros2_controller/policy/parallel/holepassleg-v2-1000.onnx"
+    export WHEELBIPE_RL_MODEL_PATH="${repository_root}/src/controllers/template_ros2_controller/policy/parallel/holepassleg-v2-2500-mjump.onnx"
   elif [[ "${robot_variant}" == xiaochuan ]]; then
     export WHEELBIPE_RL_MODEL_PATH="${repository_root}/src/controllers/template_ros2_controller/policy/parallel/xiaochuan-1000.onnx"
   elif [[ "${robot_variant}" == dogleg && "${terrain}" == rough && -f "${repository_root}/src/controllers/template_ros2_controller/policy/parallel/dogleg-rough-1500.onnx" ]]; then

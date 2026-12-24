@@ -1,5 +1,10 @@
 # 部署说明
 
+> Holepass v2 当前默认入口为 `./scripts/start_holepassleg_v2_sim.sh`，加载
+> `holepassleg-v2-2500-mjump.onnx` 和经典 3v3 场景。见
+> [快速启动](3V3_QUICKSTART.md) 与 [模型管理清单](MODEL_CATALOG.md)。
+> 下文的 V14 默认值对应旧 V14 分支。
+
 本文覆盖 WheelBipe V14 normal-only 的 Sim2Sim / Sim2Real 部署：依赖、构建、MuJoCo、单串口真机、Keyboard/Xbox/DT7、模型覆盖和故障处理。接口与参数定义统一以 [PARAMETERS.md](PARAMETERS.md) 为准。
 
 ## 1. 环境要求

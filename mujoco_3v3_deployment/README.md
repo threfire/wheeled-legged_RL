@@ -169,7 +169,7 @@ flowchart LR
     └── tools/                 # Keyboard / Xbox 输入
 ```
 
-使用文档仅保留本页、`DEPLOY.md` 和 `PARAMETERS.md`。`LICENSE`、第三方声明和模型/网格资产许可作为法律许可文件保留。
+使用文档包含本页、`DEPLOY.md`、`PARAMETERS.md`、[3v3 快速启动](3V3_QUICKSTART.md) 和[模型管理清单](MODEL_CATALOG.md)。`LICENSE`、第三方声明和模型/网格资产许可作为法律许可文件保留。
 
 ## 许可
 
@@ -190,50 +190,29 @@ If you find this project useful in your research, please consider citing:
 }
 ```
 
-### Isolated Holepass-leg v2 deployment
+### Holepass v2 默认部署
 
-The 2026-11-29 gas-slider CAD asset has a separate MuJoCo/XML, Xacro, 204-mesh directory, controller parameter set, and multiple checkpoint ONNX policies. It does not replace or modify the legacy `dogleg` deployment. Its model uses training-matched cylinder contacts for both drive wheels and all eight chassis rollers, convex mesh contacts elsewhere, and no robot self-collision.
+默认策略为最新运动跳跃 `model_2500_mjump.pt` 导出的
+`holepassleg-v2-2500-mjump.onnx`，输入为 `obs float32[1,35]`，输出为
+`actions float32[1,6]`。模型来源和全部历史策略见 [模型管理清单](MODEL_CATALOG.md)。
+
+唯一的默认仿真启动脚本加载 3v3 STL 地图、经典 MuJoCo 界面和自由视角：
 
 ```bash
 cd /root/gpufree-data/wheeled-legged_RL/mujoco_3v3_deployment
-source setup_ros_domain.bash
-./scripts/start_holepassleg_v2_sim1000.sh
+./scripts/start_holepassleg_v2_sim.sh
 ```
 
-To test the 4000 checkpoint from the current `hpv2-height-landing-yaw01-from4500` run, use:
+在另一个终端启动键盘：
 
 ```bash
-./scripts/start_holepassleg_v2_sim4000_hland.sh
-```
-
-To test the 5000 checkpoint and the high-tuck sequence, use:
-
-```bash
-./scripts/start_holepassleg_v2_sim5000_hightuck.sh
-```
-
-To open the 5000 checkpoint in the native MuJoCo viewer on the 3v3 STL map, with the robot spawned at the map center, use:
-
-```bash
-./scripts/start_holepassleg_v2_sim5000_classic_map.sh
-```
-
-This map viewer defaults to ROS domain 77 so it can run alongside a flat v2 viewer without sharing `/clock`. In a second terminal use the matching keyboard script:
-
-```bash
+cd /root/gpufree-data/wheeled-legged_RL/mujoco_3v3_deployment
 ./scripts/start_holepassleg_v2_classic_map_keyboard.sh
 ```
 
-Press **J** to run the high-tuck sequence. Set `WHEELBIPE_CLASSIC_MAP_DOMAIN_ID` in both terminals to use another isolated domain.
+两端默认 ROS domain 为 77，可同时设置 `WHEELBIPE_CLASSIC_MAP_DOMAIN_ID` 修改。
+旧的按检查点命名的仿真启动脚本已删除，历史 ONNX 和 JSON 来源记录保留。
+需要对比历史 v2 策略时，可通过 `WHEELBIPE_RL_MODEL_PATH` 显式指定模型，
+仍使用同一启动脚本；未设置该变量时加载 2500pt。
 
-In a second terminal, start keyboard input with the v2 namespace:
-
-```bash
-cd /root/gpufree-data/wheeled-legged_RL/mujoco_3v3_deployment
-source setup_ros_domain.bash
-./scripts/start_holepassleg_v2_landing_keyboard.sh
-```
-
-Press **I** to reset into a randomized airborne pose using the v2 training IK table. The sampler uses Isaac's airborne-reset ranges for root height, roll/pitch/yaw, root velocity, and 15–35 cm leg lengths with ±45° leg angles. It then re-enters normal RL mode and retains the keyboard's current velocity and height targets, without the fixed RECOVERY command override. Press **P** for the existing forward/backward fallen-pose recovery reset. Press **J** to immediately set the body-height target to 60 cm; when the upward-speed slope peaks, the target switches to 18 cm for tucking.
-
-The v2 controller keeps raw bounded hip angles (no +/-180 degree wrap), matches its 0.5 rad/rad leg action scale and linear wheel-speed actions, and uses passive yaw damping instead of the Dogleg world-heading hold. The ros2_control hip-joint interface order matches the Isaac policy order: left-front, right-front, left-rear, right-rear. For a short non-graphical load check, append `--headless --duration 8`.
+完整构建和启动说明见 [3V3_QUICKSTART.md](3V3_QUICKSTART.md)。

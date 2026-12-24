@@ -53,7 +53,6 @@ class MujocoRendering {
   void scroll_callback_impl(GLFWwindow* window, double xoffset, double yoffset);
   void draw_control_buttons(const mjrRect& viewport);
   void draw_base_height_overlay(const mjrRect& viewport);
-  void update_follow_camera();
   bool handle_control_button_click(GLFWwindow* window, double xpos, double ypos);
   void request_reset();
   void request_jump();

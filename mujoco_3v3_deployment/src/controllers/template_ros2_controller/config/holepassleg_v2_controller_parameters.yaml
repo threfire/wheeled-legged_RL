@@ -10,7 +10,7 @@ template_ros2_controller:
       - 2000
   rl_model_path:
     type: string
-    default_value: policy/parallel/holepassleg-v2-1000.onnx
+    default_value: policy/parallel/holepassleg-v2-2500-mjump.onnx
     description: Absolute path, or package-share-relative path, to a compatible 35D
       or terrain-aware 38D ONNX policy.
   rl_inference_frequency:

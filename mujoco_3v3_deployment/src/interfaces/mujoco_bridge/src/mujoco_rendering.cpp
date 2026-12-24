@@ -119,7 +119,6 @@ void MujocoRendering::update() {
   // Reset the buffer
   mjr_setBuffer(mjFB_WINDOW, &mjr_con_);
 
-  update_follow_camera();
   // update scene and render
   mjv_updateScene(mj_model_, mj_data_, &mjv_opt_, NULL, &mjv_cam_, mjCAT_ALL, &mjv_scn_);
   mjr_render(viewport, &mjv_scn_, &mjr_con_);
@@ -131,29 +130,6 @@ void MujocoRendering::update() {
 
   // process pending GUI events, call GLFW callbacks
   glfwPollEvents();
-}
-
-void MujocoRendering::update_follow_camera() {
-  if (base_body_id_ < 0 || !mj_data_) {
-    return;
-  }
-
-  const mjtNum* base_pos = mj_data_->xpos + 3 * base_body_id_;
-  const mjtNum* base_rot = mj_data_->xmat + 9 * base_body_id_;
-  const double yaw = std::atan2(base_rot[3], base_rot[0]);
-
-  // MuJoCo's free-camera azimuth is the camera position angle around lookat.
-  // Put it behind the robot, with a small shoulder offset, and keep the
-  // camera slightly above the body target.
-  constexpr double kRadToDeg = 180.0 / 3.14159265358979323846;
-  constexpr double kShoulderOffsetDeg = 10.0;
-  mjv_cam_.type = mjCAMERA_FREE;
-  mjv_cam_.distance = 1.55;
-  mjv_cam_.azimuth = yaw * kRadToDeg + kShoulderOffsetDeg;
-  mjv_cam_.elevation = -15.0;
-  mjv_cam_.lookat[0] = base_pos[0];
-  mjv_cam_.lookat[1] = base_pos[1];
-  mjv_cam_.lookat[2] = base_pos[2] + 0.12;
 }
 
 void MujocoRendering::close() {

@@ -55,6 +55,13 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
             self.num_envs, 3, dtype=torch.float, device=self.device
         )
 
+    def _ensure_jump_velocity_commands(self) -> None:
+        if hasattr(self, "_progressive_jump_velocity_command"):
+            return
+        self._progressive_jump_velocity_command = torch.zeros(
+            self.num_envs, 3, dtype=torch.float, device=self.device
+        )
+
     def _height_command_candidate_mask(self, env_ids) -> torch.Tensor:
         mask = super()._height_command_candidate_mask(env_ids)
         standing = getattr(self.command_generator, "is_standing_env", None)
@@ -140,13 +147,14 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
         if course is None or not torch.any(course.selected):
             return
         selected = course.selected
-        self.command[selected, :3] = 0.0
+        self._ensure_jump_velocity_commands()
+        self.command[selected, :3] = self._progressive_jump_velocity_command[selected]
         generator_command = getattr(self.command_generator, "command", None)
         if generator_command is not None:
-            generator_command[selected, :3] = 0.0
+            generator_command[selected, :3] = self._progressive_jump_velocity_command[selected]
         velocity_command = getattr(self.command_generator, "vel_command_b", None)
         if velocity_command is not None:
-            velocity_command[selected, :3] = 0.0
+            velocity_command[selected, :3] = self._progressive_jump_velocity_command[selected]
         special_mode_id = getattr(self.command_generator, "special_mode_id", None)
         if special_mode_id is not None:
             special_mode_id[selected] = -1
@@ -263,6 +271,15 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
         logs = self._jump_reset_logs(ids)
         if course is not None:
             course.reset(ids, self._jump_iteration())
+            self._ensure_jump_velocity_commands()
+            self._progressive_jump_velocity_command[ids] = 0.0
+            moving = course.selected[ids] & ~course.zero_command_selected[ids]
+            velocity_range = getattr(self.cfg, "moving_jump_lin_vel_x_range", None)
+            moving_ids = ids[moving]
+            if velocity_range is not None and moving_ids.numel() > 0:
+                self._progressive_jump_velocity_command[moving_ids, 0] = torch.empty(
+                    moving_ids.numel(), device=self.device
+                ).uniform_(*velocity_range)
         super()._reset_idx(env_ids)
         if logs:
             self.extras.setdefault("log", {}).update(logs)
