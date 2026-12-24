@@ -5,25 +5,18 @@
       "name": "gcc",
       "displayName": "STM32H723 Arm GNU Toolchain",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build-gcc",
-      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "binaryDir": "${sourceDir}/build/gcc",
+      "toolchainFile": "${sourceDir}/build/cmake/arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": true
-      }
-    },
-    {
-      "name": "gcc-bench",
-      "displayName": "STM32H723 Policy Benchmark",
-      "inherits": "gcc",
-      "binaryDir": "${sourceDir}/build-gcc-bench",
-      "cacheVariables": {
-        "HOLEPASS_POLICY_BENCH": true
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "HOLEPASS_POLICY_BENCH": false,
+        "HOLEPASS_POLICY_USB": false,
+        "HOLEPASS_WHEEL_PRBS_ID": false
       }
     }
   ],
   "buildPresets": [
-    { "name": "gcc", "configurePreset": "gcc" },
-    { "name": "gcc-bench", "configurePreset": "gcc-bench" }
+    { "name": "gcc", "configurePreset": "gcc" }
   ]
 }

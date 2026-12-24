@@ -33,9 +33,11 @@ void chassis_behaviour_mode_set(chassis_move_t *chassis_move)
   
 	chassis_move->last_chassis_mode=chassis_move->chassis_mode;
 	
+	chassis_mode_e requested_mode = chassis_move->chassis_mode;
+
 	if ((TwoBoardControlGimbal.mode)==2) // 左上
 	{
-		chassis_move->chassis_mode = CHASSIS_FOLLOW_GIMBAL;
+		requested_mode = CHASSIS_FOLLOW_GIMBAL;
 		//跳跃flag
 //						chassis_move->JumpFlag=1;//通过flag控制控制跳跃、mode==9也只是间接控制flag
 		//爬台阶flag
@@ -46,7 +48,7 @@ void chassis_behaviour_mode_set(chassis_move_t *chassis_move)
 	}
 	else if ((TwoBoardControlGimbal.mode)==1) // 左中
 	{
-		chassis_move->chassis_mode = CHASSIS_FOLLOW_GIMBAL;
+		requested_mode = CHASSIS_FOLLOW_GIMBAL;
 
 					chassis_move->JumpFlag=0;
 
@@ -56,21 +58,21 @@ void chassis_behaviour_mode_set(chassis_move_t *chassis_move)
 	}
 	else if ((TwoBoardControlGimbal.mode)==0) // 左下
 	{
-		chassis_move->chassis_mode = CHASSIS_ZERO_FORCE;
+		requested_mode = CHASSIS_ZERO_FORCE;
 		chassis_move->UpFlag=0;
 	}	
 	else if((TwoBoardControlGimbal.mode)==8)
 	{
-		chassis_move->chassis_mode = CHASSIS_TOP;
+		requested_mode = CHASSIS_TOP;
 	}
 	else if((TwoBoardControlGimbal.mode)==9)
 	{
-		chassis_move->chassis_mode = CHASSIS_FOLLOW_GIMBAL;
+		requested_mode = CHASSIS_FOLLOW_GIMBAL;
 		chassis_move->JumpFlag=1;//通过flag控制控制跳跃、mode==9也只是间接控制flag
 	}
 	else if((TwoBoardControlGimbal.mode)==7)
 	{
-		chassis_move->chassis_mode = CHASSIS_FOLLOW_GIMBAL;
+		requested_mode = CHASSIS_FOLLOW_GIMBAL;
 		if(chassis_move->skip_ClimbTheStairsFlag==1)
 		{
 		chassis_move->ClimbTheStairsFlag=1;
@@ -78,15 +80,22 @@ void chassis_behaviour_mode_set(chassis_move_t *chassis_move)
 	}
 	else if((TwoBoardControlGimbal.mode)==6)
 	{
-		chassis_move->chassis_mode=CHASSIS_SELF_SAVING;
+		requested_mode = CHASSIS_SELF_SAVING;
 	}
 	else if((TwoBoardControlGimbal.mode)==5)
 	{
-		chassis_move->chassis_mode=CHASSIS_FOLLOW_GIMBAL;
+		requested_mode = CHASSIS_FOLLOW_GIMBAL;
 	}
 	//0,1,2,6是自救，7蹭台阶、8小陀螺、跳跃,5是飞坡
 
 	
+#if DEBUG == 1
+    /* Publish only the diagnostic mode so the send task always sees zero output. */
+    (void)requested_mode;
+    chassis_move->chassis_mode = CHASSIS_DEBUG_MODE;
+#else
+    chassis_move->chassis_mode = requested_mode;
+#endif
 }
 void chassis_behaviour_control_set(chassis_move_t *chassis_move_rc_to_vector)
 {
@@ -110,6 +119,17 @@ void chassis_behaviour_control_set(chassis_move_t *chassis_move_rc_to_vector)
   else if(chassis_move_rc_to_vector->chassis_mode == CHASSIS_SELF_SAVING)
   {
 		chassis_mode_CHASSIS_SELF_SAVING(chassis_move_rc_to_vector);
+  }
+  else if (chassis_move_rc_to_vector->chassis_mode == CHASSIS_DEBUG_MODE)
+  {
+    if (TwoBoardControlGimbal.mode == 8)
+    {
+      chassis_mode_CHASSIS_TOP(chassis_move_rc_to_vector);
+    }
+    else
+    {
+      chassis_mode_CHASSIS_FOLLOW_GIMBAL(chassis_move_rc_to_vector);
+    }
   }
 }
 

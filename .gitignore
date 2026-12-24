@@ -225,7 +225,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# GCC firmware output for embedded chassis
-/c/chassis/build-gcc/
+# 跟踪底盘构建脚本，忽略 GCC 生成的文件
+!/c/chassis/build/
+/c/chassis/build/gcc/
 
-/c/chassis/build-gcc-bench/
+# Keep CubeMX USB target source under the generic target/ ignore.
+!/c/chassis/USB_DEVICE/Target/

@@ -363,4 +363,4 @@ cmake --preset gcc -DARM_GNU_TOOLCHAIN_ROOT="D:/path/to/arm-gnu-toolchain"
 cmake --build --preset gcc
 ```
 
-构建输出位于 `c/chassis/build-gcc/`，包含 ELF、HEX、BIN 和 MAP 文件。
+构建脚本位于 `c/chassis/build/cmake/`。生成的 CMake 文件和 ELF、HEX、BIN、MAP 固件产物统一放在 `c/chassis/build/gcc/`。

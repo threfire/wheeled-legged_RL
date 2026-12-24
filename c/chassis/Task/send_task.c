@@ -9,6 +9,7 @@
 #include "USART7_Receive.h"
 #include "user_lib.h"
 #include "Image_Trans_Receive.h"
+#include "wheel_prbs_id.h"
 
 extern chassis_move_t chassis_move;//底盘运动数据
 static uint8_t SendFrequencyflag=0;
@@ -48,7 +49,9 @@ void send_task(void const *pvParameters)
 		}
 		else
 		{
-			if(chassis_move.chassis_mode==CHASSIS_ZERO_FORCE)
+			if (chassis_move.chassis_mode == CHASSIS_ZERO_FORCE ||
+			    chassis_move.chassis_mode == CHASSIS_DEBUG_MODE ||
+			    wheel_prbs_id_is_active())
 			{
 				
 			CAN_cmd_joint1(0);

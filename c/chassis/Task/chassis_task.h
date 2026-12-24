@@ -72,6 +72,11 @@
 #define JOINT_Speed_MAX_OUT 30.0f
 #define JOINT_Speed_MAX_IOUT 0.0f
 
+/* DEBUG=1 keeps policy inference active and sends zero motor commands. */
+#ifndef DEBUG
+#define DEBUG 1
+#endif
+
 typedef enum
 {
   CHASSIS_ZERO_FORCE = 0,   	//底盘无力, 就是直接不控制底盘
@@ -81,6 +86,7 @@ typedef enum
   CHASSIS_SELF_SAVING,  		//底盘自救
 	
   CHASSIS_VMC_TEXT,				//底盘测试VMC
+  CHASSIS_DEBUG_MODE,
 } chassis_mode_e;
 
 typedef struct

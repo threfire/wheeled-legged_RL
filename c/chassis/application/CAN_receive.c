@@ -57,7 +57,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			detect_hook(CHASSIS_MOTOR2_TOE);
 			break;
 		}
-		case 0x001: //右后关节
+		case 0x051: //左后关节
 		{
 			uint16_t Position_int=(int16_t)((uint16_t)rx_data[1]<<8|rx_data[2]);
 			uint16_t Speed_int=(int16_t)((uint16_t)rx_data[3]<<4|rx_data[4]>>4);
@@ -70,7 +70,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			detect_hook(CHASSIS_MOTOR3_TOE);
 			break;
 		}
-		case 0x002: //右前关节
+		case 0x052: //左前关节
 		{
 			uint16_t Position_int=(int16_t)((uint16_t)rx_data[1]<<8|rx_data[2]);
 			uint16_t Speed_int=(int16_t)((uint16_t)rx_data[3]<<4|rx_data[4]>>4);
@@ -83,7 +83,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			detect_hook(CHASSIS_MOTOR4_TOE);
 			break;
 		}
-		case 0x003: //左前关节
+		case 0x053: //右后关节
 		{
 			uint16_t Position_int=(int16_t)((uint16_t)rx_data[1]<<8|rx_data[2]);
 			uint16_t Speed_int=(int16_t)((uint16_t)rx_data[3]<<4|rx_data[4]>>4);
@@ -96,7 +96,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			detect_hook(CHASSIS_MOTOR5_TOE);
 			break;
 		}
-		case 0x004: //左后关节
+		case 0x054: //右前关节
 		{
 			uint16_t Position_int=(int16_t)((uint16_t)rx_data[1]<<8|rx_data[2]);
 			uint16_t Speed_int=(int16_t)((uint16_t)rx_data[3]<<4|rx_data[4]>>4);
@@ -131,7 +131,7 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 			detect_hook(DBUS_TOE);
 			break;
 		}
-		case 0x051: //超级电容控制板消息
+		case 0x551: //超级电容控制板消息
 		{
 			SuperCap.errorCode=rx_data[0];
 			uint8_t power_bytes[4] = {rx_data[1], rx_data[2], rx_data[3], rx_data[4]};

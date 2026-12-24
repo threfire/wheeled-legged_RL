@@ -9,8 +9,10 @@
 #include "leg_position.h"
 #include "math.h"
 #include "leg_speed.h"
-#include "LQR_K.h"
 #include "leg_force.h"
+#include "policy.h"
+#include "policy_observation.h"
+#include "wheel_prbs_id.h"
 #include "BMI088driver.h"
 #include "INS_task.h"
 #include "arm_math.h"
@@ -27,6 +29,7 @@ static void chassis_feedback_update(void);
 static void chassis_set_mode(void);
 static void chassis_set_contorl(void);
 static void chassis_control_loop(void);
+static void chassis_rl_policy_step(void);
 static void chassis_Fn_calc(void);
 
 KalmanFilter_t BodyMotionEstimation;
@@ -115,15 +118,38 @@ void chassis_task(void const *pvParameters)
     chassis_set_contorl();
     //底盘控制
 		chassis_control_loop();
+		wheel_prbs_feedback_t wheel_id_left_feedback;
+		wheel_prbs_feedback_t wheel_id_right_feedback;
+		wheel_id_left_feedback.given_current = chassis_move.Wheel_Left.chassis_motor_measure->given_current;
+		wheel_id_left_feedback.speed_rpm = chassis_move.Wheel_Left.chassis_motor_measure->speed_rpm;
+		wheel_id_left_feedback.angle_rad = chassis_move.Wheel_Left.chassis_motor_measure->angle;
+		wheel_id_right_feedback.given_current = chassis_move.Wheel_Right.chassis_motor_measure->given_current;
+		wheel_id_right_feedback.speed_rpm = chassis_move.Wheel_Right.chassis_motor_measure->speed_rpm;
+		wheel_id_right_feedback.angle_rad = chassis_move.Wheel_Right.chassis_motor_measure->angle;
+		wheel_prbs_id_update(&wheel_id_left_feedback,
+		                      &wheel_id_right_feedback,
+		                      (uint8_t)(!toe_is_error(CHASSIS_MOTOR1_TOE) &&
+		                                !toe_is_error(CHASSIS_MOTOR2_TOE) &&
+		                                !toe_is_error(CHASSIS_MOTOR3_TOE) &&
+		                                !toe_is_error(CHASSIS_MOTOR4_TOE) &&
+		                                !toe_is_error(CHASSIS_MOTOR5_TOE) &&
+		                                !toe_is_error(CHASSIS_MOTOR6_TOE)));
 			//当遥控器掉线的时候，发送给底盘电机零电流.
-			if (toe_is_error(DBUS_TOE))
+			if (wheel_prbs_id_is_active())
+			{
+				CAN_cmd_wheel_left(wheel_prbs_id_left_command());
+				CAN_cmd_wheel_right(wheel_prbs_id_right_command());
+			}
+			else if (toe_is_error(DBUS_TOE))
 			{
 			CAN_cmd_wheel_left(0);
 			CAN_cmd_wheel_right(0);
 			}
 			else
 			{
-				if(chassis_move.chassis_mode==CHASSIS_ZERO_FORCE||chassis_move.chassis_mode==CHASSIS_SELF_SAVING)
+				if (chassis_move.chassis_mode == CHASSIS_ZERO_FORCE ||
+				    chassis_move.chassis_mode == CHASSIS_SELF_SAVING ||
+				    chassis_move.chassis_mode == CHASSIS_DEBUG_MODE)
 				{
 					CAN_cmd_wheel_left(0);
 					CAN_cmd_wheel_right(0);
@@ -169,6 +195,7 @@ static void chassis_init(void)
 	//通过指针获取各个电机数据
 	chassis_move.Wheel_Left.chassis_motor_measure=get_wheel_left_measure_point();
 	chassis_move.Wheel_Right.chassis_motor_measure=get_wheel_right_measure_point();
+	wheel_prbs_id_init();
 	chassis_move.Joint_Left_Ahead.chassis_motor_measure=get_joint_left_ahead_measure_point();
 	chassis_move.Joint_Left_Back.chassis_motor_measure=get_joint_left_back_measure_point();
 	chassis_move.Joint_Right_Ahead.chassis_motor_measure=get_joint_right_ahead_measure_point();
@@ -196,7 +223,11 @@ static void chassis_init(void)
 	chassis_move.Left_Leg.leg_phi0_set=1.57;
 	chassis_move.Right_Leg.leg_phi0_set=1.57;
 	//初始化为无力模式
+#if DEBUG == 1
+	chassis_move.chassis_mode = CHASSIS_DEBUG_MODE;
+#else
 	chassis_move.chassis_mode = CHASSIS_ZERO_FORCE;
+#endif
 	//底盘数据获取
 	chassis_feedback_update();
 	//跳跃相关初始化
@@ -327,198 +358,108 @@ static void chassis_set_contorl(void)
 }
 
 static void chassis_control_loop(void)
-{	
-	//计算出支持力F
-	chassis_get_F();
-	//通过腿长求增益矩阵K
-	LQR_K(Leg_L,chassis_move.Left_Leg.K);
-	LQR_K(Leg_L,chassis_move.Right_Leg.K);
-	//设置转向力矩
-	//看操作手意思是否需要底盘跟随云台更快
-	chassis_move.Yaw_turn=limit_symmetric(4*(chassis_move.Yaw_turn_P*(0-TwoBoardControlGimbal.relative_angle_yaw)-INS_data.wz),4.0f);//Kp控制旋转（需要闭环，闭环实现即转即停）
-//	chassis_move.Yaw_turn=limit_symmetric(4*(TwoBoardControlGimbal.vy_set*2-INS_data.wz),2.0f);//Kp控制旋转（需要闭环，闭环实现即转即停），单闭环，无双板时可用
-	if(chassis_move.chassis_mode==CHASSIS_TOP)
-	{
-		chassis_move.Yaw_turn=limit_symmetric(2*(chassis_move.wz_set-INS_data.wz),4.0f);//后面扭矩会除以2分配给轮毂，所以max可以是2倍的轮毂最大扭矩，但是out越大越消耗功率，看自己决定，当时我一级时功率不够用，急的改小了
-	}  
-	
-			/*根据状态控制电机*/
-	if(chassis_move.chassis_mode==CHASSIS_FOLLOW_GIMBAL||chassis_move.chassis_mode==CHASSIS_TOP)
-	{
-		
-				if(toe_is_error(CHASSIS_MOTOR1_TOE) || toe_is_error(CHASSIS_MOTOR2_TOE) || toe_is_error(CHASSIS_MOTOR3_TOE) || toe_is_error(CHASSIS_MOTOR4_TOE) || toe_is_error(CHASSIS_MOTOR5_TOE) || toe_is_error(CHASSIS_MOTOR6_TOE))
-				{
-					chassis_move.chassis_state=ZERO_FORCE;
-				}		
-		//这个注释用于强行进入某个模式
-		//chassis_move.chassis_state=PID_CONTROL_LEG_AND_WHEEL;
-		switch(chassis_move.chassis_state)
-		{
-			case STANDING:
-			{
-				chassis_stay_STANDING();
-				
-				//正常站立后突然倒地，单箭头状态转换为无力，防止机体发散一直冲的保护
-				if(fabs(INS_data.angle_pitch)>1.6f||chassis_move.Left_Leg.leg_phi0<0.4f||chassis_move.Left_Leg.leg_phi0>2.8f||chassis_move.Right_Leg.leg_phi0<0.4f||chassis_move.Right_Leg.leg_phi0>2.8f)
-				{
-					chassis_move.chassis_state=ZERO_FORCE;
-				}
-				//掉线保护
-				if(toe_is_error(CHASSIS_MOTOR1_TOE) || toe_is_error(CHASSIS_MOTOR2_TOE) || toe_is_error(CHASSIS_MOTOR3_TOE) || toe_is_error(CHASSIS_MOTOR4_TOE) || toe_is_error(CHASSIS_MOTOR5_TOE) || toe_is_error(CHASSIS_MOTOR6_TOE))
-				{
-					chassis_move.chassis_state=ZERO_FORCE;
-				}		
-				
-				impact_detector_update(chassis_move.Leg_State.kf_dx,chassis_move.Leg_State.wheel_dx,(chassis_move.Leg_State.kf_dx-chassis_move.Leg_State.wheel_dx),chassis_move.Leg_State.wheel_dx_Gap);
-				chassis_move.ClimbFlag=impact_get_confidence();
-
-///////////////////KNN检测上台阶///////////////////////////////////////////////////////
-//自己调的参数不好，轮毂的R给太大，轮腿退化成小板凳（theta和pitch的K大小近似）				
-//导致自己不适用腿倾角过大的方案
-//但是速度差检测方案面对小弹丸打滑又由点无力，而且150mm和200mm的阈值不能共用
-//所以自己用上了KNN检测，但是实际效果也并非特别好，也容易误判，自己连夜打补丁勉强实现效果（真是绕了好大一圈）
-//我这个KNN判断适用于进距离伸腿进入该模式然后上台阶，远一点就容易误判（也是受限于时间，也许多采集远距离上台阶的数据就好）
-//但是我近距离是考虑到远距离可能中间有小弹丸，但是新规则小弹丸少了，而且官方场地会自己清理小弹丸了，也许直接速度差就够用了QAQ
-				if(Leg_L>=0.29f)
-				{
-				chassis_move.ClimbTime++;
-					if(chassis_move.ClimbTime>=400)
-					{
-					chassis_move.ClimbTime=400;
-					}
-				}
-				else
-				{
-				chassis_move.ClimbTime=0;
-				}
-					
-				//蹭台阶时转换阈值
-				if(chassis_move.ClimbTheStairsFlag==1&&impact_is_detected()&&chassis_move.ClimbTime==400&&chassis_move.vx_set>=0.2f)//&&(chassis_move.Leg_State.kf_dx-chassis_move.Leg_State.wheel_dx)<=-1.5f&&(chassis_move.Leg_State.kf_dx)>1.3f&&TwoBoardControlGimbal.legL_mode==3)//&&(chassis_move.Left_Leg.leg_phi0>2.0f&&chassis_move.Right_Leg.leg_phi0>2.0))
-				{
-					//chassis_move.ClimbFlag=1;
-					chassis_move.chassis_state=CLIMB_THE_STAIRS;
-				}
-/////////////////////////////////////////////////////////////////////////////////////
-				break;
-			}
-			case ZERO_FORCE:
-			{
-				chassis_stay_ZERO_FORCE();
-				
-				//这个if使得我死后复活无法直接进入不了下一个状态，除非换模式，使得遥控器换模式可以复活，或者按z键复活
-				if(chassis_move.last_chassis_mode==CHASSIS_ZERO_FORCE&&(chassis_move.chassis_mode==CHASSIS_FOLLOW_GIMBAL||chassis_move.chassis_mode==CHASSIS_TOP))
-				{
-						//强行保证复位后时电机使能
-					while(
-					chassis_move.Joint_Left_Ahead.chassis_motor_measure->Status!=1||
-					chassis_move.Joint_Left_Back.chassis_motor_measure->Status!=1||
-					chassis_move.Joint_Right_Ahead.chassis_motor_measure->Status!=1||
-					chassis_move.Joint_Right_Back.chassis_motor_measure->Status!=1)
-					{
-						//关节电机初始化
-						Joint_motor_Init();
-						vTaskDelay(CHASSIS_CONTROL_TIME_MS);
-					}
-					chassis_move.chassis_state=FALLING_DOWN;
-					//身体朝上腿正常范围可直接准备起立
-						if(fabs(INS_data.angle_pitch)<0.8f&&chassis_move.Right_Leg.leg_phi0<3.0f&&chassis_move.Right_Leg.leg_phi0>0.7f&&chassis_move.Left_Leg.leg_phi0<3.0f&&chassis_move.Left_Leg.leg_phi0>0.7f)
-						{
-							chassis_move.chassis_state=FALLING_TO_STANDING;
-						}
-				}
-				break;
-			}
-			case FALLING_DOWN:
-			{
-				//这里原本想起立前头摆正前或正后，但是有点设计问题，旋转头和腿时会有概率卡死，所以变成了头无力旋转腿
-				if(1)//(fabs(TwoBoardControlGimbal.relative_angle_yaw)<0.2f||fabs(TwoBoardControlGimbal.relative_angle_yaw)>2.9f)
-				{
-						//自救时腿伸长
-						chassis_move.Right_Leg.leg_L_set=0.4;
-						chassis_move.Left_Leg.leg_L_set=0.4;
-						//通过设置phi角实现旋转腿，每次set越大转的越快
-						chassis_move.Left_Leg.leg_phi0_set=chassis_move.Left_Leg.leg_phi0-0.3f;
-						chassis_move.Right_Leg.leg_phi0_set=chassis_move.Right_Leg.leg_phi0-0.3f;
-							//某个特殊的倒地自救腿需要换个方向
-							if(INS_data.angle_pitch<-1.0f)
-							{
-								chassis_move.Left_Leg.leg_phi0_set=chassis_move.Left_Leg.leg_phi0+0.3f;
-								chassis_move.Right_Leg.leg_phi0_set=chassis_move.Right_Leg.leg_phi0+0.3f;
-							}
-						//腿旋转到可起立状态就不转了
-						if((chassis_move.Leg_State.left_theta<1.4f&&0.5f<chassis_move.Leg_State.left_theta)&&fabs(INS_data.angle_pitch)<0.8f)//((fabs(1.4f-chassis_move.Leg_State.left_theta)<0.1f&&fabs(INS_data.angle_pitch)<0.8f))
-						{
-							chassis_move.Left_Leg.leg_phi0_set=chassis_move.Left_Leg.leg_phi0;
-						}
-						if((chassis_move.Leg_State.right_theta<1.4f&&0.5f<chassis_move.Leg_State.right_theta)&&fabs(INS_data.angle_pitch)<0.8f)						//if(fabs(1.4f-chassis_move.Leg_State.right_theta)<0.1f&&fabs(INS_data.angle_pitch)<0.8f)
-						{
-							chassis_move.Right_Leg.leg_phi0_set=chassis_move.Right_Leg.leg_phi0;
-						}
-						//当两个腿差太大时，可能会导致起不来，一直游泳，所以需要变个差速
-						if((fabs(chassis_move.Leg_State.left_theta-chassis_move.Leg_State.right_theta)>0.8)&&fabs(INS_data.angle_pitch)>0.3f)
-						{
-							if(INS_data.angle_pitch<-1.0f)
-							{
-							chassis_move.Left_Leg.leg_phi0_set=chassis_move.Left_Leg.leg_phi0+0.3f;
-							chassis_move.Right_Leg.leg_phi0_set=chassis_move.Right_Leg.leg_phi0+0.6f;
-							}
-							else
-							{
-							chassis_move.Left_Leg.leg_phi0_set=chassis_move.Left_Leg.leg_phi0-0.3f;
-							chassis_move.Right_Leg.leg_phi0_set=chassis_move.Right_Leg.leg_phi0-0.6f;
-							}
-						}
-						
-						chassis_stay_FAILING();
-				}
-					//当腿进入目标可起立状态则切换状态
-						if((chassis_move.Leg_State.left_theta<1.4f&&0.5f<chassis_move.Leg_State.left_theta)&&(chassis_move.Leg_State.right_theta<1.4f&&0.5f<chassis_move.Leg_State.right_theta)&&fabs(INS_data.angle_pitch)<0.3f)					//if((fabs(1.4f-chassis_move.Leg_State.left_theta)<0.1f)&&(fabs(1.4f-chassis_move.Leg_State.right_theta)<0.1f)&&fabs(INS_data.angle_pitch)<0.3)
-					{
-						chassis_move.chassis_state=FALLING_TO_STANDING;
-					}
-				break;
-			}
-			case FALLING_TO_STANDING:
-			{		
-				chassis_move.Left_Leg.leg_L_set=0.12;
-				chassis_move.Right_Leg.leg_L_set=0.12;
-				chassis_move.L_set=0.12;
-				chassis_move.Left_Leg.leg_phi0_set=1.57;
-				chassis_move.Right_Leg.leg_phi0_set=1.57;
-				chassis_stay_FAILING();
-				
-				//先变成小板凳再进入LQR
-				if((fabs(chassis_move.Left_Leg.leg_phi0_set-chassis_move.Left_Leg.leg_phi0)<0.1f)&&(fabs(chassis_move.Right_Leg.leg_phi0_set-chassis_move.Right_Leg.leg_phi0)<0.1f))
-				{
-					chassis_move.chassis_state=STANDING;
-					chassis_move.ClimbTheStairsFlag=0;
-					chassis_move.skip_ClimbTheStairsFlag=0;
-				}
-				break;
-			}
-			case PID_CONTROL_LEG_AND_WHEEL://小板凳模式，调好后其实不怎么用的到，验证算法、参数、debug'时可能会再用到
-			{		
-				chassis_stay_PID_CONTROL_LEG_AND_WHEEL();
-				break;
-			}
-			case CLIMB_THE_STAIRS://上台阶的状态
-			{
-				chassis_stay_CLIMB_THE_STAIRS();
-				break;
-			}
-			default:
-				chassis_stay_ZERO_FORCE();
-				break;
-		}
-	}
-	else
-	{
-		chassis_stay_FAILING();
-	}
+{
+    if (chassis_move.chassis_mode != CHASSIS_DEBUG_MODE &&
+        (toe_is_error(DBUS_TOE) ||
+         (chassis_move.chassis_mode != CHASSIS_FOLLOW_GIMBAL &&
+          chassis_move.chassis_mode != CHASSIS_TOP)))
+    {
+        chassis_stay_ZERO_FORCE();
+        return;
+    }
+    chassis_rl_policy_step();
 }
 
+static void chassis_rl_policy_step(void)
+{
+    static uint8_t policy_divider = 0U;
+    static float observation[POLICY_OBSERVATION_COUNT] = {0.0f};
+    static float action[6] = {0.0f};
+    const float wheel_current_per_torque = TorqueToCurrent_3508 * (268.0f / 17.0f) / 13.94f;
 
+    /* Match the deployed policy layout and 50 Hz inference cadence. */
+    if (policy_divider == 0U)
+    {
+        g_policy_observation.command_vx = chassis_move.vx_set;
+        g_policy_observation.command_vy = 0.0f;
+        g_policy_observation.command_wz = chassis_move.wz_set;
+        g_policy_observation.command_leg_length = chassis_move.L_set * 5.0f;
+        g_policy_observation.body_angular_velocity[0] = INS_data.wx * 0.5f;
+        g_policy_observation.body_angular_velocity[1] = INS_data.wy * 0.5f;
+        g_policy_observation.body_angular_velocity[2] = INS_data.wz * 0.5f;
+        g_policy_observation.projected_gravity[0] = -arm_sin_f32(INS_data.angle_pitch);
+        g_policy_observation.projected_gravity[1] = arm_sin_f32(INS_data.angle_roll) * arm_cos_f32(INS_data.angle_pitch);
+        g_policy_observation.projected_gravity[2] = -arm_cos_f32(INS_data.angle_roll) * arm_cos_f32(INS_data.angle_pitch);
+        g_policy_observation.leg_position[0] = chassis_move.Left_Leg.leg_phi4;
+        g_policy_observation.leg_position[1] = chassis_move.Left_Leg.leg_phi1;
+        g_policy_observation.leg_position[2] = chassis_move.Right_Leg.leg_phi4;
+        g_policy_observation.leg_position[3] = chassis_move.Right_Leg.leg_phi1;
+        g_policy_observation.leg_position[4] = 0.0f;
+        g_policy_observation.leg_position[5] = 0.0f;
+        g_policy_observation.motor_velocity[0] = chassis_move.Joint_Left_Ahead.chassis_motor_measure->Speed * 0.1f;
+        g_policy_observation.motor_velocity[1] = chassis_move.Joint_Left_Back.chassis_motor_measure->Speed * 0.1f;
+        g_policy_observation.motor_velocity[2] = -chassis_move.Joint_Right_Ahead.chassis_motor_measure->Speed * 0.1f;
+        g_policy_observation.motor_velocity[3] = -chassis_move.Joint_Right_Back.chassis_motor_measure->Speed * 0.1f;
+        g_policy_observation.motor_velocity[4] = chassis_move.Wheel_Left.chassis_motor_measure->speed_rads * 0.1f;
+        g_policy_observation.motor_velocity[5] = -chassis_move.Wheel_Right.chassis_motor_measure->speed_rads * 0.1f;
+        for (uint8_t i = 0U; i < 6U; ++i)
+        {
+            g_policy_observation.previous_action[i] = action[i];
+        }
+        g_policy_observation.gait_phase[0] = 1.0f;
+        g_policy_observation.gait_phase[1] = 0.0f;
+        g_policy_observation.gait_phase[2] = 0.0f;
+        g_policy_observation.gait_phase[3] = 0.0f;
+        g_policy_observation.gait_phase[4] = 0.0f;
+        g_policy_observation.body_height_command = chassis_move.L_set * 5.0f;
+        g_policy_observation.reserved = 0.0f;
+        policy_observation_pack(&g_policy_observation, observation);
+        for (uint8_t i = 0U; i < POLICY_OBSERVATION_COUNT; ++i)
 
+        {
+            observation[i] = limit_symmetric(observation[i], 100.0f);
+        }
+        policy_predict(observation, action);
+    }
+    policy_divider = (uint8_t)((policy_divider + 1U) % 20U);
+
+    /* Policy leg order is left-front, left-rear, right-front, right-rear. */
+    gimbal_PID_calc(&chassis_move.Joint_Left_Ahead.JointAngle,
+                    chassis_move.Left_Leg.leg_phi4, 0.5f * action[0]);
+    PID_calc(&chassis_move.Joint_Left_Ahead.JointSpeed,
+             chassis_move.Joint_Left_Ahead.chassis_motor_measure->Speed,
+             chassis_move.Joint_Left_Ahead.JointAngle.out);
+    chassis_move.Joint_Left_Ahead.set_Tp = chassis_move.Joint_Left_Ahead.JointSpeed.out;
+
+    gimbal_PID_calc(&chassis_move.Joint_Left_Back.JointAngle,
+                    chassis_move.Left_Leg.leg_phi1, 0.5f * action[1]);
+    PID_calc(&chassis_move.Joint_Left_Back.JointSpeed,
+             chassis_move.Joint_Left_Back.chassis_motor_measure->Speed,
+             chassis_move.Joint_Left_Back.JointAngle.out);
+    chassis_move.Joint_Left_Back.set_Tp = chassis_move.Joint_Left_Back.JointSpeed.out;
+
+    gimbal_PID_calc(&chassis_move.Joint_Right_Ahead.JointAngle,
+                    chassis_move.Right_Leg.leg_phi4, 0.5f * action[2]);
+    PID_calc(&chassis_move.Joint_Right_Ahead.JointSpeed,
+             -chassis_move.Joint_Right_Ahead.chassis_motor_measure->Speed,
+             -chassis_move.Joint_Right_Ahead.JointAngle.out);
+    chassis_move.Joint_Right_Ahead.set_Tp = -chassis_move.Joint_Right_Ahead.JointSpeed.out;
+
+    gimbal_PID_calc(&chassis_move.Joint_Right_Back.JointAngle,
+                    chassis_move.Right_Leg.leg_phi1, 0.5f * action[3]);
+    PID_calc(&chassis_move.Joint_Right_Back.JointSpeed,
+             -chassis_move.Joint_Right_Back.chassis_motor_measure->Speed,
+             -chassis_move.Joint_Right_Back.JointAngle.out);
+    chassis_move.Joint_Right_Back.set_Tp = -chassis_move.Joint_Right_Back.JointSpeed.out;
+
+    /* Wheel actions are target angular velocities, matching MuJoCo's PD law. */
+    chassis_move.Wheel_Left.set_current =
+        limit_symmetric(0.2f * (10.0f * action[4] -
+        chassis_move.Wheel_Left.chassis_motor_measure->speed_rads), 5.0f) * wheel_current_per_torque;
+    chassis_move.Wheel_Right.set_current =
+        limit_symmetric(0.2f * (10.0f * action[5] +
+        chassis_move.Wheel_Right.chassis_motor_measure->speed_rads), 5.0f) * wheel_current_per_torque;
+}
 static void chassis_speed_calc(void)
 {
 	static float left_wheel_w,right_wheel_w;

@@ -32,7 +32,7 @@
  * Include the generic headers required for the FreeRTOS port being used.
  */
 #include <stddef.h>
-#include "SEGGER_SYSVIEW_FreeRTOS.h"
+
 /*
  * If stdint.h cannot be located then:
  *   + If using GCC ensure the -nostdint options is *not* being used.
@@ -133,7 +133,7 @@ extern "C" {
 #endif
 
 #ifndef INCLUDE_xTaskGetIdleTaskHandle
-	#define INCLUDE_xTaskGetIdleTaskHandle 1
+	#define INCLUDE_xTaskGetIdleTaskHandle 0
 #endif
 
 #ifndef INCLUDE_xTaskAbortDelay
@@ -799,7 +799,7 @@ hold explicit before calling the code. */
 #endif
 
 #ifndef configUSE_STATS_FORMATTING_FUNCTIONS
-	#define configUSE_STATS_FORMATTING_FUNCTIONS 1
+	#define configUSE_STATS_FORMATTING_FUNCTIONS 0
 #endif
 
 #ifndef portASSERT_IF_INTERRUPT_PRIORITY_INVALID
@@ -807,7 +807,7 @@ hold explicit before calling the code. */
 #endif
 
 #ifndef configUSE_TRACE_FACILITY
-	#define configUSE_TRACE_FACILITY 1
+	#define configUSE_TRACE_FACILITY 0
 #endif
 
 #ifndef mtCOVERAGE_TEST_MARKER
