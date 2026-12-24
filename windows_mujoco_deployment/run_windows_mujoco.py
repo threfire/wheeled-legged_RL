@@ -327,11 +327,15 @@ class GimbalController:
         self.velocity = np.zeros(6)
         self.heading_target = None
         self.previous_yaw_command = 0.0
+        self.yaw_stop = None
+        self.chassis_yaw_command = 0.0
 
     def reset(self, data):
         rotation = data.xmat[self.yaw_body].reshape(3, 3)
         self.heading_target = math.atan2(float(rotation[1, 0]), float(rotation[0, 0]))
         self.previous_yaw_command = 0.0
+        self.yaw_stop = None
+        self.chassis_yaw_command = 0.0
 
     def elevation(self, data):
         forward = data.xmat[self.body].reshape(3, 3) @ self.forward_local
@@ -351,25 +355,56 @@ class GimbalController:
             self.heading_target = heading
         mujoco.mj_objectVelocity(self.model, data, mujoco.mjtObj.mjOBJ_BODY,
                                 self.yaw_body, self.velocity, 0)
-        heading_rate = float(self.velocity[5])
+        heading_projection_sq = float(rotation[0, 0] ** 2 + rotation[1, 0] ** 2)
+        heading_rate = (
+            float(self.velocity[2]) - float(rotation[2, 0]) *
+            float(rotation[0, 0] * self.velocity[0] + rotation[1, 0] * self.velocity[1]) /
+            heading_projection_sq
+            if heading_projection_sq > 1.0e-6 else float(self.velocity[2])
+        )
         if yaw_command != 0.0:
-            self.heading_target = math.remainder(
-                heading + clamp(math.remainder(self.heading_target - heading, 2.0 * math.pi)
-                                + yaw_command * PHYSICS_DT, -0.4, 0.4),
-                2.0 * math.pi,
-            )
+            if self.yaw_stop is not None:
+                self.heading_target = heading
+                self.yaw_stop = None
         elif self.previous_yaw_command != 0.0:
-            self.heading_target = heading
+            duration = max(0.10, 1.5 * abs(heading_rate) / 18.0)
+            self.yaw_stop = (float(data.time), heading_rate, duration)
         self.previous_yaw_command = yaw_command
-        heading_error = math.remainder(self.heading_target - heading, 2.0 * math.pi)
-        yaw_torque = 20.0 * heading_error + (yaw_command - heading_rate)
+
+        target_speed = yaw_command
+        target_acceleration = 0.0
+        if self.yaw_stop is not None:
+            stop_time, stop_speed, stop_duration = self.yaw_stop
+            progress = clamp((float(data.time) - stop_time) / stop_duration, 0.0, 1.0)
+            progress_sq = progress * progress
+            target_speed = stop_speed * (1.0 - progress_sq * (3.0 - 2.0 * progress))
+            target_acceleration = -6.0 * stop_speed / stop_duration * progress * (1.0 - progress)
+            if progress >= 1.0 and abs(heading_rate) <= 0.02:
+                self.heading_target = heading
+                self.yaw_stop = None
+        elif target_speed != 0.0:
+            heading_error = math.remainder(self.heading_target - heading, 2.0 * math.pi)
+            lead = heading_error + target_speed * float(self.model.opt.timestep)
+            self.heading_target = math.remainder(heading + clamp(lead, -0.4, 0.4), 2.0 * math.pi)
+
+        heading_error = (0.0 if self.yaw_stop is not None else
+                         math.remainder(self.heading_target - heading, 2.0 * math.pi))
+        # Python exposes MuJoCo's packed mass matrix as M. The dof address
+        # indexes its diagonal entry, matching the C++ bridge's qM lookup.
+        yaw_inertia = float(data.M[self.model.dof_Madr[self.yaw_dof]])
+        yaw_torque = (20.0 * heading_error + (target_speed - heading_rate)
+                      + yaw_inertia * target_acceleration)
         data.qfrc_applied[self.yaw_dof] = clamp(yaw_torque, -2.0, 2.0)
 
         # The policy steers the chassis from the requested yaw rate. Add the
         # measured chassis-to-gimbal offset as the reference bridge does.
         relative_yaw = math.remainder(float(data.qpos[self.model.jnt_qposadr[
             self.model.joint("yaw_joint").id]]), 2.0 * math.pi)
-        return clamp(yaw_command + 6.0 * relative_yaw, -2.0 * math.pi, 2.0 * math.pi)
+        self.chassis_yaw_command = clamp(
+            target_speed + 0.08 * target_acceleration + 6.0 * relative_yaw,
+            -2.0 * math.pi, 2.0 * math.pi,
+        )
+        return self.chassis_yaw_command
 
 
 LEG_COLLISION_BODIES = (
@@ -524,7 +559,7 @@ def run_headless_smoke() -> None:
 
         if sim_time + 1.0e-9 >= next_policy_time:
             obs.fill(0.0)
-            obs[0:4] = (teleop.vx, 0.0, teleop.wz, teleop.height * 5.0)
+            obs[0:4] = (teleop.vx, 0.0, gimbal.chassis_yaw_command, teleop.height * 5.0)
             obs[4:7] = data.sensordata[gyro_adr:gyro_adr + 3] * 0.5
             rotation = data.site_xmat[base_site_id].reshape(3, 3)
             obs[7:10] = rotation.T @ np.array([0.0, 0.0, -1.0])
@@ -547,7 +582,7 @@ def run_headless_smoke() -> None:
             spring_position = clamp(float(data.qpos[qpos]), -0.0018239155, 0.0675470485)
             spring_ratio = (spring_position + 0.0018239155) / 0.069371
             data.qfrc_applied[dof] = 600.0 - 200.0 * spring_ratio - 50.0 * data.qvel[dof]
-        gimbal.apply(data)
+        gimbal.apply(data, teleop.wz)
         mujoco.mj_step(model, data)
         if not np.isfinite(data.qpos).all() or not np.isfinite(action).all():
             raise RuntimeError(f"Non-finite MuJoCo state at step {step}")
@@ -874,12 +909,7 @@ def main() -> None:
                     if state == "RECOVERY":
                         observation[0:4] = (0.0, 0.0, 0.0, 1.50)
                     else:
-                        yaw_rate = remote["spin_wz"] if remote["spin"] else clamp(
-                            remote["wz"] + 6.0 * math.remainder(
-                                float(data.qpos[model.jnt_qposadr[
-                                    model.joint("yaw_joint").id]]), 2.0 * math.pi),
-                            -2.0 * math.pi, 2.0 * math.pi,
-                        )
+                        yaw_rate = remote["spin_wz"] if remote["spin"] else gimbal.chassis_yaw_command
                         observation[0:4] = (remote["vx"], 0.0, yaw_rate, remote["height"] * 5.0)
                     observation[4:7] = data.sensordata[gyro_adr:gyro_adr + 3] * 0.5
 
