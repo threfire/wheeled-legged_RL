@@ -322,7 +322,7 @@ extern void CAN_cmd_wheel_right(int16_t current)
   chassis_can_send_data[5] = 0x00;
   chassis_can_send_data[6] = 0x00;
   chassis_can_send_data[7] = 0x00;
-  HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2,&Header,chassis_can_send_data);
+  HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1,&Header,chassis_can_send_data);
 }
 
 extern void CAN_cmd_wheel_left(int16_t current)
@@ -344,7 +344,7 @@ extern void CAN_cmd_wheel_left(int16_t current)
   chassis_can_send_data[5] = 0x00;
   chassis_can_send_data[6] = 0x00;
   chassis_can_send_data[7] = 0x00;
-  HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1,&Header,chassis_can_send_data);
+  HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2,&Header,chassis_can_send_data);
 }
 
 //获取轮毂电机指针
