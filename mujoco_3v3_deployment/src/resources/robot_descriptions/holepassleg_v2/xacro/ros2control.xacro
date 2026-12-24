@@ -15,7 +15,7 @@
           <param name="gas_spring_force_at_q_min">600.0</param>
           <param name="gas_spring_force_at_q_max">400.0</param>
           <param name="gas_spring_manual_passive_enabled">true</param>
-          <param name="gas_spring_manual_viscous_damping">50.0</param>
+          <param name="gas_spring_manual_viscous_damping">500.0</param>
           <param name="gas_spring_manual_static_friction">0.0</param>
           <param name="gas_spring_manual_velocity_epsilon">0.01</param>
           <param name="dogleg_virtual_gas_spring_enabled">false</param>
