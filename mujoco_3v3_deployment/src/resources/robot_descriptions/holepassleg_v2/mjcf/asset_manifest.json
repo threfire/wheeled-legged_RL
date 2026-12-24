@@ -123,9 +123,10 @@
       ]
     }
   },
-  "robot_self_collision": false,
+  "robot_self_collision": true,
+  "self_collision_scope": "same-leg links and chassis, excluding adjacent links and calf/ternary",
   "deployment_mjcf": "src/resources/robot_descriptions/holepassleg_v2/mjcf/holepassleg_v2.xml",
-  "deployment_mjcf_sha256": "929a78a1b4db909f7652d468f343322cf98ae3f5949dd23104354dabfb377fc7",
+  "deployment_mjcf_sha256": "a0ef655dc81c8d47853b9ca99f1b3a0b71042f80d9dc90829501e1a18019cabf",
   "joint_name_mapping": {
     "left_hip_thigh": "left_front1_joint",
     "left_hip_upper": "left_rear1_joint",

@@ -15,7 +15,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 REPO = Path(__file__).resolve().parents[1]
-TRAIN_REPO = REPO.parent / "wheeled-legged_RL"
+TRAIN_REPO = REPO.parent
 DEFAULT_SOURCE = TRAIN_REPO / "MuJoCo_Export_20261129_ThighMount/dogleg_floating.xml"
 DEFAULT_OUT = REPO / "src/resources/robot_descriptions/holepassleg_v2/mjcf/holepassleg_v2.xml"
 COLLIDERS_JSON = TRAIN_REPO / "source/agent_world/agent_world/assets/usd_files/holepassleg_v2/colliders.json"
@@ -31,7 +31,7 @@ JOINT_RENAMES = {
     "left_gas_spring_slider": "left_spring2_joint",
     "right_gas_spring_slider": "right_spring2_joint",
 }
-SLIDER_LIMITS = (-0.0018239154973895973, 0.06754704848918967)
+LEG_LINKS = ("thigh", "calf", "wheel", "ternary", "coupler", "upper", "rocker")
 # Calibrated closed pose from HolepassV2HeightResponseEnvCfg.
 LEVEL_PITCH_POSE = {
     "pitch_joint": -0.00837895655,
@@ -53,7 +53,7 @@ def quat_wxyz(rotation: np.ndarray) -> np.ndarray:
     return np.asarray([w, x, y, z])
 
 
-def write_reset_ik_table(output: Path) -> Path:
+def write_reset_ik_table(output: Path) -> tuple[Path, dict]:
     """Copy the verified training reset IK table in a small runtime-readable format."""
     with np.load(MODEL_DATA_NPZ) as data:
         coordinates = str(data["joint_coordinates"])
@@ -79,7 +79,17 @@ def write_reset_ik_table(output: Path) -> Path:
         header=",".join(columns),
         comments="# ",
     )
-    return destination
+    if not np.allclose(lengths[[0, -1]], [0.1095, 0.397]):
+        raise ValueError("Expected the complete 109.5–397 mm IK range")
+    limits = {}
+    for name, values in zip(columns[1:], table[:, 1:].T):
+        # Common hip rotation swings the leg independently of its length.
+        if name.endswith(("_front1", "_rear1")):
+            continue
+        if name.endswith("_spring2"):
+            name += "_joint"
+        limits[name] = (float(values.min()), float(values.max()))
+    return destination, limits
 
 
 def reparent_upper_hip(root, model, data, side):
@@ -139,13 +149,23 @@ def main():
         target = mesh_out / name
         if not target.exists() or sha256(target) != sha256(source_mesh):
             shutil.copy2(source_mesh, target)
+    reset_ik_table, limits = write_reset_ik_table(output)
     for node in root.iter("joint"):
         name = node.get("name")
         if name in JOINT_RENAMES:
-            node.set("name", JOINT_RENAMES[name])
-        if node.get("name") in ("left_spring2_joint", "right_spring2_joint"):
+            name = JOINT_RENAMES[name]
+            node.set("name", name)
+        if name in limits:
             node.set("limited", "true")
-            node.set("range", " ".join(f"{v:.17g}" for v in SLIDER_LIMITS))
+            node.set("range", " ".join(f"{v:.17g}" for v in limits[name]))
+            if name.endswith("_knee"):
+                # Cushion the last 0.04 rad before the slider and linkage stops.
+                node.set("margin", "0.04")
+                node.set("solreflimit", "0.004 30")
+                node.set("solimplimit", "0.9 0.9999 0.05")
+            else:
+                node.set("solreflimit", "0.004 1")
+                node.set("solimplimit", "0.9999 0.9999 0.001")
     for side in ("left", "right"):
         reparent_upper_hip(root, source_model, source_data, side)
 
@@ -183,16 +203,24 @@ def main():
             node.set("pos", " ".join(f"{v:.17g}" for v in local))
     base_body.set("pos", " ".join(f"{v:.17g}" for v in source_origin))
 
-    # Training disables self collision. Keep robot/ground contacts enabled
-    # without introducing untrained internal mesh contacts in deployment.
+    # Bits 1/2 retain ground contact. Bits 4/8 enable each leg against
+    # itself and the chassis, preserving the CAD's adjacent-link exclusions.
+    leg_bits = {}
+    for side, bit in (("left", 4), ("right", 8)):
+        leg_bits.update({f"{side}_{link}_link": bit for link in LEG_LINKS})
+        # The convex hulls overlap by 5 mm in valid compressed IK poses.
+        ET.SubElement(root.find("contact"), "exclude", {
+            "body1": f"{side}_calf_link", "body2": f"{side}_ternary_link",
+        })
     for geom in root.find("worldbody").findall("geom"):
         geom.set("contype", "2")
         geom.set("conaffinity", "1")
     for body in root.find("worldbody").iter("body"):
+        bit = leg_bits.get(body.get("name"), 0)
         for geom in body.findall("geom"):
             if geom.get("contype") != "0":
-                geom.set("contype", "1")
-                geom.set("conaffinity", "2")
+                geom.set("contype", str(1 | bit))
+                geom.set("conaffinity", str(2 | (12 if body is base_body else bit)))
         for joint in body.findall("joint"):
             name = joint.get("name", "")
             if name in ("left_front1_joint", "left_rear1_joint", "right_front1_joint", "right_rear1_joint"):
@@ -216,8 +244,6 @@ def main():
         keyframes = ET.SubElement(root, "keyframe")
     ET.SubElement(keyframes, "key", {"name": "holepassleg_v2_neutral", "qpos": qpos})
     tree.write(output, encoding="utf-8", xml_declaration=True)
-
-    reset_ik_table = write_reset_ik_table(output)
 
     model = mujoco.MjModel.from_xml_path(str(output))
     data = mujoco.MjData(model)
@@ -249,7 +275,7 @@ def main():
         raise RuntimeError(f"Neutral closure residual {max_error*1000:.4f} mm")
 
     for existing in mesh_out.iterdir():
-        if existing.is_file() and existing.name not in mesh_names:
+        if existing.is_file() and existing.name not in mesh_names and not existing.name.startswith("map_3v3_"):
             existing.unlink()
 
     manifest = {
@@ -259,16 +285,18 @@ def main():
         "imu_site_source_origin_m": source_origin.tolist(),
         "base_frame": "training hip reference",
         "training_collision_inventory": colliders,
-        "robot_self_collision": False,
-        "deployment_mjcf": str(output), "deployment_mjcf_sha256": sha256(output),
-        "reset_ik_table": str(reset_ik_table),
-        "reset_ik_table_sha256": sha256(reset_ik_table),
+        "robot_self_collision": True,
+        "self_collision_scope": "same-leg links and chassis, excluding adjacent links and calf/ternary",
+        "deployment_mjcf": str(output.relative_to(REPO) if output.is_relative_to(REPO) else output),
+        "deployment_mjcf_sha256": sha256(output),
         "joint_name_mapping": JOINT_RENAMES,
         "rear_hip_motors_parented_to_base_link": True,
-        "slider_range_m": list(SLIDER_LIMITS),
+        "slider_range_m": limits["left_spring2_joint"],
         "neutral_keyframe": "holepassleg_v2_neutral", "qpos_size": model.nq,
         "closure_count": len(errors), "neutral_max_closure_error_mm": max_error * 1000,
         "mesh_count": len(mesh_names),
+        "reset_ik_table": reset_ik_table.name,
+        "reset_ik_table_sha256": sha256(reset_ik_table),
     }
     (output.parent / "asset_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps(manifest, indent=2))
