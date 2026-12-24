@@ -33,7 +33,7 @@ windows_mujoco_deployment\run_windows_mujoco.bat --headless-smoke
 windows_mujoco_deployment\run_windows_mujoco.bat --viewer-smoke
 ```
 
-脚本默认激活 `mujoco` Conda 环境。选择 `--policy-backend c` 时，仿真端会用 MSYS2 UCRT64 GCC 编译量化 C 策略 DLL。`policy.dll` 写入系统临时目录，工程目录不保存编译产物。腿部观测、动作和低姿态目标均遵循训练关节顺序：左前、左后、右前、右后。策略输入遵循 Holepass-v2 部署缩放，机身角速度乘 0.5，策略观测按 ±100 限幅；关节 PD 输出按腿部 ±40 N·m、轮部 ±5 N·m 限幅。云台 pitch 使用世界坐标的水平视线目标，增益为 Kp=50、Kd=1.5，输出力矩限幅 ±10 N·m。Windows 启动时会给腿部连杆网格启用相互碰撞，MJCF 中既有的显式排除对仍保留。
+脚本默认激活 `mujoco` Conda 环境。选择 `--policy-backend c` 时，仿真端会用 MSYS2 UCRT64 GCC 编译量化 C 策略 DLL。`policy.dll` 写入系统临时目录，工程目录不保存编译产物。腿部观测、动作和低姿态目标均遵循训练关节顺序：左前、左后、右前、右后。策略输入遵循 Holepass-v2 部署缩放，机身角速度乘 0.5，策略观测按 ±100 限幅；关节 PD 输出按腿部 ±40 N·m、轮部 ±5 N·m 限幅。云台 pitch 使用世界坐标的水平视线目标，增益为 Kp=50、Kd=1.5，输出力矩限幅 ±10 N·m。Windows 启动时会给腿部连杆网格启用相互碰撞，MJCF 不含显式排除对，并关闭 MuJoCo 的父子体碰撞过滤。
 
 ## STM32 USB 硬件在环推理
 

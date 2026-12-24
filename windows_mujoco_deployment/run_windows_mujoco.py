@@ -409,22 +409,38 @@ class GimbalController:
 
 LEG_COLLISION_BODIES = (
     "left_thigh_link", "left_calf_link", "left_ternary_link", "left_coupler_link",
-    "left_upper_link", "left_rocker_link",
+    "left_upper_link", "left_rocker_link", "left_gas_spring_front_link",
+    "left_gas_spring_rear_link", "left_wheel_link",
     "right_thigh_link", "right_calf_link", "right_ternary_link", "right_coupler_link",
-    "right_upper_link", "right_rocker_link",
+    "right_upper_link", "right_rocker_link", "right_gas_spring_front_link",
+    "right_gas_spring_rear_link", "right_wheel_link",
 )
 
 
 def enable_leg_self_collision(model) -> int:
-    """Enable collision between leg links while retaining MJCF exclusions."""
+    """Enable leg-link contacts and reject models with collision filters."""
+    if int(model.nexclude) != 0:
+        raise RuntimeError(
+            f"MJCF contains {int(model.nexclude)} explicit contact exclusions; "
+            "leg self-collision requires an exclusion-free model."
+        )
+    filter_parent_bit = int(mujoco.mjtDisableBit.mjDSBL_FILTERPARENT)
+    if not (int(model.opt.disableflags) & filter_parent_bit):
+        raise RuntimeError(
+            "MJCF still filters contacts between parent and child bodies; "
+            "disable filterparent to enable connected leg-link contacts."
+        )
     body_ids = {model.body(name).id for name in LEG_COLLISION_BODIES}
     changed = 0
     for geom_id in range(model.ngeom):
         if int(model.geom_bodyid[geom_id]) in body_ids:
             # All robot geoms use contype=1, conaffinity=2 in the source MJCF.
-            # Adding bit 1 to conaffinity enables robot-to-robot contacts.
+            # Add bit 1 at the geom and body levels so broadphase and narrowphase
+            # both admit robot-to-robot contacts.
             model.geom_conaffinity[geom_id] |= 1
             changed += 1
+    for body_id in body_ids:
+        model.body_conaffinity[body_id] |= 1
     if changed == 0:
         raise RuntimeError("MJCF 中没有找到腿部连杆碰撞网格。")
     return changed
