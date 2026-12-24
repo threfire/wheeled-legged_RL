@@ -11,7 +11,14 @@
 3. 选定通过测试的实现后，将对应的 `policy.c` 和 `policy.h` 同步到 `c/policy.c`、`c/policy.h`。量化报告也应随版本留存，便于追溯。
 4. 将 `c/policy.c`、`c/policy.h` 同步到 `c/chassis/algorithm/policy.c`、`c/chassis/algorithm/policy.h`，再通过 chassis 工程构建、板端 DWT 测速和 USB HIL 验证实际部署。
 
-目前 `c/policy.c` 与 `c/chassis/algorithm/policy.c` 内容一致，头文件也一致。Windows MuJoCo 目录中的策略采用逐样本动态激活缩放，而 `c/` 和 chassis 中当前策略采用固定激活缩放。因此这两套当前并非同一个已验证实现。将 Windows 版复制到板端前，需要确认该量化实现适合板端，并在板端重新构建和验证；不能将 Windows 版报告指标直接当作当前 chassis 策略的测试结果。
+目前 `c/policy.c` 与 `c/chassis/algorithm/policy.c` 内容一致，头文件也一致，两者均由 `holepassleg-v2-2500-mjump.onnx` 量化生成，并采用固定 INT16 激活尺度。Windows MuJoCo 目录中的 C 策略也来自同一 ONNX，但采用逐样本动态激活缩放。因此模型权重来源相同，运行时量化方式仍有区别，各自的量化报告只对应各自实现。板端结果还需通过 chassis 工程构建、DWT 测速和 USB HIL 验证。
+
+从仓库根目录重新生成时，可分别执行以下命令。静态模式输出到 `c/`，动态模式输出到 Windows MuJoCo 部署目录。
+
+```powershell
+python scripts/quantize_holepassleg_v2_to_c.py --activation-mode static --output-dir c
+python scripts/quantize_holepassleg_v2_to_c.py --activation-mode dynamic --output-dir windows_mujoco_deployment/policy
+```
 
 输入按训练环境的顺序组织，并在调用前应用相同裁剪和缩放。顺序为 `command(3)`、`task_flag(0)`、`height_cmd(1)`、`root_ang_vel_b(3)`、`projected_gravity_b(3)`、`joint_pos(6)`、`joint_vel_leg(4)`、`joint_vel_wheel(2)`、`actions(6)`、`ctrl_mode_obs(7)`。其中观测缩放包括 `height_cmd ×5`、`root_ang_vel_b ×0.5`、腿与轮关节速度各乘 `0.1`，`ctrl_mode_obs` 第 6 项乘 `5`。`actions` 应传入上一控制周期的策略动作。
 

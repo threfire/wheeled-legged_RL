@@ -16,7 +16,14 @@ import onnxruntime as ort
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--onnx", type=Path, default=Path("checkpoints/holepassleg_v2/model_4000_prog.onnx"))
+    parser.add_argument(
+        "--onnx",
+        type=Path,
+        default=Path(
+            "mujoco_3v3_deployment/src/controllers/template_ros2_controller/"
+            "policy/parallel/holepassleg-v2-2500-mjump.onnx"
+        ),
+    )
     parser.add_argument("--c-dir", type=Path, default=Path("c"))
     parser.add_argument("--compiler", default="gcc")
     parser.add_argument("--iterations", type=int, default=5000)

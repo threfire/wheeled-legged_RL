@@ -2,6 +2,7 @@
 """Export the fixed 35->6 Holepass v2 ONNX policy as an int8-weight C module."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -65,7 +66,17 @@ def emit_array(name, values, ctype, width=12):
     return f"static const {ctype} {name}[{len(flat)}] = {{\n    " + ",\n    ".join(chunks) + "\n};\n"
 
 
-def c_source(layers):
+def fixed_activation_scales(layers, calibration):
+    scales = [float(np.max(np.abs(calibration))) / 32767.0]
+    value = calibration
+    for weight, bias in layers[:3]:
+        value = value @ weight.T + bias
+        value = np.where(value >= 0, value, np.expm1(value)).astype(np.float32)
+        scales.append(float(np.max(np.abs(value))) / 32767.0)
+    return tuple(scale if scale > 0.0 else 1.0 for scale in scales)
+
+
+def c_source(layers, activation_scales=None):
     sections = []
     for index, (weight, bias) in enumerate(layers):
         qweight, weight_scale = quantize_weights(weight)
@@ -73,7 +84,8 @@ def c_source(layers):
         sections.append(emit_array(f"policy_ws{index}", weight_scale, "float"))
         sections.append(emit_array(f"policy_b{index}", bias, "float"))
 
-    sections.append("""
+    if activation_scales is None:
+        sections.append("""
 static int16_t quantize_value(float value, float scale)
 {
     int32_t quantized = (int32_t)(value / scale + (value >= 0.0f ? 0.5f : -0.5f));
@@ -161,14 +173,127 @@ void policy_predict(const float observation[35], float action[6])
     }
 }
 """)
+    else:
+        input_scale, scale0, scale1, scale2 = activation_scales
+        sections.append(f"""
+static const float policy_as0 = {scale0:.9g}f;
+static const float policy_as1 = {scale1:.9g}f;
+static const float policy_as2 = {scale2:.9g}f;
+static const float policy_input_scale = {input_scale:.9g}f;
+
+static int16_t quantize_value(float value, float scale)
+{{
+    int32_t quantized = (int32_t)(value / scale + (value >= 0.0f ? 0.5f : -0.5f));
+    if (quantized > 32767) quantized = 32767;
+    if (quantized < -32767) quantized = -32767;
+    return (int16_t)quantized;
+}}
+
+static void fully_connected(const int16_t *input, int input_size,
+                            const int8_t *weights, const float *weight_scales,
+                            const float *bias, int output_size,
+                            float input_scale, float output_scale,
+                            int16_t *output, int apply_elu)
+{{
+    int output_index;
+    for (output_index = 0; output_index < output_size; ++output_index)
+    {{
+        int input_index;
+        int32_t accumulator = 0;
+        float value;
+        const int8_t *row = weights + output_index * input_size;
+        for (input_index = 0; input_index < input_size; ++input_index)
+        {{
+            accumulator += (int32_t)input[input_index] * (int32_t)row[input_index];
+        }}
+        value = (float)accumulator * input_scale * weight_scales[output_index] + bias[output_index];
+        if (apply_elu && value < 0.0f)
+        {{
+            value = expf(value) - 1.0f;
+        }}
+        output[output_index] = quantize_value(value, output_scale);
+    }}
+}}
+
+void policy_predict(const float observation[35], float action[6])
+{{
+    int16_t input0[35];
+    int16_t hidden0[256];
+    int16_t hidden1[128];
+    int16_t hidden2[64];
+    int i;
+    if (observation == 0 || action == 0)
+    {{
+        return;
+    }}
+    for (i = 0; i < 35; ++i)
+    {{
+        input0[i] = quantize_value(observation[i], policy_input_scale);
+    }}
+    fully_connected(input0, 35, policy_w0, policy_ws0, policy_b0, 256,
+                    policy_input_scale, policy_as0, hidden0, 1);
+    fully_connected(hidden0, 256, policy_w1, policy_ws1, policy_b1, 128,
+                    policy_as0, policy_as1, hidden1, 1);
+    fully_connected(hidden1, 128, policy_w2, policy_ws2, policy_b2, 64,
+                    policy_as1, policy_as2, hidden2, 1);
+
+    for (i = 0; i < 6; ++i)
+    {{
+        int j;
+        int32_t accumulator = 0;
+        const int8_t *row = policy_w3 + i * 64;
+        for (j = 0; j < 64; ++j)
+        {{
+            accumulator += (int32_t)hidden2[j] * (int32_t)row[j];
+        }}
+        action[i] = (float)accumulator * policy_as2 * policy_ws3[i] + policy_b3[i];
+    }}
+}}
+""")
     return "#include \"policy.h\"\n#include <math.h>\n#include <stdint.h>\n\n" + "\n".join(sections)
+
+
+def run_quantized(layers, inputs, activation_scales=None):
+    value = np.asarray(inputs, dtype=np.float32)
+    if activation_scales is None:
+        scales = np.max(np.abs(value), axis=1, keepdims=True) / 32767.0
+        scales = np.where(scales > 0.0, scales, 1.0)
+    else:
+        scales = activation_scales[0]
+    quantized = np.clip(np.rint(value / scales), -32767, 32767).astype(np.int16)
+    for index, (weight, bias) in enumerate(layers):
+        qweight, weight_scale = quantize_weights(weight)
+        accum = quantized.astype(np.int32) @ qweight.astype(np.int32).T
+        value = accum.astype(np.float32) * scales * weight_scale[None, :] + bias
+        if index < 3:
+            value = np.where(value >= 0, value, np.expm1(value)).astype(np.float32)
+            if activation_scales is None:
+                scales = np.max(np.abs(value), axis=1, keepdims=True) / 32767.0
+                scales = np.where(scales > 0.0, scales, 1.0)
+            else:
+                scales = activation_scales[index + 1]
+            quantized = np.clip(np.rint(value / scales), -32767, 32767).astype(np.int16)
+    return value
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--onnx", type=Path, default=Path("checkpoints/holepassleg_v2/model_4000_prog.onnx"))
+    parser.add_argument(
+        "--onnx",
+        type=Path,
+        default=Path(
+            "mujoco_3v3_deployment/src/controllers/template_ros2_controller/"
+            "policy/parallel/holepassleg-v2-2500-mjump.onnx"
+        ),
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("c"))
     parser.add_argument("--samples", type=int, default=20000)
+    parser.add_argument(
+        "--activation-mode",
+        choices=("static", "dynamic"),
+        default="static",
+        help="静态模式匹配 c/chassis，动态模式匹配 Windows MuJoCo。",
+    )
     args = parser.parse_args()
 
     layers = load_layers(args.onnx.resolve(strict=True))
@@ -179,7 +304,11 @@ def main():
         rng.normal(0.0, 1.0, size=(args.samples - args.samples // 2 - 1, 35)).astype(np.float32),
     ])
 
-    input_range = float(np.max(np.abs(calibration)))
+    activation_scales = (
+        fixed_activation_scales(layers, calibration)
+        if args.activation_mode == "static"
+        else None
+    )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     header = """#ifndef HOLEPASSLEG_V2_POLICY_H
@@ -204,7 +333,7 @@ void policy_predict(const float observation[35], float action[6]);
 """
     (args.output_dir / "policy.h").write_text(header, encoding="utf-8")
     # Restore model input scale for the first layer after the calibration loop.
-    ctext = c_source(layers)
+    ctext = c_source(layers, activation_scales)
     (args.output_dir / "policy.c").write_text(ctext, encoding="utf-8")
 
     tests = np.concatenate([
@@ -217,28 +346,11 @@ void policy_predict(const float observation[35], float action[6]);
         session.run(None, {session.get_inputs()[0].name: sample[None, :]})[0]
         for sample in tests
     ], axis=0)
-    # Quantized reference follows the generated C dynamic activation scaling.
-    scales = np.max(np.abs(tests), axis=1) / 32767.0
-    scales = np.where(scales > 0.0, scales, 1.0)
-    quantized = np.clip(
-        np.rint(tests / scales[:, None]),
-        -32767,
-        32767,
-    ).astype(np.int16)
-    for index, (weight, bias) in enumerate(layers):
-        qweight, weight_scale = quantize_weights(weight)
-        accum = quantized.astype(np.int32) @ qweight.astype(np.int32).T
-        value = accum.astype(np.float32) * scales[:, None] * weight_scale[None, :] + bias
-        if index < 3:
-            value = np.where(value >= 0, value, np.expm1(value)).astype(np.float32)
-            scales = np.max(np.abs(value), axis=1) / 32767.0
-            scales = np.where(scales > 0.0, scales, 1.0)
-            quantized = np.clip(np.rint(value / scales[:, None]), -32767, 32767).astype(np.int16)
-        else:
-            quantized = value
+    quantized = run_quantized(layers, tests, activation_scales)
     error = np.asarray(quantized, dtype=np.float32) - reference
     report = {
         "model": str(args.onnx.resolve()),
+        "model_sha256": hashlib.sha256(args.onnx.read_bytes()).hexdigest(),
         "input_shape": [1, 35],
         "output_shape": [1, 6],
         "observation_layout": [
@@ -248,12 +360,19 @@ void policy_predict(const float observation[35], float action[6]);
         ],
         "hidden_sizes": [256, 128, 64],
         "weight_type": "int8 symmetric per output channel",
-        "activation_type": "dynamically scaled int16 per sample",
+        "activation_type": (
+            "fixed int16 per layer" if activation_scales is not None
+            else "dynamically scaled int16 per sample"
+        ),
         "accumulator_type": "int32",
         "activation": "ELU",
         "calibration_samples": len(calibration),
         "test_samples": len(tests),
-        "activation_scale": "max(abs(tensor)) / 32767 for each inference sample",
+        "activation_scale": (
+            "max(abs(tensor)) / 32767 across synthetic calibration samples"
+            if activation_scales is not None
+            else "max(abs(tensor)) / 32767 for each inference sample"
+        ),
         "max_abs_action_error": float(np.max(np.abs(error))),
         "mean_abs_action_error": float(np.mean(np.abs(error))),
         "rmse_action_error": float(np.sqrt(np.mean(error ** 2))),
@@ -264,6 +383,9 @@ void policy_predict(const float observation[35], float action[6]);
         "onnx_file_bytes": int(args.onnx.stat().st_size),
         "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use.",
     }
+    if activation_scales is not None:
+        report["input_scale"] = activation_scales[0]
+        report["hidden_activation_scales"] = list(activation_scales[1:])
     (args.output_dir / "quantization_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 

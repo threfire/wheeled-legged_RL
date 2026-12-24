@@ -12,7 +12,7 @@
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
         "HOLEPASS_POLICY_BENCH": false,
         "HOLEPASS_POLICY_USB": false,
-        "HOLEPASS_WHEEL_PRBS_ID": false
+        "HOLEPASS_WHEEL_PRBS_ID": true
       }
     }
   ],

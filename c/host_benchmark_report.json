@@ -1,14 +1,14 @@
 {
-  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\checkpoints\\holepassleg_v2\\model_4000_prog.onnx",
+  "model": "D:\\RM\\2027轮腿\\wheeled-legged_RL\\mujoco_3v3_deployment\\src\\controllers\\template_ros2_controller\\policy\\parallel\\holepassleg-v2-2500-mjump.onnx",
   "validation_samples": 4001,
-  "max_abs_action_error": 1.3849620819091797,
-  "mean_abs_action_error": 0.009145311079919338,
-  "rmse_action_error": 0.01831192895770073,
-  "action_error_p99": 0.05411783456802369,
+  "max_abs_action_error": 1.1354427337646484,
+  "mean_abs_action_error": 0.011128808371722698,
+  "rmse_action_error": 0.021340765058994293,
+  "action_error_p99": 0.08096134662628174,
   "host_single_call_median_us": {
-    "generated_c_through_ctypes": 5.4,
-    "onnxruntime_cpu_through_python": 17.3,
-    "difference_percent": 68.78612716763006
+    "generated_c_through_ctypes": 5.6,
+    "onnxruntime_cpu_through_python": 21.0,
+    "difference_percent": 73.33333333333334
   },
   "iterations_per_backend": 500,
   "note": "Host CPU timing includes Python/ctypes/ONNX Runtime API overhead. Use STM32 DWT cycles for H7 latency."

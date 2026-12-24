@@ -1,5 +1,6 @@
 {
-  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\checkpoints\\holepassleg_v2\\model_4000_prog.onnx",
+  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\mujoco_3v3_deployment\\src\\controllers\\template_ros2_controller\\policy\\parallel\\holepassleg-v2-2500-mjump.onnx",
+  "model_sha256": "c136f044049758cd4a7e9d7525bff21ff1da56a7393cbd1cea78981db2b7b905",
   "input_shape": [
     1,
     35
@@ -26,31 +27,32 @@
     64
   ],
   "weight_type": "int8 symmetric per output channel",
-  "activation_type": "int16 per layer",
+  "activation_type": "fixed int16 per layer",
   "accumulator_type": "int32",
   "activation": "ELU",
   "calibration_samples": 20000,
   "test_samples": 4001,
-  "input_scale": 0.00014051389995447706,
-  "hidden_activation_scales": [
-    0.00024103438024369238,
-    0.0008724067821404311,
-    0.001558648141829587
-  ],
-  "max_abs_action_error": 1.3849620819091797,
-  "mean_abs_action_error": 0.009145793505012989,
-  "rmse_action_error": 0.018312616273760796,
-  "action_error_p99": 0.05411783456802369,
+  "activation_scale": "max(abs(tensor)) / 32767 across synthetic calibration samples",
+  "max_abs_action_error": 1.1354427337646484,
+  "mean_abs_action_error": 0.011128813028335571,
+  "rmse_action_error": 0.02134048007428646,
+  "action_error_p99": 0.08096134662628174,
   "max_abs_action_error_by_dimension": [
-    0.1359790563583374,
-    0.1725165843963623,
-    0.14287567138671875,
-    0.17931127548217773,
-    1.1024646759033203,
-    1.3849620819091797
+    0.034891605377197266,
+    0.08471083641052246,
+    0.0941314697265625,
+    0.1131448745727539,
+    0.8743362426757812,
+    1.1354427337646484
   ],
   "weight_storage_bytes": 50304,
   "bias_and_scale_storage_bytes": 3632,
   "onnx_file_bytes": 203954,
-  "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use."
+  "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use.",
+  "input_scale": 0.00014051389995447706,
+  "hidden_activation_scales": [
+    0.0002537709398345617,
+    0.0008872061241141288,
+    0.0018250538766062154
+  ]
 }
