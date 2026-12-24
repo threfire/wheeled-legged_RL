@@ -1,0 +1,28 @@
+{
+  "checkpoint": "/root/gpufree-data/wheeled-legged_RL/logs/rsl_rl/holepassleg_v2/2026-12-10_15-24-12_jupyter-wue549eu-pjkbk2dn/model_2000_mjump.pt",
+  "checkpoint_iteration": 2000,
+  "checkpoint_sha256": "db49d256ec487c93b57232390cc7164ea375171af3f45b6d22a95689b83a5f21",
+  "onnx": "/root/gpufree-data/wheeled-legged_RL/mujoco_3v3_deployment/src/controllers/template_ros2_controller/policy/parallel/holepassleg-v2-2000-mjump.onnx",
+  "onnx_sha256": "5c07b9bfef54db4060c524d0cf26e3e57143d6e159f4e336cd3c74a71a03ba2f",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "actor_hidden_dims": [
+    256,
+    128,
+    64
+  ],
+  "activation": "elu",
+  "empirical_normalization": false,
+  "max_abs_pytorch_onnx_error": 6.556510925292969e-07,
+  "validation_inputs": [
+    "zeros",
+    "normal_std_0.25",
+    "normal_std_1.0"
+  ]
+}

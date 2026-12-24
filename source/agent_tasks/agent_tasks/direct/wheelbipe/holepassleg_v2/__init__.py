@@ -59,3 +59,31 @@ gym.register(
         "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
     },
 )
+
+gym.register(
+    id="Robotics-Dogleg-Holepass-Moving-Jump-v2",
+    entry_point=(
+        f"{__name__}.jump_stair_env_v2:HolepassV2JumpStairEnv"
+    ),
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": (
+            f"{__name__}.moving_jump_cfg_v2:HolepassV2MovingJumpEnvCfg"
+        ),
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)
+
+gym.register(
+    id="Robotics-Dogleg-Holepass-Rough-v2",
+    entry_point=(
+        f"{__name__}.rough_env_v2:HolepassV2RoughEnv"
+    ),
+    disable_env_checker=True,
+    kwargs={
+        "env_cfg_entry_point": (
+            f"{__name__}.rough_env_cfg_v2:HolepassV2RoughEnvCfg"
+        ),
+        "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg_v2:HolepassV2PPORunnerCfg",
+    },
+)

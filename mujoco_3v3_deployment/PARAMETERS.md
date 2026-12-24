@@ -1,5 +1,10 @@
 # 接口与参数
 
+> Holepass v2 当前默认入口为 `./scripts/start_holepassleg_v2_sim.sh`，加载
+> `holepassleg-v2-2500-mjump.onnx` 和经典 3v3 场景。见
+> [快速启动](3V3_QUICKSTART.md) 与 [模型管理清单](MODEL_CATALOG.md)。
+> 下文的 V14 默认值对应旧 V14 分支。
+
 本文是公开部署版唯一的接口与参数权威说明。默认值来自以下文件：
 
 - 控制器：`src/controllers/template_ros2_controller/config/template_ros2_controller_parameters.yaml`

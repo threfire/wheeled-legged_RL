@@ -128,6 +128,8 @@ if(WHEELBIPE_INSTALL_POLICIES)
           policy/parallel/holepass-v1-jump-hcurr-2999.onnx
           policy/parallel/holepassleg-v2-1000.onnx
           policy/parallel/holepassleg-v2-1000.json
+          policy/parallel/holepassleg-v2-2500-mjump.onnx
+          policy/parallel/holepassleg-v2-2500-mjump.json
     DESTINATION share/${PROJECT_NAME}/policy/parallel
   )
 endif()

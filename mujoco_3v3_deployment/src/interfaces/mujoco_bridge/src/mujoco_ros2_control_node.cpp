@@ -189,25 +189,6 @@ int main(int argc, const char** argv) {
     classic_viewer->newtextrequest.store(1);
   };
 
-  auto update_classic_follow_camera = [&]() {
-    if (!classic_viewer || base_body_id < 0) {
-      return;
-    }
-    const mjtNum* base_pos = mujoco_data->xpos + 3 * base_body_id;
-    const mjtNum* base_rot = mujoco_data->xmat + 9 * base_body_id;
-    const double yaw = std::atan2(base_rot[3], base_rot[0]);
-    constexpr double kRadToDeg = 180.0 / M_PI;
-    const mujoco::MutexLock lock(classic_viewer->mtx);
-    // Native viewer camera: fixed over-the-shoulder position behind the base.
-    classic_viewer->cam.type = mjCAMERA_FREE;
-    classic_viewer->cam.distance = 1.55;
-    classic_viewer->cam.azimuth = yaw * kRadToDeg + 10.0;
-    classic_viewer->cam.elevation = -15.0;
-    classic_viewer->cam.lookat[0] = base_pos[0];
-    classic_viewer->cam.lookat[1] = base_pos[1];
-    classic_viewer->cam.lookat[2] = base_pos[2] + 0.12;
-  };
-
   // Run the main loop, targeting real-time simulation and 60 fps rendering.
   auto next_headless_step = std::chrono::steady_clock::now();
   auto reset_simulation = [&]() {
@@ -463,7 +444,6 @@ int main(int argc, const char** argv) {
         classic_viewer->opt.geomgroup[3] = 1;
       }
       update_classic_telemetry();
-      update_classic_follow_camera();
       RCLCPP_INFO(node->get_logger(),
                   "Native MuJoCo viewer enabled geom group 3 for the 3v3 STL map");
     }
@@ -529,7 +509,6 @@ int main(int argc, const char** argv) {
                                  "Airborne reset complete; resuming normal RL command tracking");
             }
           }
-          update_classic_follow_camera();
           classic_viewer->Sync();
           if (mujoco_data->time + 1.0e-9 < last_classic_viewer_time) {
             restore_classic_viewer_reset();
@@ -544,7 +523,6 @@ int main(int argc, const char** argv) {
             std::this_thread::sleep_until(frame_wall_start + frame_duration);
           }
         } else {
-          update_classic_follow_camera();
           classic_viewer->Sync();
           if (mujoco_data->time + 1.0e-9 < last_classic_viewer_time) {
             restore_classic_viewer_reset();

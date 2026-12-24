@@ -1,0 +1,2477 @@
+#usda 1.0
+(
+    defaultPrim = "holepassleg_v2"
+    subLayers = [
+        @holepassleg_v2.usdc@
+    ]
+)
+
+over "holepassleg_v2"
+{
+    over "base_link"
+    {
+        over "gimbal_yaw_link"
+        {
+            over "geom264" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom265" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom266" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom267" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom268" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom269" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom270" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom271" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom272" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom273" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom274" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom275" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom276" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom277" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom278" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom279" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom280" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom281" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom282" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Cube "upper_contact_box" (
+                active = false
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 1
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.35301802, 0.2189045, 0.20954555)
+                double3 xformOp:translate = (-0.08394798315053896, 0.030211215664422773, 0.025972771707439002)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/gimbal_yaw_link>
+            )
+            {
+            }
+        }
+
+        over "gimbal_pitch_link"
+        {
+            over "geom292" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom293" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom294" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom295" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom296" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom297" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom298" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom299" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom300" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom301" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom302" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom303" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom304" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom305" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom306" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom307" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom308" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom309" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom310" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom311" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom312" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom313" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom314" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom315" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom316" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom317" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom318" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom319" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom320" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom321" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom322" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom323" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom324" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom325" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom326" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom327" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom328" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom329" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Cube "upper_contact_box" (
+                active = false
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 1
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.290706, 0.23286097, 0.06551912)
+                double3 xformOp:translate = (0.07669008717788231, 0.006127979382385115, 0.003474127722018331)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/gimbal_pitch_link>
+            )
+            {
+            }
+        }
+
+        over "feeder_link"
+        {
+            over "geom100" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom101" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom102" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom103" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom104" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom105" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom106" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "geom107" (
+                active = false
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Cube "upper_contact_box" (
+                active = false
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 1
+                uniform token purpose = "guide"
+                double size = 1
+                float3 xformOp:scale = (0.12407857, 0.12442933, 0.043)
+                double3 xformOp:translate = (0.0007172660718521504, -0.0001778746472366824, 0.002749999026326744)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/feeder_link>
+            )
+            {
+            }
+        }
+
+        over "base_link"
+        {
+            over "geom0" (
+                active = false
+            )
+            {
+            }
+
+            over "geom1" (
+                active = false
+            )
+            {
+            }
+
+            over "geom2" (
+                active = false
+            )
+            {
+            }
+
+            over "geom3" (
+                active = false
+            )
+            {
+            }
+
+            over "geom4" (
+                active = false
+            )
+            {
+            }
+
+            over "geom5" (
+                active = false
+            )
+            {
+            }
+
+            over "geom6" (
+                active = false
+            )
+            {
+            }
+
+            over "geom7" (
+                active = false
+            )
+            {
+            }
+
+            over "geom8" (
+                active = false
+            )
+            {
+            }
+
+            over "geom9" (
+                active = false
+            )
+            {
+            }
+
+            over "geom10" (
+                active = false
+            )
+            {
+            }
+
+            over "geom11" (
+                active = false
+            )
+            {
+            }
+
+            over "geom12" (
+                active = false
+            )
+            {
+            }
+
+            over "geom13" (
+                active = false
+            )
+            {
+            }
+
+            over "geom14" (
+                active = false
+            )
+            {
+            }
+
+            over "geom15" (
+                active = false
+            )
+            {
+            }
+
+            over "geom16" (
+                active = false
+            )
+            {
+            }
+
+            over "geom17" (
+                active = false
+            )
+            {
+            }
+
+            over "geom18" (
+                active = false
+            )
+            {
+            }
+
+            over "geom19" (
+                active = false
+            )
+            {
+            }
+
+            over "geom20" (
+                active = false
+            )
+            {
+            }
+
+            over "geom21" (
+                active = false
+            )
+            {
+            }
+
+            over "geom22" (
+                active = false
+            )
+            {
+            }
+
+            over "geom23" (
+                active = false
+            )
+            {
+            }
+
+            over "geom24" (
+                active = false
+            )
+            {
+            }
+
+            over "geom25" (
+                active = false
+            )
+            {
+            }
+
+            over "geom26" (
+                active = false
+            )
+            {
+            }
+
+            over "geom27" (
+                active = false
+            )
+            {
+            }
+
+            over "geom28" (
+                active = false
+            )
+            {
+            }
+
+            over "geom29" (
+                active = false
+            )
+            {
+            }
+
+            over "geom30" (
+                active = false
+            )
+            {
+            }
+
+            over "geom31" (
+                active = false
+            )
+            {
+            }
+
+            over "geom32" (
+                active = false
+            )
+            {
+            }
+
+            over "geom33" (
+                active = false
+            )
+            {
+            }
+
+            over "geom34" (
+                active = false
+            )
+            {
+            }
+
+            over "geom35" (
+                active = false
+            )
+            {
+            }
+
+            over "geom36" (
+                active = false
+            )
+            {
+            }
+
+            over "geom37" (
+                active = false
+            )
+            {
+            }
+
+            over "geom38" (
+                active = false
+            )
+            {
+            }
+
+            over "geom39" (
+                active = false
+            )
+            {
+            }
+
+            over "geom40" (
+                active = false
+            )
+            {
+            }
+
+            over "geom41" (
+                active = false
+            )
+            {
+            }
+
+            over "geom42" (
+                active = false
+            )
+            {
+            }
+
+            over "geom43" (
+                active = false
+            )
+            {
+            }
+
+            over "geom44" (
+                active = false
+            )
+            {
+            }
+
+            over "geom45" (
+                active = false
+            )
+            {
+            }
+
+            over "geom46" (
+                active = false
+            )
+            {
+            }
+
+            over "geom47" (
+                active = false
+            )
+            {
+            }
+
+            over "geom48" (
+                active = false
+            )
+            {
+            }
+
+            over "geom49" (
+                active = false
+            )
+            {
+            }
+
+            over "geom50" (
+                active = false
+            )
+            {
+            }
+
+            over "geom51" (
+                active = false
+            )
+            {
+            }
+
+            over "geom52" (
+                active = false
+            )
+            {
+            }
+
+            over "geom53" (
+                active = false
+            )
+            {
+            }
+
+            over "geom54" (
+                active = false
+            )
+            {
+            }
+
+            over "geom55" (
+                active = false
+            )
+            {
+            }
+
+            over "geom56" (
+                active = false
+            )
+            {
+            }
+
+            over "geom57" (
+                active = false
+            )
+            {
+            }
+
+            over "geom58" (
+                active = false
+            )
+            {
+            }
+
+            over "geom59" (
+                active = false
+            )
+            {
+            }
+
+            over "geom60" (
+                active = false
+            )
+            {
+            }
+
+            over "geom61" (
+                active = false
+            )
+            {
+            }
+
+            over "geom62" (
+                active = false
+            )
+            {
+            }
+
+            over "geom63" (
+                active = false
+            )
+            {
+            }
+
+            over "geom64" (
+                active = false
+            )
+            {
+            }
+
+            over "geom65" (
+                active = false
+            )
+            {
+            }
+
+            over "geom66" (
+                active = false
+            )
+            {
+            }
+
+            over "geom67" (
+                active = false
+            )
+            {
+            }
+
+            over "geom68" (
+                active = false
+            )
+            {
+            }
+
+            over "geom69" (
+                active = false
+            )
+            {
+            }
+
+            over "geom70" (
+                active = false
+            )
+            {
+            }
+
+            over "geom71" (
+                active = false
+            )
+            {
+            }
+
+            over "geom72" (
+                active = false
+            )
+            {
+            }
+
+            over "geom73" (
+                active = false
+            )
+            {
+            }
+
+            over "geom74" (
+                active = false
+            )
+            {
+            }
+
+            over "geom75" (
+                active = false
+            )
+            {
+            }
+
+            over "geom76" (
+                active = false
+            )
+            {
+            }
+
+            over "geom77" (
+                active = false
+            )
+            {
+            }
+
+            over "geom78" (
+                active = false
+            )
+            {
+            }
+
+            over "geom79" (
+                active = false
+            )
+            {
+            }
+
+            over "geom80" (
+                active = false
+            )
+            {
+            }
+
+            over "geom81" (
+                active = false
+            )
+            {
+            }
+
+            over "geom82" (
+                active = false
+            )
+            {
+            }
+
+            over "geom83" (
+                active = false
+            )
+            {
+            }
+
+            over "geom84" (
+                active = false
+            )
+            {
+            }
+
+            over "geom85" (
+                active = false
+            )
+            {
+            }
+
+            over "geom86" (
+                active = false
+            )
+            {
+            }
+
+            over "geom87" (
+                active = false
+            )
+            {
+            }
+
+            over "geom88" (
+                active = false
+            )
+            {
+            }
+
+            over "geom89" (
+                active = false
+            )
+            {
+            }
+
+            over "geom90" (
+                active = false
+            )
+            {
+            }
+
+            over "geom91" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/base_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_1_link"
+        {
+            over "geom92" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_1_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_2_link"
+        {
+            over "geom93" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_2_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_8_link"
+        {
+            over "geom94" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_8_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_3_link"
+        {
+            over "geom95" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_3_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_4_link"
+        {
+            over "geom96" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_4_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_7_link"
+        {
+            over "geom97" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_7_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_5_link"
+        {
+            over "geom98" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_5_link>
+            )
+            {
+            }
+        }
+
+        over "chassis_roller_6_link"
+        {
+            over "geom99" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/chassis_roller_6_link>
+            )
+            {
+            }
+        }
+
+        over "left_front1_link"
+        {
+            over "geom108" (
+                active = false
+            )
+            {
+            }
+
+            over "geom109" (
+                active = false
+            )
+            {
+            }
+
+            over "geom110" (
+                active = false
+            )
+            {
+            }
+
+            over "geom111" (
+                active = false
+            )
+            {
+            }
+
+            over "geom112" (
+                active = false
+            )
+            {
+            }
+
+            over "geom113" (
+                active = false
+            )
+            {
+            }
+
+            over "geom114" (
+                active = false
+            )
+            {
+            }
+
+            over "geom115" (
+                active = false
+            )
+            {
+            }
+
+            over "geom116" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_front1_link>
+            )
+            {
+            }
+        }
+
+        over "left_rear1_link"
+        {
+            over "geom117" (
+                active = false
+            )
+            {
+            }
+
+            over "geom118" (
+                active = false
+            )
+            {
+            }
+
+            over "geom119" (
+                active = false
+            )
+            {
+            }
+
+            over "geom120" (
+                active = false
+            )
+            {
+            }
+
+            over "geom121" (
+                active = false
+            )
+            {
+            }
+
+            over "geom122" (
+                active = false
+            )
+            {
+            }
+
+            over "geom123" (
+                active = false
+            )
+            {
+            }
+
+            over "geom124" (
+                active = false
+            )
+            {
+            }
+
+            over "geom125" (
+                active = false
+            )
+            {
+            }
+
+            over "geom126" (
+                active = false
+            )
+            {
+            }
+
+            over "geom127" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_rear1_link>
+            )
+            {
+            }
+        }
+
+        over "left_rear2_link"
+        {
+            over "geom128" (
+                active = false
+            )
+            {
+            }
+
+            over "geom129" (
+                active = false
+            )
+            {
+            }
+
+            over "geom130" (
+                active = false
+            )
+            {
+            }
+
+            over "geom131" (
+                active = false
+            )
+            {
+            }
+
+            over "geom132" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_rear2_link>
+            )
+            {
+            }
+        }
+
+        over "left_front2_link"
+        {
+            over "geom133" (
+                active = false
+            )
+            {
+            }
+
+            over "geom134" (
+                active = false
+            )
+            {
+            }
+
+            over "geom135" (
+                active = false
+            )
+            {
+            }
+
+            over "geom136" (
+                active = false
+            )
+            {
+            }
+
+            over "geom137" (
+                active = false
+            )
+            {
+            }
+
+            over "geom138" (
+                active = false
+            )
+            {
+            }
+
+            over "geom139" (
+                active = false
+            )
+            {
+            }
+
+            over "geom140" (
+                active = false
+            )
+            {
+            }
+
+            over "geom141" (
+                active = false
+            )
+            {
+            }
+
+            over "geom142" (
+                active = false
+            )
+            {
+            }
+
+            over "geom143" (
+                active = false
+            )
+            {
+            }
+
+            over "geom144" (
+                active = false
+            )
+            {
+            }
+
+            over "geom145" (
+                active = false
+            )
+            {
+            }
+
+            over "geom146" (
+                active = false
+            )
+            {
+            }
+
+            over "geom147" (
+                active = false
+            )
+            {
+            }
+
+            over "geom148" (
+                active = false
+            )
+            {
+            }
+
+            over "geom149" (
+                active = false
+            )
+            {
+            }
+
+            over "geom150" (
+                active = false
+            )
+            {
+            }
+
+            over "geom151" (
+                active = false
+            )
+            {
+            }
+
+            over "geom152" (
+                active = false
+            )
+            {
+            }
+
+            over "geom153" (
+                active = false
+            )
+            {
+            }
+
+            over "geom154" (
+                active = false
+            )
+            {
+            }
+
+            over "geom155" (
+                active = false
+            )
+            {
+            }
+
+            over "geom156" (
+                active = false
+            )
+            {
+            }
+
+            over "geom157" (
+                active = false
+            )
+            {
+            }
+
+            over "geom158" (
+                active = false
+            )
+            {
+            }
+
+            over "geom159" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_front2_link>
+            )
+            {
+            }
+        }
+
+        over "left_gas_spring_rear_link"
+        {
+            over "geom160" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_gas_spring_rear_link>
+            )
+            {
+            }
+        }
+
+        over "left_gas_spring_front_link"
+        {
+            over "geom161" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_gas_spring_front_link>
+            )
+            {
+            }
+        }
+
+        over "left_wheel_link"
+        {
+            over "geom162" (
+                active = false
+            )
+            {
+            }
+
+            over "geom163" (
+                active = false
+            )
+            {
+            }
+
+            over "geom164" (
+                active = false
+            )
+            {
+            }
+
+            over "geom165" (
+                active = false
+            )
+            {
+            }
+
+            over "geom166" (
+                active = false
+            )
+            {
+            }
+
+            over "geom167" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_wheel_link>
+            )
+            {
+            }
+        }
+
+        over "left_front3_link"
+        {
+            over "geom168" (
+                active = false
+            )
+            {
+            }
+
+            over "geom169" (
+                active = false
+            )
+            {
+            }
+
+            over "geom170" (
+                active = false
+            )
+            {
+            }
+
+            over "geom171" (
+                active = false
+            )
+            {
+            }
+
+            over "geom172" (
+                active = false
+            )
+            {
+            }
+
+            over "geom173" (
+                active = false
+            )
+            {
+            }
+
+            over "geom174" (
+                active = false
+            )
+            {
+            }
+
+            over "geom175" (
+                active = false
+            )
+            {
+            }
+
+            over "geom176" (
+                active = false
+            )
+            {
+            }
+
+            over "geom177" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_front3_link>
+            )
+            {
+            }
+        }
+
+        over "left_front4_link"
+        {
+            over "geom178" (
+                active = false
+            )
+            {
+            }
+
+            over "geom179" (
+                active = false
+            )
+            {
+            }
+
+            over "geom180" (
+                active = false
+            )
+            {
+            }
+
+            over "geom181" (
+                active = false
+            )
+            {
+            }
+
+            over "geom182" (
+                active = false
+            )
+            {
+            }
+
+            over "geom183" (
+                active = false
+            )
+            {
+            }
+
+            over "geom184" (
+                active = false
+            )
+            {
+            }
+
+            over "geom185" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/left_front4_link>
+            )
+            {
+            }
+        }
+
+        over "right_front1_link"
+        {
+            over "geom186" (
+                active = false
+            )
+            {
+            }
+
+            over "geom187" (
+                active = false
+            )
+            {
+            }
+
+            over "geom188" (
+                active = false
+            )
+            {
+            }
+
+            over "geom189" (
+                active = false
+            )
+            {
+            }
+
+            over "geom190" (
+                active = false
+            )
+            {
+            }
+
+            over "geom191" (
+                active = false
+            )
+            {
+            }
+
+            over "geom192" (
+                active = false
+            )
+            {
+            }
+
+            over "geom193" (
+                active = false
+            )
+            {
+            }
+
+            over "geom194" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_front1_link>
+            )
+            {
+            }
+        }
+
+        over "right_rear1_link"
+        {
+            over "geom195" (
+                active = false
+            )
+            {
+            }
+
+            over "geom196" (
+                active = false
+            )
+            {
+            }
+
+            over "geom197" (
+                active = false
+            )
+            {
+            }
+
+            over "geom198" (
+                active = false
+            )
+            {
+            }
+
+            over "geom199" (
+                active = false
+            )
+            {
+            }
+
+            over "geom200" (
+                active = false
+            )
+            {
+            }
+
+            over "geom201" (
+                active = false
+            )
+            {
+            }
+
+            over "geom202" (
+                active = false
+            )
+            {
+            }
+
+            over "geom203" (
+                active = false
+            )
+            {
+            }
+
+            over "geom204" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_rear1_link>
+            )
+            {
+            }
+        }
+
+        over "right_rear2_link"
+        {
+            over "geom205" (
+                active = false
+            )
+            {
+            }
+
+            over "geom206" (
+                active = false
+            )
+            {
+            }
+
+            over "geom207" (
+                active = false
+            )
+            {
+            }
+
+            over "geom208" (
+                active = false
+            )
+            {
+            }
+
+            over "geom209" (
+                active = false
+            )
+            {
+            }
+
+            over "geom210" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_rear2_link>
+            )
+            {
+            }
+        }
+
+        over "right_front2_link"
+        {
+            over "geom211" (
+                active = false
+            )
+            {
+            }
+
+            over "geom212" (
+                active = false
+            )
+            {
+            }
+
+            over "geom213" (
+                active = false
+            )
+            {
+            }
+
+            over "geom214" (
+                active = false
+            )
+            {
+            }
+
+            over "geom215" (
+                active = false
+            )
+            {
+            }
+
+            over "geom216" (
+                active = false
+            )
+            {
+            }
+
+            over "geom217" (
+                active = false
+            )
+            {
+            }
+
+            over "geom218" (
+                active = false
+            )
+            {
+            }
+
+            over "geom219" (
+                active = false
+            )
+            {
+            }
+
+            over "geom220" (
+                active = false
+            )
+            {
+            }
+
+            over "geom221" (
+                active = false
+            )
+            {
+            }
+
+            over "geom222" (
+                active = false
+            )
+            {
+            }
+
+            over "geom223" (
+                active = false
+            )
+            {
+            }
+
+            over "geom224" (
+                active = false
+            )
+            {
+            }
+
+            over "geom225" (
+                active = false
+            )
+            {
+            }
+
+            over "geom226" (
+                active = false
+            )
+            {
+            }
+
+            over "geom227" (
+                active = false
+            )
+            {
+            }
+
+            over "geom228" (
+                active = false
+            )
+            {
+            }
+
+            over "geom229" (
+                active = false
+            )
+            {
+            }
+
+            over "geom230" (
+                active = false
+            )
+            {
+            }
+
+            over "geom231" (
+                active = false
+            )
+            {
+            }
+
+            over "geom232" (
+                active = false
+            )
+            {
+            }
+
+            over "geom233" (
+                active = false
+            )
+            {
+            }
+
+            over "geom234" (
+                active = false
+            )
+            {
+            }
+
+            over "geom235" (
+                active = false
+            )
+            {
+            }
+
+            over "geom236" (
+                active = false
+            )
+            {
+            }
+
+            over "geom237" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_front2_link>
+            )
+            {
+            }
+        }
+
+        over "right_gas_spring_rear_link"
+        {
+            over "geom238" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_gas_spring_rear_link>
+            )
+            {
+            }
+        }
+
+        over "right_gas_spring_front_link"
+        {
+            over "geom239" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_gas_spring_front_link>
+            )
+            {
+            }
+        }
+
+        over "right_wheel_link"
+        {
+            over "geom240" (
+                active = false
+            )
+            {
+            }
+
+            over "geom241" (
+                active = false
+            )
+            {
+            }
+
+            over "geom242" (
+                active = false
+            )
+            {
+            }
+
+            over "geom243" (
+                active = false
+            )
+            {
+            }
+
+            over "geom244" (
+                active = false
+            )
+            {
+            }
+
+            over "geom245" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_cylinder" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_wheel_link>
+            )
+            {
+            }
+        }
+
+        over "right_front3_link"
+        {
+            over "geom246" (
+                active = false
+            )
+            {
+            }
+
+            over "geom247" (
+                active = false
+            )
+            {
+            }
+
+            over "geom248" (
+                active = false
+            )
+            {
+            }
+
+            over "geom249" (
+                active = false
+            )
+            {
+            }
+
+            over "geom250" (
+                active = false
+            )
+            {
+            }
+
+            over "geom251" (
+                active = false
+            )
+            {
+            }
+
+            over "geom252" (
+                active = false
+            )
+            {
+            }
+
+            over "geom253" (
+                active = false
+            )
+            {
+            }
+
+            over "geom254" (
+                active = false
+            )
+            {
+            }
+
+            over "geom255" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_front3_link>
+            )
+            {
+            }
+        }
+
+        over "right_front4_link"
+        {
+            over "geom256" (
+                active = false
+            )
+            {
+            }
+
+            over "geom257" (
+                active = false
+            )
+            {
+            }
+
+            over "geom258" (
+                active = false
+            )
+            {
+            }
+
+            over "geom259" (
+                active = false
+            )
+            {
+            }
+
+            over "geom260" (
+                active = false
+            )
+            {
+            }
+
+            over "geom261" (
+                active = false
+            )
+            {
+            }
+
+            over "geom262" (
+                active = false
+            )
+            {
+            }
+
+            over "geom263" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/right_front4_link>
+            )
+            {
+            }
+        }
+
+        over "pitch_crank_link"
+        {
+            over "geom283" (
+                active = false
+            )
+            {
+            }
+
+            over "geom284" (
+                active = false
+            )
+            {
+            }
+
+            over "geom285" (
+                active = false
+            )
+            {
+            }
+
+            over "geom286" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/pitch_crank_link>
+            )
+            {
+            }
+        }
+
+        over "pitch_rod_link"
+        {
+            over "geom287" (
+                active = false
+            )
+            {
+            }
+
+            over "geom288" (
+                active = false
+            )
+            {
+            }
+
+            over "geom289" (
+                active = false
+            )
+            {
+            }
+
+            over "geom290" (
+                active = false
+            )
+            {
+            }
+
+            over "geom291" (
+                active = false
+            )
+            {
+            }
+
+            def Xform "geometry" (
+                instanceable = true
+                prepend references = @holepassleg_v2_upper_geometry.usdc@</geometry/pitch_rod_link>
+            )
+            {
+            }
+        }
+    }
+}
