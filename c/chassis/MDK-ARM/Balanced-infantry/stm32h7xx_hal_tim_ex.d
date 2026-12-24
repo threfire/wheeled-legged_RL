@@ -6,7 +6,7 @@ balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/st
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h7xx.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h723xx.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Core/Include/core_cm7.h
-balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdint.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdint.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Core/Include/cmsis_version.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Core/Include/cmsis_compiler.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Core/Include/cmsis_armcc.h
@@ -14,8 +14,8 @@ balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Core/Include/mpu_armv
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/system_stm32h7xx.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\SPR\ARM\ARMCC\Bin\..\include\stddef.h
-balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\SPR\ARM\ARMCC\Bin\..\include\math.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stddef.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: D:\Keil5\ARM\ARMCC\Bin\..\include\math.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_rcc_ex.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio_ex.h
@@ -38,3 +38,6 @@ balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/st
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim_ex.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h
 balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_ll_usb.h
+balanced-infantry\stm32h7xx_hal_tim_ex.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd_ex.h

@@ -1,8 +1,8 @@
 balanced-infantry\lqr_k.o: ..\algorithm\LQR_K.c
 balanced-infantry\lqr_k.o: ..\algorithm\LQR_K.h
-balanced-infantry\lqr_k.o: D:\SPR\ARM\ARMCC\Bin\..\include\math.h
-balanced-infantry\lqr_k.o: D:\SPR\ARM\ARMCC\Bin\..\include\inttypes.h
-balanced-infantry\lqr_k.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdint.h
+balanced-infantry\lqr_k.o: D:\Keil5\ARM\ARMCC\Bin\..\include\math.h
+balanced-infantry\lqr_k.o: D:\Keil5\ARM\ARMCC\Bin\..\include\inttypes.h
+balanced-infantry\lqr_k.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdint.h
 balanced-infantry\lqr_k.o: ../application/CAN_receive.h
 balanced-infantry\lqr_k.o: ../Core/Inc/main.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
@@ -19,7 +19,7 @@ balanced-infantry\lqr_k.o: ../Drivers/CMSIS/Core/Include/mpu_armv7.h
 balanced-infantry\lqr_k.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/system_stm32h7xx.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-balanced-infantry\lqr_k.o: D:\SPR\ARM\ARMCC\Bin\..\include\stddef.h
+balanced-infantry\lqr_k.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stddef.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_rcc_ex.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio_ex.h
@@ -42,5 +42,8 @@ balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim_ex.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h
 balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h
+balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd.h
+balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_ll_usb.h
+balanced-infantry\lqr_k.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd_ex.h
 balanced-infantry\lqr_k.o: ../Task/chassis_task.h
 balanced-infantry\lqr_k.o: ../algorithm/pid.h

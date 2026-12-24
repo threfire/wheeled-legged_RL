@@ -8,7 +8,7 @@ balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_def.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h7xx.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h723xx.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Core/Include/core_cm7.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdint.h
+balanced-infantry\mpc.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdint.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Core/Include/cmsis_version.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Core/Include/cmsis_compiler.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Core/Include/cmsis_armcc.h
@@ -16,8 +16,8 @@ balanced-infantry\mpc.o: ../Drivers/CMSIS/Core/Include/mpu_armv7.h
 balanced-infantry\mpc.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/system_stm32h7xx.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\stddef.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\math.h
+balanced-infantry\mpc.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stddef.h
+balanced-infantry\mpc.o: D:\Keil5\ARM\ARMCC\Bin\..\include\math.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_rcc_ex.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_gpio_ex.h
@@ -40,7 +40,9 @@ balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_tim_ex.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart.h
 balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_uart_ex.h
-balanced-infantry\mpc.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\string.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\float.h
-balanced-infantry\mpc.o: D:\SPR\ARM\ARMCC\Bin\..\include\limits.h
+balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd.h
+balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_ll_usb.h
+balanced-infantry\mpc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd_ex.h
+balanced-infantry\mpc.o: ../Drivers/CMSIS/DSP/Include/arm_math.h
+balanced-infantry\mpc.o: D:\Keil5\ARM\ARMCC\Bin\..\include\string.h
+balanced-infantry\mpc.o: D:\Keil5\ARM\ARMCC\Bin\..\include\float.h

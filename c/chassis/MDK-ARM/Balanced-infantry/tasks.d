@@ -1,17 +1,9 @@
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/tasks.c
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdlib.h
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\string.h
+balanced-infantry\tasks.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdlib.h
+balanced-infantry\tasks.o: D:\Keil5\ARM\ARMCC\Bin\..\include\string.h
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\stddef.h
-balanced-infantry\tasks.o: ../system_view/SEGGER_SYSVIEW_FreeRTOS.h
-balanced-infantry\tasks.o: ../system_view/SEGGER_SYSVIEW.h
-balanced-infantry\tasks.o: ../system_view/SEGGER.h
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdarg.h
-balanced-infantry\tasks.o: ../system_view/Global.h
-balanced-infantry\tasks.o: ../system_view/SEGGER_SYSVIEW_ConfDefaults.h
-balanced-infantry\tasks.o: ../system_view/SEGGER_SYSVIEW_Conf.h
-balanced-infantry\tasks.o: ../system_view/SEGGER_RTT_Conf.h
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdint.h
+balanced-infantry\tasks.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stddef.h
+balanced-infantry\tasks.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdint.h
 balanced-infantry\tasks.o: ../Core/Inc/FreeRTOSConfig.h
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/portable.h
@@ -22,4 +14,3 @@ balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/ta
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/list.h
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/timers.h
 balanced-infantry\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/stack_macros.h
-balanced-infantry\tasks.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdio.h

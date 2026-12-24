@@ -1,7 +1,7 @@
 balanced-infantry\segger_sysview.o: ..\system_view\SEGGER_SYSVIEW.c
-balanced-infantry\segger_sysview.o: D:\SPR\ARM\ARMCC\Bin\..\include\string.h
-balanced-infantry\segger_sysview.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdlib.h
-balanced-infantry\segger_sysview.o: D:\SPR\ARM\ARMCC\Bin\..\include\stdarg.h
+balanced-infantry\segger_sysview.o: D:\Keil5\ARM\ARMCC\Bin\..\include\string.h
+balanced-infantry\segger_sysview.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdlib.h
+balanced-infantry\segger_sysview.o: D:\Keil5\ARM\ARMCC\Bin\..\include\stdarg.h
 balanced-infantry\segger_sysview.o: ..\system_view\SEGGER_SYSVIEW_Int.h
 balanced-infantry\segger_sysview.o: ..\system_view\SEGGER_SYSVIEW.h
 balanced-infantry\segger_sysview.o: ..\system_view\SEGGER.h
