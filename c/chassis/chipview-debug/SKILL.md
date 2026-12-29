@@ -5,6 +5,19 @@ description: 通过 ChipView MCP 读取 STM32 内存变量、结构体、采样�
 
 使用已配置的 chipview MCP 工具。服务由 `ChipView.exe --mcp` 启动，自动打开界面并共享同一个探针会话，所有硬件操作在后台线程依次执行。
 
+## 本项目固件实验工作流
+
+对本项目的固件修改、烧录和实机实验，按用户明确要求优先使用项目构建产物与 pyOCD 直接执行，不经过 ChipView。只有用户明确要求使用 ChipView 时，才调用本 skill 后续的 ChipView 流程。
+
+- 先在 `c/chassis` 运行 `python firmware.py <镜像名>`。Profile 12 只用 `sysid-hip`，匹配 `build/sysid/sysid-hip.elf` 与同名 BIN。轮端选 `sysid-wheel`，4000 点无激励采集选 `sysid-passive`，测速和 HIL 分别选 `policy-bench`、`policy-usb`，常规底盘选 `deploy`。不使用历史输出目录。
+- 用户要求烧录时追加 `--flash`，脚本使用 normal 模式、扇区擦除及读回校验。烧录与启动实验分开。采集用匹配 ELF 解析符号，勿复制旧地址。
+- 详见 `algorithm/HIP_SYSID_PROTOCOL.md`。当前主动版未将 stop_request、心跳或 interlock_ok 用作停机保障，不能依赖断开 pyOCD 或软件停止来撤力。
+- pyOCD 目标为 `stm32h723xx`，探针 UID 为 `ff694ad7`。SWD 连接默认使用 10 MHz，命令行传 `-f 10000000`，烧录、读回和采集脚本统一引用 `firmware.py` 的 `SWD_HZ`。烧录默认禁止 full erase。
+- 辨识采集统一用 `c/chassis/sysid_stream.py` 的 Reader，在启动前建文件。LOG1 为 256 帧环形区，按匹配 ELF 定位 sysid_stream、sysid_frames。禁用历史固定地址、整轮回读脚本。仅在 JSON 的 complete=true 且终态正常时认定本轮成功。
+- profile 12 的固件增益请求字段经过固件比例换算。请求 `kp=48000`、`kd=125` 时，实际增益为 `120 N·m/rad`、`2.5 N·m·s/rad`。每次测试应在固件日志中核对 `active_kp`、`active_kd`，不能只看请求值。
+- 实验配置、启动、日志读取和保存直接通过 pyOCD 执行。实验原始数据写入项目 `work/`，不要覆盖既有采样。
+- 烧录后先核实固件运行状态和测试终态，再分析响应。不得把编译成功写成实机验证成功。
+
 先用 `status` 查看连接；需要连接时用 `list_probes` 取得 uid，用 `open_project` 识别目标和 AXF/ELF，再调用 `connect`。多个探针时明确选择 uid；更换设备前调用 `disconnect`。
 
 `list_variables` 按名称检索，`describe_variable` 查看结构体成员与地址，`read_variables` 支持 `g_state.member`、`g_array[0].value`，展开上限为 1024 个标量。首次读取会核对符号文件与设备 Flash 内容；使用与板上固件同次编译的 AXF/ELF。

@@ -86,6 +86,26 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+  /* Keep the complete AXI SRAM non-cacheable for UART DMA, RTT and SWD.
+   * Configure before enabling either cache or starting any peripheral. */
+  MPU_Region_InitTypeDef axi = {0};
+  axi.Enable = MPU_REGION_ENABLE;
+  axi.Number = MPU_REGION_NUMBER0;
+  axi.BaseAddress = 0x24000000UL;
+  axi.Size = MPU_REGION_SIZE_512KB;
+  axi.TypeExtField = MPU_TEX_LEVEL1;
+  axi.AccessPermission = MPU_REGION_FULL_ACCESS;
+  axi.DisableExec = MPU_INSTRUCTION_ACCESS_DISABLE;
+  axi.IsShareable = MPU_ACCESS_SHAREABLE;
+  axi.IsCacheable = MPU_ACCESS_NOT_CACHEABLE;
+  axi.IsBufferable = MPU_ACCESS_NOT_BUFFERABLE;
+  HAL_MPU_Disable();
+  HAL_MPU_ConfigRegion(&axi);
+  HAL_MPU_Enable(MPU_PRIVILEGED_DEFAULT);
+  SCB_EnableICache();
+  SCB_EnableDCache();
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
   /* USER CODE END 1 */
 

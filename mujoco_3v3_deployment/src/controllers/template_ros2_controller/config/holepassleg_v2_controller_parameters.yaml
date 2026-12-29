@@ -168,10 +168,10 @@ template_ros2_controller:
   joint_stiffness:
     type: double_array
     default_value:
-    - 60.0
-    - 60.0
-    - 60.0
-    - 60.0
+    - 120.0
+    - 120.0
+    - 120.0
+    - 120.0
     - 0.0
     - 0.0
     - 0.0
@@ -185,10 +185,10 @@ template_ros2_controller:
   joint_damping:
     type: double_array
     default_value:
-    - 2.0
-    - 2.0
-    - 2.0
-    - 2.0
+    - 2.5
+    - 2.5
+    - 2.5
+    - 2.5
     - 0.2
     - 0.2
     - 0.0

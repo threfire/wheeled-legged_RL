@@ -32,6 +32,8 @@
 #include "control_toolbox/pid.hpp"
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
 #include "joint_limits/joint_limits.hpp"
+#include "mujoco_ros2_control/delayed_first_order.hpp"
+#include "mujoco_ros2_control/wheel_speed_drive.hpp"
 #include "mujoco_ros2_control/mujoco_system_interface.hpp"
 
 namespace mujoco_ros2_control {
@@ -88,6 +90,9 @@ class MujocoSystem : public MujocoSystemInterface {
     // Optional actuator dynamics between the requested/clipped joint torque and
     // the torque applied to MuJoCo. This models the real motor FOC response.
     bool actuator_model_enabled{false};
+    bool actuator_interval_mean{false};
+    DelayedFirstOrder delayed_first_order;
+    WheelSpeedDrive wheel_drive;
     double actuator_time_constant_s{0.0};
     double actuator_transport_delay_s{0.0};
     double actuator_dc_gain{1.0};

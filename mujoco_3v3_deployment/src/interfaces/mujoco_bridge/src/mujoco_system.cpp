@@ -164,6 +164,24 @@ hardware_interface::return_type MujocoSystem::write(const rclcpp::Time& /* time 
   for (auto& joint : joint_states_) {
     const auto kp = nonnegativeFiniteGain(joint.kp);
     const auto kd = nonnegativeFiniteGain(joint.kd);
+    if (joint.wheel_drive.enabled) {
+      if (kp == 0.0 && kd > 0.0) {
+        // hardware_pd_vel 的轮速由本层闭环，不能再叠加控制器的 P 力矩。
+        double torque = 0.0;
+        if (std::isfinite(joint.velocity_command) && std::isfinite(joint.velocity)) {
+          torque = joint.wheel_drive.step(joint.velocity_command, joint.velocity, actuator_dt);
+        } else {
+          joint.wheel_drive.reset();
+        }
+        if (joint.is_effort_control_enabled && joint.min_effort_command < joint.max_effort_command) {
+          torque = clamp(torque, joint.min_effort_command, joint.max_effort_command);
+        }
+        joint.actuator_requested_effort = joint.actuator_applied_effort = torque;
+        mj_data_->qfrc_applied[joint.mj_vel_adr] = torque;
+        continue;
+      }
+      joint.wheel_drive.reset();
+    }
     const bool use_shortest_angle_error =
         joint.angle_wrap_enabled && isFrontRearDriveJoint(joint.name);
     const double direct_position_error = joint.position_command - joint.position;
@@ -186,7 +204,13 @@ hardware_interface::return_type MujocoSystem::write(const rclcpp::Time& /* time 
       effort = clamp(effort, joint.min_effort_command, joint.max_effort_command);
     }
     joint.actuator_requested_effort = effort;
-    effort = apply_joint_actuator_model(joint, effort, actuator_dt);
+    if (joint.actuator_interval_mean && kp == 0.0 && kd == 0.0 && effort == 0.0) {
+      // 髋关节完全卸力时不保留延迟队列中的旧命令。
+      joint.delayed_first_order.reset();
+      joint.actuator_applied_effort = 0.0;
+    } else {
+      effort = apply_joint_actuator_model(joint, effort, actuator_dt);
+    }
     if ((joint.name == "left_foot_wheel" || joint.name == "right_foot_wheel") &&
         std::abs(joint.velocity) >= joint.joint_limits.max_velocity && effort * joint.velocity > 0.0) {
       effort = 0.0;
@@ -249,6 +273,10 @@ bool MujocoSystem::init_sim(mjModel* mujoco_model, mjData* mujoco_data,
     configure_dogleg_gimbal(hardware_info);
     if (!register_joints(urdf_model, hardware_info)) {
       return false;
+    }
+    if (std::any_of(joint_states_.begin(), joint_states_.end(),
+                    [](const auto& j) { return j.wheel_drive.enabled; })) {
+      mj_setConst(mj_model_, mj_data_);
     }
     register_sensors(urdf_model, hardware_info);
   } catch (const std::exception& exception) {
@@ -748,6 +776,8 @@ void MujocoSystem::reset_runtime_state() {
     joint.actuator_model_initialized = false;
     joint.actuator_delay_steps = 0;
     joint.actuator_delay_line.clear();
+    joint.delayed_first_order.reset();
+    joint.wheel_drive.reset();
     joint.last_wrap_warn_time = -1.0;
     mj_data_->qfrc_applied[joint.mj_vel_adr] = 0.0;
   }
@@ -776,6 +806,40 @@ void MujocoSystem::configure_joint_actuator_model(
   joint_state.actuator_transport_delay_s =
       nonnegativeFiniteGain(read_double("actuator_transport_delay_s", 0.0));
   joint_state.actuator_dc_gain = nonnegativeFiniteGain(read_double("actuator_dc_gain", 1.0));
+  const auto mean_it = joint_info.parameters.find("actuator_interval_mean");
+  joint_state.actuator_interval_mean =
+      joint_state.actuator_model_enabled && joint_state.actuator_time_constant_s > 0.0 &&
+      mean_it != joint_info.parameters.end() && parseBool(mean_it->second);
+  const int dof = joint_state.mj_vel_adr;
+  if (joint_info.parameters.count("identified_armature")) {
+    mj_model_->dof_armature[dof] = read_double("identified_armature", mj_model_->dof_armature[dof]);
+    mj_model_->dof_frictionloss[dof] = read_double("identified_coulomb", 0.);
+    mj_model_->dof_damping[dof] = read_double("identified_viscous", 0.);
+  }
+  auto& wheel = joint_state.wheel_drive;
+  if (joint_info.parameters.count("wheel_pi_gain")) {
+    wheel.gain = read_double("wheel_pi_gain", 0.);
+    wheel.decay = read_double("wheel_pi_decay", 0.);
+    wheel.friction = read_double("wheel_pi_friction", 0.);
+    wheel.pole = read_double("wheel_pi_pole", 0.);
+    wheel.fraction = read_double("wheel_pi_fraction", 0.);
+    wheel.kp = read_double("wheel_pi_kp", 0.);
+    wheel.ki = read_double("wheel_pi_ki", 0.);
+    if (wheel.gain <= 0. || wheel.ki <= 0. || wheel.kp <= 0. || wheel.friction < 0. ||
+        wheel.decay < 0. || wheel.pole < 0. || wheel.pole >= 1. ||
+        wheel.fraction < 0. || wheel.fraction > 1.) {
+      throw std::invalid_argument("Invalid wheel PI parameters");
+    }
+    const int body = mj_model_->dof_bodyid[dof];
+    const double* inertia = mj_model_->body_inertia + 3 * body;
+    const double total = wheel.kt * wheel.to_rpm / wheel.gain;
+    const double extra = total - *std::max_element(inertia, inertia + 3);
+    if (extra <= 0.) throw std::invalid_argument("Invalid wheel armature");
+    mj_model_->dof_armature[dof] = extra;
+    mj_model_->dof_damping[dof] = wheel.decay * total;
+    mj_model_->dof_frictionloss[dof] = wheel.kt * wheel.friction / wheel.gain;
+    wheel.enabled = true;
+  }
   joint_state.actuator_natural_frequency_hz =
       nonnegativeFiniteGain(read_double("actuator_natural_frequency_hz", 0.0));
   joint_state.actuator_damping_ratio =
@@ -814,6 +878,13 @@ double MujocoSystem::apply_joint_actuator_model(JointState& joint_state, double 
                                                 double dt) {
   if (!joint_state.actuator_model_enabled || !std::isfinite(requested_effort)) {
     return requested_effort;
+  }
+
+  if (joint_state.actuator_interval_mean) {
+    joint_state.actuator_applied_effort = joint_state.delayed_first_order.step(
+        joint_state.actuator_dc_gain * requested_effort, dt,
+        joint_state.actuator_transport_delay_s, joint_state.actuator_time_constant_s);
+    return joint_state.actuator_applied_effort;
   }
 
   const size_t delay_steps =

@@ -1,6 +1,10 @@
 #include "policy.h"
 #include <math.h>
 #include <stdint.h>
+#if defined(__ARM_FEATURE_DSP) && !defined(__ARMEB__)
+#include "stm32h7xx.h"
+#include <string.h>
+#endif
 
 static const int8_t policy_w0[8960] = {
     -19, -7, 22, 35, -103, -10, -30, 4, 103, 40, 54, 1,
@@ -4325,6 +4329,30 @@ static int16_t quantize_value(float value, float scale)
     return (int16_t)quantized;
 }
 
+/* Four int8 weights per load. Split even/odd lanes for signed dual MAC.
+ * Worst case: 256 * 128 * 32767 fits in int32_t. */
+static inline int32_t policy_dot(const int16_t *x, const int8_t *w, int size)
+{
+    int32_t sum = 0;
+    int i = 0;
+#if defined(__ARM_FEATURE_DSP) && !defined(__ARMEB__)
+    for (; i + 3 < size; i += 4)
+    {
+        uint32_t a, b, weights;
+        memcpy(&a, x + i, sizeof(a));
+        memcpy(&b, x + i + 2, sizeof(b));
+        memcpy(&weights, w + i, sizeof(weights));
+        sum = (int32_t)__SMLAD(__PKHBT(a, b, 16), __SXTB16(weights), (uint32_t)sum);
+        sum = (int32_t)__SMLAD(__PKHTB(b, a, 16), __SXTB16(weights >> 8), (uint32_t)sum);
+    }
+#endif
+    for (; i < size; ++i)
+    {
+        sum += (int32_t)x[i] * w[i];
+    }
+    return sum;
+}
+
 static void fully_connected(const int16_t *input, int input_size,
                             const int8_t *weights, const float *weight_scales,
                             const float *bias, int output_size,
@@ -4334,14 +4362,9 @@ static void fully_connected(const int16_t *input, int input_size,
     int output_index;
     for (output_index = 0; output_index < output_size; ++output_index)
     {
-        int input_index;
-        int32_t accumulator = 0;
         float value;
         const int8_t *row = weights + output_index * input_size;
-        for (input_index = 0; input_index < input_size; ++input_index)
-        {
-            accumulator += (int32_t)input[input_index] * (int32_t)row[input_index];
-        }
+        int32_t accumulator = policy_dot(input, row, input_size);
         value = (float)accumulator * input_scale * weight_scales[output_index] + bias[output_index];
         if (apply_elu && value < 0.0f)
         {
@@ -4375,13 +4398,8 @@ void policy_predict(const float observation[35], float action[6])
 
     for (i = 0; i < 6; ++i)
     {
-        int j;
-        int32_t accumulator = 0;
         const int8_t *row = policy_w3 + i * 64;
-        for (j = 0; j < 64; ++j)
-        {
-            accumulator += (int32_t)hidden2[j] * (int32_t)row[j];
-        }
+        int32_t accumulator = policy_dot(hidden2, row, 64);
         action[i] = (float)accumulator * policy_as2 * policy_ws3[i] + policy_b3[i];
     }
 }

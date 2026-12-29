@@ -126,7 +126,18 @@
  ******************************************************************************
  */
 
+#include "FreeRTOS.h"
+#include "task.h"
+#define user_malloc kalman_alloc
 #include "kalman_filter.h"
+
+/* Allocate during startup only. Fail before a null matrix reaches CMSIS-DSP. */
+static void *kalman_alloc(size_t bytes)
+{
+    void *block = pvPortMalloc(bytes);
+    configASSERT(block != NULL);
+    return block;
+}
 
 uint16_t sizeof_float, sizeof_double;
 
@@ -168,8 +179,12 @@ void Kalman_Filter_Init(KalmanFilter_t *kf, uint8_t xhatSize, uint8_t uSize, uin
     memset(kf->FilteredValue, 0, sizeof_float * xhatSize);
     kf->MeasuredVector = (float *)user_malloc(sizeof_float * zSize);
     memset(kf->MeasuredVector, 0, sizeof_float * zSize);
-    kf->ControlVector = (float *)user_malloc(sizeof_float * uSize);
-    memset(kf->ControlVector, 0, sizeof_float * uSize);
+    kf->ControlVector = NULL;
+    if (uSize != 0U)
+    {
+        kf->ControlVector = (float *)user_malloc(sizeof_float * uSize);
+        memset(kf->ControlVector, 0, sizeof_float * uSize);
+    }
 
     // xhat x(k|k)
     kf->xhat_data = (float *)user_malloc(sizeof_float * xhatSize);
@@ -273,7 +288,8 @@ void Kalman_Filter_Measure(KalmanFilter_t *kf)
         memset(kf->MeasuredVector, 0, sizeof_float * kf->zSize);
     }
 
-    memcpy(kf->u_data, kf->ControlVector, sizeof_float * kf->uSize);
+    if (kf->uSize != 0U)
+        memcpy(kf->u_data, kf->ControlVector, sizeof_float * kf->uSize);
 }
 
 void Kalman_Filter_xhatMinusUpdate(KalmanFilter_t *kf)

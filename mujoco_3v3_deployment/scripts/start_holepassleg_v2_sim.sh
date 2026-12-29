@@ -14,6 +14,6 @@ if [[ ! -f "${scene}" ]]; then
 fi
 export WHEELBIPE_RL_MODEL_PATH="${policy}"
 echo "Policy: ${policy}"
-echo "Scene: Holepass-v2 on the 3v3 STL map"
+echo "Scene: Holepass-v2 on RMUL 2027 3V3"
 echo "Viewer: native MuJoCo UI with side panels"
 exec bash "${repository_root}/scripts/demo.sh" --holepassleg-v2 --map --classic-viewer "$@"

@@ -1,0 +1,39 @@
+<mujocoinclude>
+  <!-- 由 sim/export_arena.py 生成。单位 m，地胶按区域固定抽样，种子 2027。 -->
+  <asset>
+    <mesh name="rmul_red_bench_mesh" vertex="0.05 -0 0 0.7 -0 0 0.75 -0.05 0 0.75 -0.4 0 0.7 -0.45 0 0.05 -0.45 0 0 -0.4 0 0 -0.05 0 0.05 -0 0.4 0.7 -0 0.4 0.75 -0.05 0.4 0.75 -0.4 0.4 0.7 -0.45 0.4 0.05 -0.45 0.4 0 -0.4 0.4 0 -0.05 0.4" />
+    <mesh name="rmul_pvc_red_high_mesh" vertex="2.5 -1.02 0 2.58 -0.94 0 4.42 -0.94 0 4.5 -1.02 0 4.5 -5 0 2.5 -5 0 2.5 -1.02 0.2 2.58 -0.94 0.2 4.42 -0.94 0.2 4.5 -1.02 0.2 4.5 -5 0.2 2.5 -5 0.2" />
+    <mesh name="rmul_red_lip_mesh" vertex="4.35 -2.3 0.2 4.5 -2.3 0.2 4.5 -4.1 0.2 4.35 -4.1 0.2 4.35 -2.3 0.4 4.5 -2.3 0.4 4.5 -4.1 0.4 4.35 -4.1 0.4" />
+    <mesh name="rmul_pvc_red_sill_mesh" vertex="2.5 -0 0 4.5 -0 0 4.5 -0.06 0 4.42 -0.14 0 2.58 -0.14 0 2.5 -0.06 0 2.5 -0 0.2 4.5 -0 0.2 4.5 -0.06 0.2 4.42 -0.14 0.2 2.58 -0.14 0.2 2.5 -0.06 0.2" />
+    <mesh name="rmul_red_plate_mesh" vertex="3.325 -0.02 0.25 3.675 -0.02 0.25 3.675 -1.08 0.25 3.325 -1.08 0.25 3.325 -0.02 0.27 3.675 -0.02 0.27 3.675 -1.08 0.27 3.325 -1.08 0.27" />
+    <mesh name="rmul_blue_bench_mesh" vertex="11.95 -8 0 11.3 -8 0 11.25 -7.95 0 11.25 -7.6 0 11.3 -7.55 0 11.95 -7.55 0 12 -7.6 0 12 -7.95 0 11.95 -8 0.4 11.3 -8 0.4 11.25 -7.95 0.4 11.25 -7.6 0.4 11.3 -7.55 0.4 11.95 -7.55 0.4 12 -7.6 0.4 12 -7.95 0.4" />
+    <mesh name="rmul_pvc_blue_high_mesh" vertex="9.5 -6.98 0 9.42 -7.06 0 7.58 -7.06 0 7.5 -6.98 0 7.5 -3 0 9.5 -3 0 9.5 -6.98 0.2 9.42 -7.06 0.2 7.58 -7.06 0.2 7.5 -6.98 0.2 7.5 -3 0.2 9.5 -3 0.2" />
+    <mesh name="rmul_blue_lip_mesh" vertex="7.65 -5.7 0.2 7.5 -5.7 0.2 7.5 -3.9 0.2 7.65 -3.9 0.2 7.65 -5.7 0.4 7.5 -5.7 0.4 7.5 -3.9 0.4 7.65 -3.9 0.4" />
+    <mesh name="rmul_pvc_blue_sill_mesh" vertex="9.5 -8 0 7.5 -8 0 7.5 -7.94 0 7.58 -7.86 0 9.42 -7.86 0 9.5 -7.94 0 9.5 -8 0.2 7.5 -8 0.2 7.5 -7.94 0.2 7.58 -7.86 0.2 9.42 -7.86 0.2 9.5 -7.94 0.2" />
+    <mesh name="rmul_blue_plate_mesh" vertex="8.675 -7.98 0.25 8.325 -7.98 0.25 8.325 -6.92 0.25 8.675 -6.92 0.25 8.675 -7.98 0.27 8.325 -7.98 0.27 8.325 -6.92 0.27 8.675 -6.92 0.27" />
+  </asset>
+  <worldbody>
+    <geom class="rmul_pvc" name="rmul_pvc_floor" type="box" pos="6 -4 -0.01" size="6 4 0.01" friction="0.6366992211 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_west" type="box" pos="-0.15 -4 0.29" size="0.15 4.3 0.29" />
+    <geom class="rmul_solid" name="rmul_east" type="box" pos="12.15 -4 0.29" size="0.15 4.3 0.29" />
+    <geom class="rmul_solid" name="rmul_south" type="box" pos="6 -8.15 0.29" size="6 0.15 0.29" />
+    <geom class="rmul_solid" name="rmul_north" type="box" pos="6 0.15 0.29" size="6 0.15 0.29" />
+    <geom class="rmul_pvc" name="rmul_pvc_center" type="box" pos="6 -4 0.001" size="1.5 1.5 0.001" friction="0.7808699352 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_red_bench" type="mesh" mesh="rmul_red_bench_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_red_high" type="mesh" mesh="rmul_pvc_red_high_mesh" friction="0.7190673786 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_red_lip" type="mesh" mesh="rmul_red_lip_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_red_sill" type="mesh" mesh="rmul_pvc_red_sill_mesh" friction="0.6553362895 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_red_plate" type="mesh" mesh="rmul_red_plate_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_red_supply" type="box" pos="1.25 -1 0.001" size="1.25 1 0.001" friction="0.7373551974 0.005 0.0001" />
+    <geom class="rmul_pvc" name="rmul_pvc_red_control" type="box" pos="3.5 -3.2 0.201" size="0.6 0.6 0.001" friction="0.6360129570 0.005 0.0001" />
+    <geom class="rmul_pvc" name="rmul_pvc_red_tunnel" type="box" pos="4.0875 -0.54 0.001" size="0.4125 0.4 0.001" friction="0.6153242598 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_blue_bench" type="mesh" mesh="rmul_blue_bench_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_blue_high" type="mesh" mesh="rmul_pvc_blue_high_mesh" friction="0.6928104089 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_blue_lip" type="mesh" mesh="rmul_blue_lip_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_blue_sill" type="mesh" mesh="rmul_pvc_blue_sill_mesh" friction="0.6027128945 0.005 0.0001" />
+    <geom class="rmul_solid" name="rmul_blue_plate" type="mesh" mesh="rmul_blue_plate_mesh" />
+    <geom class="rmul_pvc" name="rmul_pvc_blue_supply" type="box" pos="10.75 -7 0.001" size="1.25 1 0.001" friction="0.6644963157 0.005 0.0001" />
+    <geom class="rmul_pvc" name="rmul_pvc_blue_control" type="box" pos="8.5 -4.8 0.201" size="0.6 0.6 0.001" friction="0.6216666355 0.005 0.0001" />
+    <geom class="rmul_pvc" name="rmul_pvc_blue_tunnel" type="box" pos="7.9125 -7.46 0.001" size="0.4125 0.4 0.001" friction="0.6812169770 0.005 0.0001" />
+  </worldbody>
+</mujocoinclude>
