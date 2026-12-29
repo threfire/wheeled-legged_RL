@@ -18,6 +18,7 @@ import os
 import agent_tasks.direct.wheelbipe.wheelbipe_V14  # noqa: F401
 import agent_tasks.direct.wheelbipe.holepassleg_v1  # noqa: F401
 import agent_tasks.direct.wheelbipe.holepassleg_v2  # noqa: F401
+import agent_tasks.direct.wheelbipe.holepassleg_v3  # noqa: F401
 
 # Parent Path
 RootPath = os.path.dirname(os.path.abspath(__file__))

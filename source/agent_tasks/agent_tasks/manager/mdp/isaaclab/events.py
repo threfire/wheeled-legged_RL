@@ -76,6 +76,20 @@ def _install_effort_output_randomizer(actuator) -> None:
     actuator._wb_effort_output_scale = torch.ones_like(actuator.computed_effort)
     actuator._wb_effort_output_bias = torch.zeros_like(actuator.computed_effort)
     actuator._wb_effort_output_noise_std = torch.zeros_like(actuator.computed_effort)
+    actuator._wb_effort_noise_enabled = False
+
+    def disturb_effort(base_effort):
+        effort = base_effort * actuator._wb_effort_output_scale + actuator._wb_effort_output_bias
+        if actuator._wb_effort_noise_enabled:
+            effort = effort + torch.randn_like(effort) * actuator._wb_effort_output_noise_std
+        return effort
+
+    # 辨识执行器在各自的电机模型内调用，保留动态响应、失能处理和机械摩擦。
+    if hasattr(actuator, "_wb_effort_transform"):
+        actuator._wb_effort_transform = disturb_effort
+        actuator._wb_effort_output_randomizer_installed = True
+        return
+
     actuator._wb_effort_output_original_compute = actuator.compute
 
     def compute_with_effort_output_randomization(control_action, joint_pos, joint_vel):
@@ -83,10 +97,7 @@ def _install_effort_output_randomizer(actuator) -> None:
         base_effort = actuator.computed_effort
         if base_effort is None or base_effort.shape != actuator._wb_effort_output_scale.shape:
             base_effort = result.joint_efforts
-        disturbed_effort = base_effort * actuator._wb_effort_output_scale + actuator._wb_effort_output_bias
-        noise_std = actuator._wb_effort_output_noise_std
-        if torch.any(noise_std > 0.0):
-            disturbed_effort = disturbed_effort + torch.randn_like(disturbed_effort) * noise_std
+        disturbed_effort = disturb_effort(base_effort)
         actuator.computed_effort = disturbed_effort
         actuator.applied_effort = actuator._clip_effort(disturbed_effort)
         result.joint_efforts = actuator.applied_effort
@@ -149,9 +160,8 @@ def randomize_gimbal_heading_pd_gains(
 class randomize_actuator_effort_output(ManagerTermBase):
     """Randomize explicit IdealPD-family actuator output torque.
 
-    This event installs a light runtime wrapper on every selected ``IdealPDActuator``
-    or subclass. The wrapper perturbs the torque after the actuator computes its
-    nominal effort and before the actuator-specific effort clipping is applied:
+    Identified drives apply the sampled perturbation inside their dynamics.
+    Other explicit PD actuators use a wrapper before effort clipping:
 
     ``tau = clip(tau_nominal * scale + bias + N(0, noise_std))``.
 
@@ -223,6 +233,9 @@ class randomize_actuator_effort_output(ManagerTermBase):
                     effort_noise_std_distribution_params, shape, self.asset.device, distribution
                 )
                 actuator._wb_effort_output_noise_std[env_index, actuator_indices] = torch.clamp(noise_std, min=0.0)
+                # 局部复位不能关闭其他环境的噪声。全零配置避免每个物理子步同步 GPU。
+                if any(effort_noise_std_distribution_params):
+                    actuator._wb_effort_noise_enabled = True
 
 
 def randomize_rigid_body_inertia(

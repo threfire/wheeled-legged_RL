@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "source": "DM-J8009P / 9:1, profile 10 no-spring refit with H (transfer_loaded.json, fold 1200)",
+  "qualification": "高速轴读数乘减速比平方。左髋响应沿用同位置右髋。总惯量为 CAD 中位投影加附加惯量。重力谐波沿用首轮诊断，不施加常值补偿。",
+  "pd": {
+    "kp_Nm_per_rad": 120.0,
+    "kd_Nm_s_per_rad": 2.5,
+    "tracking_test_torque_limit_Nm": 4.5
+  },
+  "joints": {
+    "left_front1_joint": {
+      "motor": "lr",
+      "feedback_id": "0x51",
+      "identified_inertia_kg_m2": 0.07171995787271648,
+      "cad_inertia_median_kg_m2": 0.05338957687271648,
+      "added_armature_kg_m2": 0.018330381,
+      "viscous_friction_Nm_s_per_rad": 0.13094953799766662,
+      "coulomb_friction_Nm": 1.335883013567566,
+      "gravity_harmonic_sin_cos_bias_Nm": [
+        -0.009266758220101479,
+        3.7278714905696435,
+        -0.6034162542428895
+      ],
+      "cad_gravity_harmonic_sin_cos_bias_Nm": [
+        -0.13006590233288604,
+        2.69496537809038,
+        -0.09556559137916665
+      ],
+      "gravity_correction_harmonic_sin_cos_bias_Nm": [
+        0.12079914411278456,
+        1.0329061124792633,
+        -0.5078506628637228
+      ],
+      "rotor_inertia_kg_m2": 0.000226301,
+      "gear_ratio": 9.0,
+      "delay_ms": 3.4382943482605315,
+      "tau_ms": 5.607640294222143,
+      "response_source": "rr"
+    },
+    "left_rear1_joint": {
+      "motor": "lf",
+      "feedback_id": "0x52",
+      "identified_inertia_kg_m2": 0.0408144194124236,
+      "cad_inertia_median_kg_m2": 0.024033892412423603,
+      "added_armature_kg_m2": 0.016780527,
+      "viscous_friction_Nm_s_per_rad": 0.3145509855889757,
+      "coulomb_friction_Nm": 1.4936677081362133,
+      "gravity_harmonic_sin_cos_bias_Nm": [
+        0.30147322992234515,
+        -1.0302218647743435,
+        -0.889795210142568
+      ],
+      "cad_gravity_harmonic_sin_cos_bias_Nm": [
+        -0.04333318410683891,
+        -1.1348380293723843,
+        -0.08534169672591041
+      ],
+      "gravity_correction_harmonic_sin_cos_bias_Nm": [
+        0.34480641402918405,
+        0.1046161645980408,
+        -0.8044535134166576
+      ],
+      "rotor_inertia_kg_m2": 0.000207167,
+      "gear_ratio": 9.0,
+      "delay_ms": 3.714868392630729,
+      "tau_ms": 5.356788763370488,
+      "response_source": "rf"
+    },
+    "right_front1_joint": {
+      "motor": "rr",
+      "feedback_id": "0x53",
+      "identified_inertia_kg_m2": 0.07255610254841878,
+      "cad_inertia_median_kg_m2": 0.054811918548418784,
+      "added_armature_kg_m2": 0.017744184,
+      "viscous_friction_Nm_s_per_rad": 0.15904507717372013,
+      "coulomb_friction_Nm": 1.221705026788679,
+      "gravity_harmonic_sin_cos_bias_Nm": [
+        0.18874109585339155,
+        2.566078963297975,
+        0.4961943383076492
+      ],
+      "cad_gravity_harmonic_sin_cos_bias_Nm": [
+        -0.12108117073449724,
+        2.720609822392861,
+        -0.08679954923933186
+      ],
+      "gravity_correction_harmonic_sin_cos_bias_Nm": [
+        0.3098222665878888,
+        -0.15453085909488617,
+        0.5829938875469811
+      ],
+      "rotor_inertia_kg_m2": 0.000219064,
+      "gear_ratio": 9.0,
+      "delay_ms": 3.4382943482605315,
+      "tau_ms": 5.607640294222143,
+      "response_source": "rr"
+    },
+    "right_rear1_joint": {
+      "motor": "rf",
+      "feedback_id": "0x54",
+      "identified_inertia_kg_m2": 0.04352953753568582,
+      "cad_inertia_median_kg_m2": 0.024908771535685822,
+      "added_armature_kg_m2": 0.018620766,
+      "viscous_friction_Nm_s_per_rad": 0.27277560132333445,
+      "coulomb_friction_Nm": 1.2727838339701907,
+      "gravity_harmonic_sin_cos_bias_Nm": [
+        0.22163337309604336,
+        -1.6033126629921004,
+        -0.448902796291011
+      ],
+      "cad_gravity_harmonic_sin_cos_bias_Nm": [
+        -0.0354083353011727,
+        -1.1821593036174134,
+        -0.07954872560994963
+      ],
+      "gravity_correction_harmonic_sin_cos_bias_Nm": [
+        0.2570417083972161,
+        -0.421153359374687,
+        -0.36935407068106135
+      ],
+      "rotor_inertia_kg_m2": 0.000229886,
+      "gear_ratio": 9.0,
+      "delay_ms": 3.714868392630729,
+      "tau_ms": 5.356788763370488,
+      "response_source": "rf"
+    }
+  }
+}

@@ -59,6 +59,10 @@ parser.add_argument(
     help="One short label appended to periodic checkpoint filenames (e.g. model_500_flat.pt).",
 )
 resume_modes = parser.add_mutually_exclusive_group()
+parser.add_argument(
+    "--restore_adaptive_lr", action="store_true",
+    help="Sync PPO's adaptive learning rate from the restored optimizer when resuming training.",
+)
 resume_modes.add_argument(
     "--resume_training",
     action="store_true",
@@ -359,13 +363,14 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                 runner.load(resume_path, load_optimizer=True, load_iteration=args_cli.resume_training)
             else:
                 runner.load(resume_path, load_optimizer=True)
-            if args_cli.resume_optimizer_only:
-                runner.current_learning_iteration = 0
+            if args_cli.resume_optimizer_only or args_cli.restore_adaptive_lr:
                 # RSL-RL keeps a separate LR for its adaptive schedule.
                 loaded_lr = float(runner.alg.optimizer.param_groups[0]["lr"])
                 if hasattr(runner.alg, "learning_rate"):
                     runner.alg.learning_rate = loaded_lr
                     agent_cfg.algorithm.learning_rate = loaded_lr
+            if args_cli.resume_optimizer_only:
+                runner.current_learning_iteration = 0
                 print(f"[INFO]: Restored model and optimizer (LR={loaded_lr:.8g}); starting at iteration 0.")
             else:
                 runner.current_learning_iteration += 1

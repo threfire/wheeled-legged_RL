@@ -51,6 +51,10 @@ def main():
     assert not cfg.leg_target_limits_relative_to_default
     assert torch.count_nonzero(r.data.default_joint_pos[:,e._legs_act_idx]) == 0
     assert torch.count_nonzero(e._decode_leg_policy_actions(torch.zeros((1,4),device=e.device))) == 0
+    wheel = r.actuators["wheel"]
+    hips = r.actuators["legs_act"]
+    assert math.isclose(wheel.ms, cfg.sim.dt * 1000.)
+    assert math.isclose(hips.ms, cfg.sim.dt * 1000.)
     hip_connections = {}
     for side in ('left','right'):
         joint = e.sim.stage.GetPrimAtPath(f'/World/envs/env_0/Robot/joints/{side}_rear1_joint')
@@ -78,6 +82,26 @@ def main():
     for _ in range(args.reset_samples):
         env.reset()
         e.sim.forward();e.scene.update(1e-5)
+        for key, actual in hips.plant.items():
+            nominal = hips.nominal[key]
+            additive = key == "delay_ms"
+            default = (0., 0.) if additive else (1., 1.)
+            low, high = cfg.hip_plant_ranges.get(key, default) if cfg.events is not None else default
+            change = actual - nominal if additive else actual / nominal
+            assert torch.all((low - 1e-6 <= change) & (change <= high + 1e-6)), key
+        torch.testing.assert_close(r.data.joint_armature[:, hips.joint_indices], hips.plant["inertia"])
+        torch.testing.assert_close(hips.taps[..., 0] + hips.frac, hips.plant["delay_ms"] / hips.ms)
+        torch.testing.assert_close(hips.ratio, hips.plant["tau"] / hips.ms)
+        for key, actual, nominal in (
+            ("inertia", wheel.inertia, wheel.nominal_inertia),
+            ("coulomb", wheel.loss, wheel.nominal_loss),
+            ("viscous", wheel.viscous, wheel.nominal_viscous),
+        ):
+            low, high = cfg.wheel_plant_ranges[key] if cfg.events is not None else (1., 1.)
+            ratio = actual / nominal
+            assert torch.all((low - 1e-6 <= ratio) & (ratio <= high + 1e-6)), key
+        torch.testing.assert_close(r.data.joint_armature[:, wheel.joint_indices] + wheel.link_inertia,
+                                   wheel.inertia, atol=1e-7, rtol=1e-5)
         reset_errors.append(closure_error())
         reset_q.append(r.data.joint_pos[0,e._spring_idx].tolist())
         for side in ('left', 'right'):
@@ -182,11 +206,26 @@ def main():
         e._apply_spring(); e.scene.write_data_to_sim()
         damping_efforts[str(velocity)]=r.data.applied_torque[0,e._spring_idx].tolist()
     damping = r.actuators['spring'].damping[0].tolist()
-    assert all(abs(a-(240.+.1*b))<.01 for a,b in zip(damping_efforts['-0.1'],damping))
-    assert all(abs(a-(240.-.1*b))<.01 for a,b in zip(damping_efforts['0.1'],damping))
+    assert all(399.99 <= value <= 600.01 for value in damping)
+    if cfg.events is None:
+        assert all(abs(value-500.) < .01 for value in damping)
+    seals = e.spring_seal_friction[0].tolist()
+    settings = cfg.spring_settings
+    assert all(abs(f-settings["seal_friction_N"]) <= settings["seal_friction_half_range_N"] for f in seals)
+    for velocity in (-.1, 0., .1):
+        for actual, b, seal in zip(damping_efforts[str(velocity)], damping, seals):
+            expected = 240. - b*velocity - seal*math.tanh(velocity/settings["seal_velocity_mps"])
+            assert abs(actual-expected) < .01
     cfg.spring_settings["mode"]="linear"
-    for q,expected_force in ((lower-.001,600.),(lower,600.),(middle,500.),(upper,400.),(upper+.001,400.)):
+    for q,expected_force in ((lower-.001,650.),(lower,650.),(middle,550.),(upper,450.),(upper+.001,450.)):
         assert all(abs(x-expected_force)<.01 for x in forces["linear"][str(q)])
+    # 同一条曲线平移，两侧分别取偏置上下界。
+    e.spring_force_rand[:] = e.spring_force_rand.new_tensor(settings["random_force"])
+    for q,expected in ((upper,[400.,500.]),(middle,[500.,600.]),(lower,[600.,700.])):
+        r.write_joint_state_to_sim(torch.full((1,2),q,device=e.device),torch.zeros((1,2),device=e.device),e._spring_idx)
+        e._apply_spring()
+        torch.testing.assert_close(e.spring_force[0],e.spring_force.new_tensor(expected),atol=.01,rtol=0.)
+    e.spring_force_rand.zero_()
     hard_limits = r.root_physx_view.get_dof_limits()[0,e._spring_idx].tolist()
     assert all(abs(low-lower)<1e-6 and abs(high-upper)<1e-6 for low,high in hard_limits)
     env.reset()
@@ -257,6 +296,7 @@ def main():
         neutral_hip_to_wheel_vectors_m=neutral_leg_vectors,forces_N=forces,
         mechanical_endpoint_checks=endpoint_checks,slider_hard_limits_m=hard_limits,
         constant_mode_total_effort_with_damping_N=damping_efforts,
+        seal_friction_N=seals,
         physics_steps=args.steps,max_dynamic_closure_mm=max_dynamic_error*1000,
         physics_dt_s=e.physics_dt,physics_hz=1./e.physics_dt,policy_hz=1./e.step_dt,
         decimation=cfg.decimation,dynamic_duration_s=args.steps*e.physics_dt,

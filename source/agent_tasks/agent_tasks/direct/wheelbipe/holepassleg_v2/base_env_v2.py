@@ -2159,10 +2159,15 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         if self.use_spring and self._spring_idx is not None:
             self.spring_force = torch.zeros(self.num_envs,len(self._spring_idx),dtype=torch.float,device=self.device)
             self.spring_force.fill_(self.cfg.spring_settings['constant_force'])
-            self.spring_force_rand = self.spring_force.clone()
+            # 首次复位前或关闭偏置采样时使用标称曲线。
+            self.spring_force_rand = torch.zeros_like(self.spring_force)
+            self.spring_seal_friction = torch.full_like(
+                self.spring_force, self.cfg.spring_settings.get("seal_friction_N", 0.0)
+            )
         else:
             self.spring_force = None
             self.spring_force_rand = None
+            self.spring_seal_friction = None
         if self.cfg.spring_settings['damping'] and self._spring_idx is not None:
             self.spring_stretch_damping = torch.zeros(self.num_envs,len(self._spring_idx),dtype=torch.float,device=self.device)
             self.spring_contract_damping = torch.zeros(self.num_envs,len(self._spring_idx),dtype=torch.float,device=self.device)
@@ -2707,6 +2712,15 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
 
     def _setup_scene(self):
         # add robot
+        for key in ("legs_act", "wheel"):
+            actuator = self.cfg.robot_cfg.actuators.get(key)
+            if hasattr(actuator, "step_ms"):
+                ms = self.cfg.sim.dt * 1000.
+                if abs(ms - round(ms)) > 1e-6 or round(ms) not in (1, 2, 4):
+                    raise ValueError("辨识执行器要求物理步长 1、2 或 4 ms")
+                actuator.step_ms = round(ms)
+                if key == "legs_act" and hasattr(actuator, "plant_ranges"):
+                    actuator.plant_ranges = dict(self.cfg.hip_plant_ranges) if self.cfg.events is not None else {}
         self.robot = Articulation(self.cfg.robot_cfg)
         self.scene.articulations["robot"] = self.robot
         self.contact_sensor = ContactSensor(self.cfg.contact_sensor)
@@ -2857,6 +2871,12 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         episode_time = self.episode_length_buf.to(dtype=torch.float) * self.step_dt
         predefined_reset_ground_zero_torque_mask = episode_time < self.predefined_reset_ground_zero_torque_until_time
         enable_mask = self.finish_init.clone() & ~predefined_reset_ground_zero_torque_mask
+        hips = self.robot.actuators.get("legs_act")
+        if hasattr(hips, "enabled"):
+            hips.enabled = enable_mask
+        wheel = self.robot.actuators.get("wheel")
+        if getattr(wheel, "use_pi", False):
+            wheel.enabled = enable_mask
         # if getattr(self.cfg, 'enable_standup_training', False):
         #     enable_mask = enable_mask & (self._standup_phase != 0)
         enable_env_ids = enable_mask.nonzero(as_tuple=False).squeeze(-1)

@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Author the independent gas-slider USD from prepare_holepassleg_v2.py output."""
 import json
+import sys
 from pathlib import Path
+
+V3 = "--v3" in sys.argv
+if V3:
+    sys.argv.remove("--v3")
 
 from isaaclab.app import AppLauncher
 app = AppLauncher(headless=True).app
@@ -18,16 +23,24 @@ def quat(q): return Gf.Quatf(float(q[0]), vec(q[1:]))
 
 
 def main():
-    doc = json.loads((OUT/"model.json").read_text())
+    name_root = "holepassleg_v3" if V3 else "holepassleg_v2"
+    output = OUT.parent / name_root
+    if V3:
+        from holepassleg_v3_frame import frame_model
+        doc = frame_model(OUT)
+        output.mkdir(exist_ok=True)
+        (output/"model.json").write_text(json.dumps(doc, indent=2)+"\n")
+    else:
+        doc = json.loads((OUT/"model.json").read_text())
     arrays = np.load(OUT/"model_data.npz")
-    path = OUT/"holepassleg_v2.usdc"
+    path = output / f"{name_root}.usdc"
     stage = Usd.Stage.CreateNew(str(path))
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.)
-    root = UsdGeom.Xform.Define(stage, "/holepassleg_v2")
+    root = UsdGeom.Xform.Define(stage, "/"+name_root)
     stage.SetDefaultPrim(root.GetPrim())
-    UsdGeom.Scope.Define(stage, "/holepassleg_v2/base_link")
-    parent = "/holepassleg_v2/base_link/"
+    UsdGeom.Scope.Define(stage, f"/{name_root}/base_link")
+    parent = f"/{name_root}/base_link/"
     for b in doc["bodies"]:
         xf = UsdGeom.Xform.Define(stage, parent+b["name"])
         xf.AddTranslateOp().Set(Gf.Vec3d(*b["position"]))
@@ -46,8 +59,10 @@ def main():
     lib = "/mesh_library"
     UsdGeom.Scope.Define(stage, lib)
     UsdGeom.Imageable(stage.GetPrimAtPath(lib)).CreateVisibilityAttr("invisible")
+    used = {g["mesh"] for g in doc["geoms"]}
     for key in arrays.files:
         if not key.startswith("v") or not key[1:].isdigit(): continue
+        if V3 and int(key[1:]) not in used: continue
         i=int(key[1:]);mesh=UsdGeom.Mesh.Define(stage,f"{lib}/mesh{i}")
         vertices=arrays[key];faces=arrays[f"f{i}"]
         mesh.CreatePointsAttr(vertices.tolist())
@@ -84,7 +99,14 @@ def main():
         cylinder.CreatePurposeAttr("guide")
         UsdPhysics.CollisionAPI.Apply(cylinder.GetPrim())
         inventory[name]=dict(radius=radius,width=float(hi[1]-lo[1]),center=center.tolist())
-    joints="/holepassleg_v2/joints/"
+    for i, plate in enumerate(doc.get("plates", [])):
+        cube = UsdGeom.Cube.Define(stage, f"{parent}base_link/frame_{i}")
+        cube.CreateSizeAttr(1.)
+        cube.AddTranslateOp().Set(Gf.Vec3d(*plate["center"]))
+        cube.AddScaleOp().Set(vec(plate["size"]))
+        UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
+        inventory["base_link"] += 1
+    joints=f"/{name_root}/joints/"
     UsdGeom.Scope.Define(stage,joints[:-1])
     for j in doc["joints"]:
         cls=UsdPhysics.PrismaticJoint if j["slide"] else UsdPhysics.RevoluteJoint
@@ -109,7 +131,7 @@ def main():
         joint.CreateExcludeFromArticulationAttr(True)
         joint.CreateCollisionEnabledAttr(False)
     stage.GetRootLayer().Save()
-    (OUT/"colliders.json").write_text(json.dumps(inventory,indent=2)+"\n")
+    (output/"colliders.json").write_text(json.dumps(inventory,indent=2)+"\n")
     print(f"USD written: {path}; {len(doc['bodies'])} bodies, {len(doc['joints'])} tree joints, {len(doc['closures'])} closures",flush=True)
 
 

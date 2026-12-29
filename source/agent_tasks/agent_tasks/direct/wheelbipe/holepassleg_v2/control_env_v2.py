@@ -93,7 +93,9 @@ class HolepassV2ControlEnv(HolepassV2TerrainEnv):
         self._apply_rough_height_offset_curriculum(self.robot._ALL_INDICES, force=True)
 
         self._wheel_link_idx, _ = self.robot.find_bodies(".*_wheel_link")
-        self._gimbal_yaw_link_idx, _ = self.robot.find_bodies("gimbal_yaw_link")
+        self._gimbal_yaw_link_idx = (
+            self.robot.find_bodies("gimbal_yaw_link")[0] if self._is_gimbal_enabled() else []
+        )
         self._guide_link_idx = []
         self._use_gimbal = self._is_gimbal_enabled()
         if self._use_gimbal:

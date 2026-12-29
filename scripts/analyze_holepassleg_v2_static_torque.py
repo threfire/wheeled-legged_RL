@@ -88,7 +88,8 @@ class Mechanism:
     def solve(self,length,angle,epsilon=1e-5):
         x=np.array([length,angle,length,angle]);s=self.state(x);j=self.derivatives(x,epsilon)
         springs=self.doc['spring']
-        force=400+200*np.clip((springs['q_max_m']-s['spring'])/springs['stroke_m'],0,1)
+        fraction=np.clip((springs['q_max_m']-s['spring'])/springs['stroke_m'],0,1)
+        force=springs['extended_force_N']+(springs['compressed_force_N']-springs['extended_force_N'])*fraction
         g=9.81;weight=self.mass*g
         y=s['contacts'][:,1]
         normal=np.array([weight*(s['com'][1]-y[1])/(y[0]-y[1]),0.])
@@ -137,10 +138,11 @@ def main():
     difference=float(np.max(np.abs(np.array(balanced['total_static_holding_torque_Nm'])-
                                    np.array(refined['total_static_holding_torque_Nm']))))
     if difference>1e-3:raise RuntimeError(f'Finite difference convergence failed: {difference}')
+    spring=mechanism.doc['spring']
     report=dict(method='Constrained virtual work; exact source closure IK; corrected chassis hip coordinates',
         assumptions=['Quasi-static; nominal CAD masses; gimbal at XML zero; no acceleration or joint friction',
                      'Both drive wheels support all weight, no guide/chassis ground contact',
-                     '400-600 N nominal spring curve; zero spring speed and zero random force bias',
+                     f"{spring['extended_force_N']:g}-{spring['compressed_force_N']:g} N nominal spring curve; zero spring speed and zero random force bias",
                      'Motor torque reported at output joint, not before gearbox'],
         upright_legs=straight,static_balanced_pose=balanced,
         derivative_convergence_max_torque_delta_Nm=difference)

@@ -191,7 +191,7 @@ def main():
         stroke_m=float(q_extended[0]-q_compressed[0]),
         q_min_m=float(q_compressed[0]), q_max_m=float(q_extended[0]),
         compressed_leg_length_m=MECHANICAL_LEG_RANGE_M[0], extended_leg_length_m=MECHANICAL_LEG_RANGE_M[1],
-        compressed_force_N=600., extended_force_N=400.,
+        compressed_force_N=650., extended_force_N=450.,
         reference="User hardware endpoints: leg 109.5 mm compressed / 397 mm extended; XML IK derives slider endpoints. V14 damping/randomization retained.",
         reset_q_min_m=tables[:,reset_mask,-1].min(axis=1).tolist(), reset_q_max_m=tables[:,reset_mask,-1].max(axis=1).tolist(),
         reset_rear_angle_range_rad=[float(tables[:,:,-2].min()),float(tables[:,:,-2].max())])

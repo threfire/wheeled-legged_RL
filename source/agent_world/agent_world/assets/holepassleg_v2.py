@@ -5,6 +5,7 @@ from pathlib import Path
 from isaaclab.actuators import IdealPDActuatorCfg
 
 from agent_world import AssetPath
+from .holepass_hip import identified_hip_actuator
 import isaaclab.sim as sim_utils
 from isaaclab.assets import ArticulationCfg
 
@@ -47,14 +48,14 @@ HolepassV2_CFG = ArticulationCfg(
     actuators={
         # Four leg drive joints.  The remaining leg joints are passive
         # mechanism joints.
-        "legs_act": IdealPDActuatorCfg(
+        "legs_act": identified_hip_actuator(IdealPDActuatorCfg(
             joint_names_expr=[".*_front1_joint", ".*_rear1_joint"],
-            stiffness=60.0,
-            damping=2.0,
+            stiffness=120.0,
+            damping=2.5,
             effort_limit=40.0,
             velocity_limit=17.0,
             armature=0.0158,
-        ),
+        )),
         "legs_inact": IdealPDActuatorCfg(
             joint_names_expr=[
                 ".*_front2_joint",
@@ -111,7 +112,7 @@ HolepassV2_CFG = ArticulationCfg(
 )
 
 HolepassV2_CFG.actuators["spring"] = IdealPDActuatorCfg(
-    joint_names_expr=[".*_gas_spring_slider"], stiffness=0.0, damping=50.0,
+    joint_names_expr=[".*_gas_spring_slider"], stiffness=0.0, damping=500.0,
     effort_limit=1000.0, velocity_limit=50.0, armature=.0001,
 )
 HolepassV2_CFG.actuators["spring_mount"] = IdealPDActuatorCfg(
