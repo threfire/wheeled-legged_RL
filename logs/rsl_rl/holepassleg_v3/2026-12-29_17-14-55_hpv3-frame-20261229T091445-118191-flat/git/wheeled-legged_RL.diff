@@ -1,0 +1,63 @@
+--- git status ---
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   logs/rsl_rl/holepassleg_v3/2026-12-29_15-13-15_hpv3-full-20261229T071305-96022-flat/events.out.tfevents.1798528653.gpufree-container.96038.0
+	modified:   scripts/start_holepassleg_v3_training.sh
+	modified:   source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	logs/rsl_rl/holepassleg_v3/2026-12-29_17-14-55_hpv3-frame-20261229T091445-118191-flat/
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/logs/rsl_rl/holepassleg_v3/2026-12-29_15-13-15_hpv3-full-20261229T071305-96022-flat/events.out.tfevents.1798528653.gpufree-container.96038.0 b/logs/rsl_rl/holepassleg_v3/2026-12-29_15-13-15_hpv3-full-20261229T071305-96022-flat/events.out.tfevents.1798528653.gpufree-container.96038.0
+index d7d99e7..19d1c30 100644
+Binary files a/logs/rsl_rl/holepassleg_v3/2026-12-29_15-13-15_hpv3-full-20261229T071305-96022-flat/events.out.tfevents.1798528653.gpufree-container.96038.0 and b/logs/rsl_rl/holepassleg_v3/2026-12-29_15-13-15_hpv3-full-20261229T071305-96022-flat/events.out.tfevents.1798528653.gpufree-container.96038.0 differ
+diff --git a/scripts/start_holepassleg_v3_training.sh b/scripts/start_holepassleg_v3_training.sh
+index 561925f..fe8f5a6 100644
+--- a/scripts/start_holepassleg_v3_training.sh
++++ b/scripts/start_holepassleg_v3_training.sh
+@@ -13,7 +13,14 @@ stage=${1:-flat}
+ parent=${2:-}
+ chain="$(date -u +%Y%m%dT%H%M%S)-$$"
+ case "$stage" in
+-    all|build|flat) [[ -z "$parent" ]] || { echo "该入口不加载父模型" >&2; exit 2; } ;;
++    all|build|flat)
++        if [[ $# -ge 2 ]]; then
++            [[ "$stage" == flat && "$HPV3_ASSET" == frame ]] ||
++                { echo "仅裸骨架 flat 支持指定起始权重" >&2; exit 2; }
++            expected=${parent##*/}
++            [[ "$expected" =~ ^model_[0-9]+_hpv3\.pt$ && -f "$parent" && -s "$parent" ]] ||
++                { echo "请传入有效的 V3 平地检查点路径，收到 $parent" >&2; exit 2; }
++        fi ;;
+     yaw|hland|prog|mjump)
+         [[ -s "$parent" ]] || { echo "请在第二个参数传入 V3 父模型路径" >&2; exit 2; } ;;
+     *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump] [父模型.pt]" >&2; exit 2 ;;
+diff --git a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+index 34927fd..9ac8a77 100644
+--- a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
++++ b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+@@ -17,7 +17,7 @@ bash scripts/start_holepassleg_v3_training.sh
+ 
+ | 阶段 | 父模型 | 目标文件 | 课程 |
+ |---|---|---|---|
+-| flat | 整车用 model_4000_hpv2.pt，裸骨架随机初始化 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
++| flat | 整车用 model_4000_hpv2.pt，裸骨架可指定 V3 平地权重，默认随机初始化 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
+ | yaw | model_4000_hpv3.pt | model_4500_yaw01.pt | 角速度平方误差权重 −0.1，线速度 −1 |
+ | hland | model_4500_yaw01.pt | model_5999_hland.pt | 高度阶跃、空中落地、高姿态收腿 |
+ | prog | model_5999_hland.pt | model_4000_prog.pt | 第 2200 轮引入原地跳，分三级提高目标 |
+@@ -30,6 +30,7 @@ prog 连续训练，2000 轮保留存档，无需人为中断。运动跳跃关
+ ## 资产与同步
+ 
+ 使用 `HPV3_ASSET=frame bash scripts/start_holepassleg_v3_training.sh` 可单独启动裸骨架训练。
++在命令后追加 `flat <V3平地检查点路径>` 可继承 Actor、Critic 和探索标准差，优化器和课程从第 0 轮重新开始。
+ 裸骨架首次启动自动生成 `usd_files/holepassleg_v3/holepassleg_v3.usdc`，`build` 可单独重建该资产。
+ 裸骨架保留 CAD 双腿、轮、气弹簧和髋电机。机架为四块简化板，质心估计在
+ 基座原点下方 28 mm，惯量按 310 × 320 × 136 mm 均质包络估算。

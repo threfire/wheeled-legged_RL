@@ -13,7 +13,14 @@ stage=${1:-flat}
 parent=${2:-}
 chain="$(date -u +%Y%m%dT%H%M%S)-$$"
 case "$stage" in
-    all|build|flat) [[ -z "$parent" ]] || { echo "该入口不加载父模型" >&2; exit 2; } ;;
+    all|build|flat)
+        if [[ $# -ge 2 ]]; then
+            [[ "$stage" == flat && "$HPV3_ASSET" == frame ]] ||
+                { echo "仅裸骨架 flat 支持指定起始权重" >&2; exit 2; }
+            expected=${parent##*/}
+            [[ "$expected" =~ ^model_[0-9]+_hpv3\.pt$ && -f "$parent" && -s "$parent" ]] ||
+                { echo "请传入有效的 V3 平地检查点路径，收到 $parent" >&2; exit 2; }
+        fi ;;
     yaw|hland|prog|mjump)
         [[ -s "$parent" ]] || { echo "请在第二个参数传入 V3 父模型路径" >&2; exit 2; } ;;
     *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump] [父模型.pt]" >&2; exit 2 ;;

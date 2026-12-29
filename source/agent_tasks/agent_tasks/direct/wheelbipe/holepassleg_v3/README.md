@@ -17,7 +17,7 @@ bash scripts/start_holepassleg_v3_training.sh
 
 | 阶段 | 父模型 | 目标文件 | 课程 |
 |---|---|---|---|
-| flat | 整车用 model_4000_hpv2.pt，裸骨架随机初始化 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
+| flat | 整车用 model_4000_hpv2.pt，裸骨架可指定 V3 平地权重，默认随机初始化 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
 | yaw | model_4000_hpv3.pt | model_4500_yaw01.pt | 角速度平方误差权重 −0.1，线速度 −1 |
 | hland | model_4500_yaw01.pt | model_5999_hland.pt | 高度阶跃、空中落地、高姿态收腿 |
 | prog | model_5999_hland.pt | model_4000_prog.pt | 第 2200 轮引入原地跳，分三级提高目标 |
@@ -30,6 +30,7 @@ prog 连续训练，2000 轮保留存档，无需人为中断。运动跳跃关�
 ## 资产与同步
 
 使用 `HPV3_ASSET=frame bash scripts/start_holepassleg_v3_training.sh` 可单独启动裸骨架训练。
+在命令后追加 `flat <V3平地检查点路径>` 可继承 Actor、Critic 和探索标准差，优化器和课程从第 0 轮重新开始。
 裸骨架首次启动自动生成 `usd_files/holepassleg_v3/holepassleg_v3.usdc`，`build` 可单独重建该资产。
 裸骨架保留 CAD 双腿、轮、气弹簧和髋电机。机架为四块简化板，质心估计在
 基座原点下方 28 mm，惯量按 310 × 320 × 136 mm 均质包络估算。
