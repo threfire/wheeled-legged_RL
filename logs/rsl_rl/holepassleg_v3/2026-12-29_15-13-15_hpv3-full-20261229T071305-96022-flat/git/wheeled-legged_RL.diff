@@ -1,0 +1,233 @@
+--- git status ---
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   scripts/start_holepassleg_v3_training.sh
+	modified:   source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+	modified:   source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/__init__.py
+	modified:   source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/env_cfg.py
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	source/agent_world/agent_world/assets/usd_files/holepassleg_v3/
+
+no changes added to commit (use "git add" and/or "git commit -a") 
+
+
+--- git diff ---
+diff --git a/scripts/start_holepassleg_v3_training.sh b/scripts/start_holepassleg_v3_training.sh
+index ecb0129..561925f 100644
+--- a/scripts/start_holepassleg_v3_training.sh
++++ b/scripts/start_holepassleg_v3_training.sh
+@@ -8,7 +8,7 @@ export PYTHONPATH="$root/source/agent_world:$root/source/agent_tasks:$root/sourc
+ lab=${ISAACLAB_SH:-/workspace/isaaclab/isaaclab.sh}
+ logs="$root/logs/rsl_rl/holepassleg_v3"
+ assets=source/agent_world/agent_world/assets/usd_files
+-usd="$assets/holepassleg_v3/holepassleg_v3.usdc"
++export HPV3_ASSET=${HPV3_ASSET:-full}
+ stage=${1:-flat}
+ parent=${2:-}
+ chain="$(date -u +%Y%m%dT%H%M%S)-$$"
+@@ -18,30 +18,43 @@ case "$stage" in
+         [[ -s "$parent" ]] || { echo "请在第二个参数传入 V3 父模型路径" >&2; exit 2; } ;;
+     *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump] [父模型.pt]" >&2; exit 2 ;;
+ esac
+-if [[ "$stage" == build || ! -s "$usd" || scripts/holepassleg_v3_frame.py -nt "$usd" ||
+-      scripts/build_holepassleg_v2_usd.py -nt "$usd" || "$assets/holepassleg_v2/model.json" -nt "$usd" ||
+-      "$assets/holepassleg_v2/model_data.npz" -nt "$usd" ]]; then
+-    "$lab" -p scripts/build_holepassleg_v2_usd.py --v3
+-    [[ -s "$usd" ]] || { echo "V3 USD 生成失败" >&2; exit 1; }
++if [[ "$stage" == build || "$HPV3_ASSET" == frame ]]; then
++    usd="$assets/holepassleg_v3/holepassleg_v3.usdc"
++    if [[ "$stage" == build || ! -s "$usd" || scripts/holepassleg_v3_frame.py -nt "$usd" ||
++          scripts/build_holepassleg_v2_usd.py -nt "$usd" || "$assets/holepassleg_v2/model.json" -nt "$usd" ||
++          "$assets/holepassleg_v2/model_data.npz" -nt "$usd" ]]; then
++        "$lab" -p scripts/build_holepassleg_v2_usd.py --v3
++        [[ -s "$usd" ]] || { echo "V3 USD 生成失败" >&2; exit 1; }
++    fi
++    if [[ "$stage" == build ]]; then exit 0; fi
++elif [[ "$HPV3_ASSET" == full ]]; then
++    usd="$assets/holepassleg_v2/holepassleg_v2.usdc"
++    [[ -s "$usd" ]] || { echo "缺少整车资产 $usd" >&2; exit 1; }
++    if [[ "$stage" == flat || "$stage" == all ]]; then
++        expected=model_4000_hpv2.pt
++        parent="$root/logs/rsl_rl/holepassleg_v2/2026-11-30_06-25_hpv2-250hz-16k-pre-rollerfix/$expected"
++    fi
++else
++    echo "HPV3_ASSET 仅支持 full 或 frame" >&2; exit 2
+ fi
+-if [[ "$stage" == build ]]; then exit 0; fi
++echo "V3 训练资产 $usd"
+ 
+ train_stage() {
+     local key=$1 suffix=$2 tag=$3 last=$4 count=$5
+     shift 5
+     if [[ "$stage" != all && "$stage" != "$key" ]]; then return; fi
+-    local run="hpv3-$chain-$key"
++    local run="hpv3-$HPV3_ASSET-$chain-$key"
+     local args=()
+-    if [[ "$key" != flat ]]; then
++    if [[ -n "$parent" ]]; then
+         [[ "${parent##*/}" == "$expected" && -s "$parent" ]] ||
+-            { echo "阶段 $key 需要 $expected，收到 $parent" >&2; exit 1; }
++            { echo "阶段 $key 需要有效的 $expected，收到 $parent" >&2; exit 1; }
+         args+=("--checkpoint=$parent")
+         if [[ "$key" == yaw ]]; then args+=(--resume_training --restore_adaptive_lr)
+-        else args+=(--resume_optimizer_only); fi
++        elif [[ "$key" != flat ]]; then args+=(--resume_optimizer_only); fi
+     fi
+     echo "V3 $key  父模型 ${parent:-无}  目标 model_${last}_$tag.pt"
+     "$lab" -p scripts/rsl_rl/train.py --headless --device="${DEVICE:-cuda:0}" \
+-        --task="Robotics-Dogleg-Holepass${suffix}-v3" --num_envs="${NUM_ENVS:-8192}" \
++        --task="Robotics-Dogleg-Holepass${suffix}-v3" --num_envs="${NUM_ENVS:-16384}" \
+         --seed=42 --experiment_name=holepassleg_v3 --run_name="$run" \
+         --checkpoint_tag="$tag" --max_iterations="$count" "${args[@]}" "$@"
+     local files=("$logs"/*_"$run"/"model_${last}_$tag.pt")
+diff --git a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+index 22359ce..34927fd 100644
+--- a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
++++ b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/README.md
+@@ -1,33 +1,37 @@
+-# Holepass-leg V3 裸骨架训练
++# Holepass-leg V3 整车与裸骨架训练
+ 
+ 在 Ubuntu 原有 Isaac Lab 环境的仓库根目录执行。默认使用
+-`/workspace/isaaclab/isaaclab.sh`、`cuda:0`、8192 个环境和 seed 42。
++`/workspace/isaaclab/isaaclab.sh`、`cuda:0`、16384 个环境和 seed 42。
+ 
+ ```bash
+ bash scripts/start_holepassleg_v3_training.sh
+ ```
+ 
+-首次启动自动构建独立的 `usd_files/holepassleg_v3/holepassleg_v3.usdc`。
++默认加载 `usd_files/holepassleg_v2/holepassleg_v2.usdc` 完整整车，标称约 21.1 kg，包含云台、上装和 8 个导轮。
++平地阶段从 `logs/rsl_rl/holepassleg_v2/2026-11-30_06-25_hpv2-250hz-16k-pre-rollerfix/model_4000_hpv2.pt`
++加载 Actor、Critic 和探索标准差，重新初始化优化器、学习率和课程计数。
+ 默认只训练第一阶段 `flat`，从第 0 轮到第 4000 轮，保存 `model_4000_hpv3.pt` 后停止。
+-只生成资产用 `build`，显式传入 `all` 才连续训练五阶段。日志位于
+-`logs/rsl_rl/holepassleg_v3/`，每次运行使用独立标识。首阶段随机初始化。
++显式传入 `all` 才连续训练五阶段。日志位于
++`logs/rsl_rl/holepassleg_v3/`，运行名以 `hpv3-full-` 或 `hpv3-frame-` 区分资产。
+ 后续阶段可单独运行，第二个参数传入下表中对应的 V3 父模型完整路径。
+ 
+ | 阶段 | 父模型 | 目标文件 | 课程 |
+ |---|---|---|---|
+-| flat | 无 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
++| flat | 整车用 model_4000_hpv2.pt，裸骨架随机初始化 | model_4000_hpv3.pt | 平衡、调高、速度跟踪 |
+ | yaw | model_4000_hpv3.pt | model_4500_yaw01.pt | 角速度平方误差权重 −0.1，线速度 −1 |
+ | hland | model_4500_yaw01.pt | model_5999_hland.pt | 高度阶跃、空中落地、高姿态收腿 |
+ | prog | model_5999_hland.pt | model_4000_prog.pt | 第 2200 轮引入原地跳，分三级提高目标 |
+ | mjump | model_4000_prog.pt | model_2500_mjump.pt | 20% 原地跳，第 1000 轮增加 10% 运动跳 |
+ 
+-各阶段保留网络、优化器和自适应学习率。yaw 从 4001 继续，其余新课程从 0 开始。
++从 yaw 阶段开始保留网络、优化器和自适应学习率。yaw 从 4001 继续，其余新课程从 0 开始。
+ V2 渐进阶段的首次启动记录缺失，V3 明确选用 hland 最后一轮。
+ prog 连续训练，2000 轮保留存档，无需人为中断。运动跳跃关闭台阶课程。
+ 
+ ## 资产与同步
+ 
+-保留 CAD 双腿、轮、气弹簧和髋电机。机架为四块简化板，质心估计在
++使用 `HPV3_ASSET=frame bash scripts/start_holepassleg_v3_training.sh` 可单独启动裸骨架训练。
++裸骨架首次启动自动生成 `usd_files/holepassleg_v3/holepassleg_v3.usdc`，`build` 可单独重建该资产。
++裸骨架保留 CAD 双腿、轮、气弹簧和髋电机。机架为四块简化板，质心估计在
+ 基座原点下方 28 mm，惯量按 310 × 320 × 136 mm 均质包络估算。
+ 双腿含轮约 4.211 kg，基座含髋约 6.539 kg。启动时只随机化机架质量，
+ 整机 10.5～11 kg。继续使用 V2 的质心扰动和执行器随机化。
+@@ -37,4 +41,4 @@ prog 连续训练，2000 轮保留存档，无需人为中断。运动跳跃关
+ `holepass_hip.py`、`holepass_wheel.py`、`holepass_wheel_params.py`。
+ 共用 `usd_files/holepassleg_v2/model.json` 和 `model_data.npz` 的腿部 CAD、网格和 IK。
+ 无需 Windows 仿真目录。保留髋 H 响应模型和左右轮独立 PI，气弹簧标称
+-450～650 N、500 N·s/m、40 N，无主动前馈。
++推力 450～650 N、阻尼 50 N·s/m（随机化范围 40～60 N·s/m）、密封摩擦力 40 N，无主动前馈。
+diff --git a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/__init__.py b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/__init__.py
+index 08c33f0..4f76372 100644
+--- a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/__init__.py
++++ b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/__init__.py
+@@ -1,4 +1,4 @@
+-"""裸骨架训练任务，与 V2 共享控制器、奖励与课程实现。"""
++"""V3 整车与裸骨架训练任务，与 V2 共享控制器、奖励与课程实现。"""
+ import gymnasium as gym
+ 
+ for suffix, environment, config in (
+diff --git a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/env_cfg.py b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/env_cfg.py
+index a821b5a..6391909 100644
+--- a/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/env_cfg.py
++++ b/source/agent_tasks/agent_tasks/direct/wheelbipe/holepassleg_v3/env_cfg.py
+@@ -1,4 +1,6 @@
+-"""在各阶段完成 V2 辨识执行器配置之后，切换到裸骨架。"""
++"""V3 默认使用完整整车，HPV3_ASSET=frame 选择裸骨架。"""
++import os
++
+ from isaaclab.utils import configclass
+ from agent_world.assets.holepassleg_v2 import ASSET_DIR, MODEL
+ from ..holepassleg_v2.env_cfg import HolepassV2FlatEnvCfg
+@@ -13,18 +15,24 @@ class RunnerCfg(HolepassV2PPORunnerCfg):
+     experiment_name = "holepassleg_v3"
+ 
+ 
+-def _frame(cfg):
++def _configure_robot(cfg):
+     spring = cfg.spring_settings
+-    if (spring["linear_down"], spring["linear_up"], spring["seal_friction_N"],
+-            cfg.robot_cfg.actuators["spring"].damping) != (450., 650., 40., 500.):
++    if (spring["linear_down"], spring["linear_up"], spring["seal_friction_N"]) != (450., 650., 40.):
+         raise ValueError("请先同步 Real2Sim 校准后的 V2 资产、气弹簧和训练配置")
+     if not (cfg.use_identified_wheels and cfg.use_wheel_pi and cfg.use_wheel_vel_control):
+         raise ValueError("V3 需要辨识轮端模型及 PI 速度控制")
++    robot = cfg.robot_cfg.copy()
++    robot.actuators["spring"].damping = 50.0
++    cfg.robot_cfg = robot
++    asset = os.environ.get("HPV3_ASSET", "full")
++    if asset == "full":
++        return
++    if asset != "frame":
++        raise ValueError("HPV3_ASSET 仅支持 full 或 frame")
+     cfg.use_gimbal = False
+     cfg.gimbal_yaw_name = []
+     cfg.gimbal_pitch_name = []
+     cfg.chassis_roller_body_names = ()
+-    robot = cfg.robot_cfg.copy()
+     robot.spawn.usd_path = str(ASSET_DIR.parent / "holepassleg_v3" / "holepassleg_v3.usdc")
+     for group in ("gimbal_yaw", "gimbal_pitch", "passive"):
+         del robot.actuators[group]
+@@ -34,7 +42,6 @@ def _frame(cfg):
+     }
+     if len(robot.init_state.joint_pos) != 18:
+         raise ValueError("裸骨架应包含两侧各 9 个树形关节")
+-    cfg.robot_cfg = robot
+     if cfg.events is not None:
+         cfg.events.gimbal_joint_frictions = None
+         # 保留 CAD 腿轮质量，质量不确定性集中在机架，避免超出整机范围。
+@@ -51,25 +58,25 @@ def _frame(cfg):
+ class FlatCfg(HolepassV2FlatEnvCfg):
+     def __post_init__(self):
+         super().__post_init__()
+-        _frame(self)
++        _configure_robot(self)
+ 
+ 
+ @configclass
+ class HeightCfg(HolepassV2HeightResponseEnvCfg):
+     def __post_init__(self):
+         super().__post_init__()
+-        _frame(self)
++        _configure_robot(self)
+ 
+ 
+ @configclass
+ class ProgressiveCfg(HolepassV2ProgressivePretrainingEnvCfg):
+     def __post_init__(self):
+         super().__post_init__()
+-        _frame(self)
++        _configure_robot(self)
+ 
+ 
+ @configclass
+ class MovingCfg(HolepassV2MovingJumpEnvCfg):
+     def __post_init__(self):
+         super().__post_init__()
+-        _frame(self)
++        _configure_robot(self)

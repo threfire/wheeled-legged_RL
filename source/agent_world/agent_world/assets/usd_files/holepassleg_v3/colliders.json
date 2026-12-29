@@ -1,0 +1,37 @@
+{
+  "base_link": 12,
+  "left_front1_link": 9,
+  "left_rear1_link": 11,
+  "left_rear2_link": 5,
+  "left_front2_link": 27,
+  "left_gas_spring_rear_link": 1,
+  "left_gas_spring_front_link": 1,
+  "left_front3_link": 10,
+  "left_front4_link": 8,
+  "right_front1_link": 9,
+  "right_rear1_link": 10,
+  "right_rear2_link": 6,
+  "right_front2_link": 27,
+  "right_gas_spring_rear_link": 1,
+  "right_gas_spring_front_link": 1,
+  "right_front3_link": 10,
+  "right_front4_link": 8,
+  "left_wheel_link": {
+    "radius": 0.06,
+    "width": 0.030000001897489314,
+    "center": [
+      0.0,
+      0.022999999683190886,
+      0.0
+    ]
+  },
+  "right_wheel_link": {
+    "radius": 0.06,
+    "width": 0.03000000223220161,
+    "center": [
+      0.0,
+      -0.022999999515843177,
+      0.0
+    ]
+  }
+}

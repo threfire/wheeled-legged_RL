@@ -6,6 +6,9 @@ __pycache__/
 # Training outputs / logs
 outputs/*
 logs/*
+!/logs/rsl_rl/
+/logs/rsl_rl/*
+!/logs/rsl_rl/holepassleg_v3/
 pretrained/*
 
 # Machine-local Windows MuJoCo deployment

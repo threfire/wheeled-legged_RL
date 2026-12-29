@@ -8,7 +8,7 @@ export PYTHONPATH="$root/source/agent_world:$root/source/agent_tasks:$root/sourc
 lab=${ISAACLAB_SH:-/workspace/isaaclab/isaaclab.sh}
 logs="$root/logs/rsl_rl/holepassleg_v3"
 assets=source/agent_world/agent_world/assets/usd_files
-usd="$assets/holepassleg_v3/holepassleg_v3.usdc"
+export HPV3_ASSET=${HPV3_ASSET:-full}
 stage=${1:-flat}
 parent=${2:-}
 chain="$(date -u +%Y%m%dT%H%M%S)-$$"
@@ -18,30 +18,43 @@ case "$stage" in
         [[ -s "$parent" ]] || { echo "请在第二个参数传入 V3 父模型路径" >&2; exit 2; } ;;
     *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump] [父模型.pt]" >&2; exit 2 ;;
 esac
-if [[ "$stage" == build || ! -s "$usd" || scripts/holepassleg_v3_frame.py -nt "$usd" ||
-      scripts/build_holepassleg_v2_usd.py -nt "$usd" || "$assets/holepassleg_v2/model.json" -nt "$usd" ||
-      "$assets/holepassleg_v2/model_data.npz" -nt "$usd" ]]; then
-    "$lab" -p scripts/build_holepassleg_v2_usd.py --v3
-    [[ -s "$usd" ]] || { echo "V3 USD 生成失败" >&2; exit 1; }
+if [[ "$stage" == build || "$HPV3_ASSET" == frame ]]; then
+    usd="$assets/holepassleg_v3/holepassleg_v3.usdc"
+    if [[ "$stage" == build || ! -s "$usd" || scripts/holepassleg_v3_frame.py -nt "$usd" ||
+          scripts/build_holepassleg_v2_usd.py -nt "$usd" || "$assets/holepassleg_v2/model.json" -nt "$usd" ||
+          "$assets/holepassleg_v2/model_data.npz" -nt "$usd" ]]; then
+        "$lab" -p scripts/build_holepassleg_v2_usd.py --v3
+        [[ -s "$usd" ]] || { echo "V3 USD 生成失败" >&2; exit 1; }
+    fi
+    if [[ "$stage" == build ]]; then exit 0; fi
+elif [[ "$HPV3_ASSET" == full ]]; then
+    usd="$assets/holepassleg_v2/holepassleg_v2.usdc"
+    [[ -s "$usd" ]] || { echo "缺少整车资产 $usd" >&2; exit 1; }
+    if [[ "$stage" == flat || "$stage" == all ]]; then
+        expected=model_4000_hpv2.pt
+        parent="$root/logs/rsl_rl/holepassleg_v2/2026-11-30_06-25_hpv2-250hz-16k-pre-rollerfix/$expected"
+    fi
+else
+    echo "HPV3_ASSET 仅支持 full 或 frame" >&2; exit 2
 fi
-if [[ "$stage" == build ]]; then exit 0; fi
+echo "V3 训练资产 $usd"
 
 train_stage() {
     local key=$1 suffix=$2 tag=$3 last=$4 count=$5
     shift 5
     if [[ "$stage" != all && "$stage" != "$key" ]]; then return; fi
-    local run="hpv3-$chain-$key"
+    local run="hpv3-$HPV3_ASSET-$chain-$key"
     local args=()
-    if [[ "$key" != flat ]]; then
+    if [[ -n "$parent" ]]; then
         [[ "${parent##*/}" == "$expected" && -s "$parent" ]] ||
-            { echo "阶段 $key 需要 $expected，收到 $parent" >&2; exit 1; }
+            { echo "阶段 $key 需要有效的 $expected，收到 $parent" >&2; exit 1; }
         args+=("--checkpoint=$parent")
         if [[ "$key" == yaw ]]; then args+=(--resume_training --restore_adaptive_lr)
-        else args+=(--resume_optimizer_only); fi
+        elif [[ "$key" != flat ]]; then args+=(--resume_optimizer_only); fi
     fi
     echo "V3 $key  父模型 ${parent:-无}  目标 model_${last}_$tag.pt"
     "$lab" -p scripts/rsl_rl/train.py --headless --device="${DEVICE:-cuda:0}" \
-        --task="Robotics-Dogleg-Holepass${suffix}-v3" --num_envs="${NUM_ENVS:-8192}" \
+        --task="Robotics-Dogleg-Holepass${suffix}-v3" --num_envs="${NUM_ENVS:-16384}" \
         --seed=42 --experiment_name=holepassleg_v3 --run_name="$run" \
         --checkpoint_tag="$tag" --max_iterations="$count" "${args[@]}" "$@"
     local files=("$logs"/*_"$run"/"model_${last}_$tag.pt")

@@ -1,4 +1,4 @@
-"""裸骨架训练任务，与 V2 共享控制器、奖励与课程实现。"""
+"""V3 整车与裸骨架训练任务，与 V2 共享控制器、奖励与课程实现。"""
 import gymnasium as gym
 
 for suffix, environment, config in (
