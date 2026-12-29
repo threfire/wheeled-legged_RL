@@ -19,15 +19,21 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
-import mujoco
-import mujoco.viewer
+from mujoco.viewer import launch_passive
+from wheel_drive import WheelDrive
 import numpy as np
 from keyboard_teleop import KeyboardTeleop, load_keyboard_parameters
 
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "mjcf" / "holepassleg_v2_map.xml"
+sys.path.insert(0, str(ROOT.parent))
+from RMUL2027_Arena import runtime as mujoco
+
+ROBOT_DIR = (ROOT.parent / "mujoco_3v3_deployment" / "src" / "resources"
+             / "robot_descriptions" / "holepassleg_v2")
+MODEL_PATH = ROBOT_DIR / "mjcf" / "holepassleg_v2_map.xml"
 DEFAULT_ONNX_PATH = (
     ROOT.parent
     / "mujoco_3v3_deployment"
@@ -38,6 +44,12 @@ DEFAULT_ONNX_PATH = (
     / "parallel"
     / "holepassleg-v2-2500-mjump.onnx"
 )
+HIP_PARAMS_PATH = (ROOT.parent / "source" / "agent_world" / "agent_world" / "assets"
+                   / "hip_identified_params.json")
+HIP_PARAMS = json.loads(HIP_PARAMS_PATH.read_text(encoding="utf-8"))
+HIP_KP = float(HIP_PARAMS["pd"]["kp_Nm_per_rad"])
+HIP_KD = float(HIP_PARAMS["pd"]["kd_Nm_s_per_rad"])
+HIP_JOINT_PARAMS = HIP_PARAMS["joints"]
 POLICY_SOURCE = ROOT / "policy" / "policy.c"
 POLICY_HEADER = ROOT / "policy" / "policy.h"
 BUILD_DIR = Path(tempfile.gettempdir()) / "holepassleg_v2_windows_policy"
@@ -280,29 +292,190 @@ class JumpPortMonitor:
             self.file.close()
 
 
-def check_symmetric_leg_mapping() -> tuple[np.ndarray, np.ndarray]:
-    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
-    enable_leg_self_collision(model)
+def remove_subtrees(root, prefixes):
+    base = root.find(".//body[@name='base_link']")
+    joints = list(base.iter("joint"))
+    removed = set()
+    for body in base.findall("body"):
+        if body.get("name").startswith(prefixes):
+            removed.update(e.get("name") for e in body.iter() if e.get("name"))
+            base.remove(body)
+    for group in (root.find("contact"), root.find("equality")):
+        for pair in list(group):
+            if removed.intersection(pair.attrib.values()):
+                group.remove(pair)
+    # 首个自由关节占七项，之后是机器人单轴关节和弹丸自由关节。
+    skip = {7+i for i, j in enumerate(joints) if j.get("name") in removed}
+    for key in root.findall("keyframe/key"):
+        key.set("qpos", " ".join(v for i,v in enumerate(key.get("qpos").split()) if i not in skip))
+    return base
+
+
+def strip_armor_and_gimbal(root, armor_mass):
+    """装甲已并入底盘惯性，按四面等质量点估算扣除量。"""
+    base = remove_subtrees(root, ("yaw_",))
+    for geom in base.findall("geom"):
+        if "装甲板" in geom.get("name", ""):
+            base.remove(geom)
+    inertial = base.find("inertial")
+    mass = float(inertial.get("mass"))
+    center = np.fromstring(inertial.get("pos"), sep=" ")
+    xx, yy, zz, xy, xz, yz = np.fromstring(inertial.get("fullinertia"), sep=" ")
+    inertia = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
+    # 取模块和支架之间的近似重心，坐标单位为米。
+    points = np.array([[.25, 0, -.01], [-.25, 0, -.01], [0, .25, 0], [0, -.25, 0]])
+    new_mass = mass - len(points) * armor_mass
+    if not math.isfinite(armor_mass) or armor_mass <= 0 or new_mass <= 0:
+        raise ValueError("请检查单面装甲组件质量")
+    new_center = (mass * center - armor_mass * points.sum(axis=0)) / new_mass
+
+    def shift(p):
+        return np.eye(3) * (p @ p) - np.outer(p, p)
+
+    inertia += mass * shift(center) - new_mass * shift(new_center)
+    inertia -= armor_mass * sum(shift(p) for p in points)
+    principal = np.linalg.eigvalsh(inertia)
+    if principal[0] <= 0 or principal[2] > principal[0] + principal[1]:
+        raise ValueError("扣除装甲后的惯量不合理，请检查装甲质量")
+    inertial.set("mass", str(new_mass))
+    inertial.set("pos", " ".join(map(str, new_center)))
+    inertial.set("fullinertia", " ".join(map(str, inertia[[0,1,2,0,0,1], [0,1,2,1,2,2]])))
+
+
+def simplify_frame(root, mass):
+    """保留双腿及四台髋电机，按指定整机质量估算骨架惯性。"""
+    base = remove_subtrees(root, ("chassis_roller_", "feeder_", "yaw_"))
+    for geom in base.findall("geom"):
+        if "8009p" not in geom.get("name", ""):
+            base.remove(geom)
+    for y in (-.155, .155):
+        ET.SubElement(base, "geom", type="box", size=".155 .005 .068",
+                      pos=f"0 {y} -.028", rgba=".42 .46 .5 1", contype="1", conaffinity="14")
+    for z in (-.09, .034):
+        ET.SubElement(base, "geom", type="box", size=".136 .15 .004",
+                      pos=f"0 0 {z}", rgba=".12 .14 .16 1", contype="1", conaffinity="14")
+    inertial = base.find("inertial")
+    m = mass - sum(float(i.get("mass")) for i in base.iter("inertial") if i is not inertial)
+    if not math.isfinite(m) or m <= 0:
+        raise ValueError("骨架版整机质量必须大于双腿总质量")
+    inertial.attrib.clear()
+    # 以髋轴平面为质心，按均匀长方体估算。
+    x, y, z = .31, .32, .136
+    inertial.attrib.update(pos="0 0 -.028", mass=str(m), diaginertia=" ".join(
+        str(m*(a*a+b*b)/12) for a,b in ((y,z),(x,z),(x,y))))
+
+
+def load_scene(no_balls=False, frame_mass=None, armor_mass=None):
+    if not no_balls and frame_mass is None and armor_mass is None:
+        model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
+    else:
+        # The map generator appends free balls after all robot joints.
+        root = ET.parse(MODEL_PATH).getroot()
+        world = root.find("worldbody")
+        if frame_mass is not None:
+            simplify_frame(root, frame_mass)
+        elif armor_mass is not None:
+            strip_armor_and_gimbal(root, armor_mass)
+        balls = [b for b in world.findall("body") if no_balls and b.get("name", "").startswith("rm_ball_")]
+        for ball in balls:
+            world.remove(ball)
+        if balls:
+            for key in root.findall("keyframe/key"):
+                key.set("qpos", " ".join(key.get("qpos").split()[:-7 * len(balls)]))
+        root.find("compiler").set("meshdir", str(MODEL_PATH.parent / "meshes"))
+        # 字符串 MJCF 没有源文件目录，场地引用须从原始地图文件解析。
+        for include in root.findall("include"):
+            include.set("file", (MODEL_PATH.parent / include.get("file")).resolve().as_posix())
+        model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+    for name, params in HIP_JOINT_PARAMS.items():
+        joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
+        if joint_id < 0:
+            raise RuntimeError(f"MuJoCo model is missing identified hip joint {name}")
+        dof = int(model.jnt_dofadr[joint_id])
+        # The identified value is the residual armature after the CAD link
+        # inertia has been accounted for. Replace the MJCF default instead of
+        # adding it again, otherwise the motor inertia is double counted.
+        model.dof_armature[dof] = float(params["added_armature_kg_m2"])
+        model.dof_damping[dof] += float(params["viscous_friction_Nm_s_per_rad"])
+        model.dof_frictionloss[dof] += float(params["coulomb_friction_Nm"])
+    if frame_mass is not None:
+        print(f"Bare frame: {model.body('base_link').subtreemass[0]:.3f} kg")
+    elif armor_mass is not None:
+        print(f"Chassis only: {model.body('base_link').subtreemass[0]:.3f} kg")
+    return model
+
+
+class HipResponse:
+    """H 模型。延迟后的指令在一步中分两段保持，返回整步的平均力矩。"""
+
+    def __init__(self, dt, delay, tau):
+        if not (math.isfinite(dt) and dt > 0 and math.isfinite(delay) and delay >= 0
+                and math.isfinite(tau) and tau > 0):
+            raise ValueError("无效的髋执行器步长、延迟或时间常数")
+        steps = math.floor(delay / dt)
+        self.fraction = delay / dt - steps
+        self.ratio = tau / dt
+        self.first = -math.expm1(-self.fraction / self.ratio)
+        self.second = -math.expm1(-(1.0 - self.fraction) / self.ratio)
+        self.history = deque(maxlen=steps + 2)
+        self.reset()
+
+    def reset(self):
+        self.history.clear()
+        self.history.extend([0.0] * self.history.maxlen)
+        self.end = 0.0
+
+    def step(self, command):
+        self.history.append(command)
+        prev, now = self.history[0], self.history[1]
+        start = self.end
+        self.end += self.first * (prev - self.end)
+        self.end += self.second * (now - self.end)
+        # 对 tau * dy/dt + y = u 积分，状态保存终值，施力使用积分均值。
+        return now + self.fraction * (prev - now) - self.ratio * (self.end - start)
+
+
+class HipDrive:
+    def __init__(self, model):
+        xml = ET.parse(ROBOT_DIR / "xacro" / "ros2control.xacro")
+        rows = {node.attrib["joint"]: node.attrib
+                for node in xml.findall(".//{http://www.ros.org/wiki/xacro}drive_joint")}
+        self.joints = joint_addresses(model, LEG_NAMES)
+        self.axes = [HipResponse(model.opt.timestep, float(rows[name]["delay_s"]),
+                                 float(rows[name]["tau_s"])) for name in LEG_NAMES]
+        self.active = False
+
+    def reset(self):
+        if self.active:
+            for axis in self.axes:
+                axis.reset()
+            self.active = False
+
+    def apply(self, data, targets):
+        self.active = True
+        for i, (qpos, dof) in enumerate(self.joints):
+            torque = HIP_KP * (float(targets[i]) - data.qpos[qpos]) - HIP_KD * data.qvel[dof]
+            data.qfrc_applied[dof] = self.axes[i].step(clamp(torque, -40.0, 40.0))
+
+
+def check_symmetric_leg_mapping(no_balls=False, frame_mass=None, armor_mass=None) -> tuple[np.ndarray, np.ndarray]:
+    model = load_scene(no_balls, frame_mass, armor_mass)
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key("holepassleg_v2_neutral").id)
     mujoco.mj_forward(model, data)
-    leg = joint_addresses(model, LEG_NAMES)
-    springs = joint_addresses(model, SPRING_NAMES)
+    hips = HipDrive(model)
+    springs = GasSprings(model)
     targets = 0.5 * np.array((0.5, -0.5, 0.5, -0.5))
     for _ in range(1000):
-        for index, (qpos, dof) in enumerate(leg):
-            data.qfrc_applied[dof] = clamp(
-                60.0 * (targets[index] - data.qpos[qpos]) - 2.0 * data.qvel[dof], -40.0, 40.0)
-        for qpos, dof in springs:
-            position = clamp(float(data.qpos[qpos]), -0.0018239155, 0.0675470485)
-            ratio = (position + 0.0018239155) / 0.069371
-            data.qfrc_applied[dof] = 600.0 - 200.0 * ratio - 50.0 * data.qvel[dof]
+        hips.apply(data, targets)
+        springs.apply(data)
         mujoco.mj_step(model, data)
     base_id = model.body("base_link").id
     base_rotation = data.xmat[base_id].reshape(3, 3)
+    # CAD 轮体原点偏离转轴，会随轮子自转。与 IDLE 行程检查统一取轮轴锚点。
     wheel_offsets = np.array([
-        base_rotation.T @ (data.xpos[model.body(f"{side}_wheel_link").id] - data.xpos[base_id])
-        for side in ("left", "right")
+        base_rotation.T @ (data.joint(name).xanchor - data.xpos[base_id])
+        for name in WHEEL_NAMES
     ])
     difference = wheel_offsets[0, (0, 2)] - wheel_offsets[1, (0, 2)]
     if np.max(np.abs(difference)) > 0.02:
@@ -310,6 +483,17 @@ def check_symmetric_leg_mapping() -> tuple[np.ndarray, np.ndarray]:
             "Symmetric policy leg commands produced asymmetric wheel positions; check policy joint order"
         )
     return wheel_offsets[:, (0, 2)], difference
+
+
+class DirectYaw:
+    """无云台时直接使用底盘角速度指令。"""
+    chassis_yaw_command = 0.
+
+    def reset(self, data):
+        self.chassis_yaw_command = 0.
+
+    def apply(self, data, yaw_command=0.):
+        self.chassis_yaw_command = yaw_command
 
 
 class GimbalController:
@@ -407,51 +591,79 @@ class GimbalController:
         return self.chassis_yaw_command
 
 
-LEG_COLLISION_BODIES = (
-    "left_thigh_link", "left_calf_link", "left_ternary_link", "left_coupler_link",
-    "left_upper_link", "left_rocker_link", "left_gas_spring_front_link",
-    "left_gas_spring_rear_link", "left_wheel_link",
-    "right_thigh_link", "right_calf_link", "right_ternary_link", "right_coupler_link",
-    "right_upper_link", "right_rocker_link", "right_gas_spring_front_link",
-    "right_gas_spring_rear_link", "right_wheel_link",
-)
+class GasSprings:
+    """Use the same passive force curve and damping as the ROS deployment."""
+
+    def __init__(self, model):
+        self.joints = joint_addresses(model, SPRING_NAMES)
+        hardware = ET.parse(ROBOT_DIR / "xacro" / "ros2control.xacro").find(".//hardware")
+        params = {node.get("name"): node.text for node in hardware.iter("param")}
+        self.low = float(params["gas_spring_q_min"])
+        self.high = float(params["gas_spring_q_max"])
+        self.force = float(params["gas_spring_force_at_q_min"])
+        self.slope = (float(params["gas_spring_force_at_q_max"]) - self.force) / (self.high - self.low)
+        self.damping = float(params["gas_spring_manual_viscous_damping"])
+        self.friction = float(params["gas_spring_manual_static_friction"])
+        self.velocity_epsilon = float(params["gas_spring_manual_velocity_epsilon"])
+        if self.friction < 0 or self.velocity_epsilon <= 0:
+            raise ValueError("气弹簧密封摩擦须非负，平滑速度须为正")
+        for name in SPRING_NAMES:
+            joint = model.joint(name)
+            if not joint.limited[0] or not np.allclose(joint.range, (self.low, self.high)):
+                raise ValueError(f"{name} 的 MJCF 行程与气弹簧配置不一致")
+
+    def apply(self, data):
+        for qpos, dof in self.joints:
+            position = clamp(float(data.qpos[qpos]), self.low, self.high)
+            velocity = data.qvel[dof]
+            data.qfrc_applied[dof] = (
+                self.force + self.slope * (position - self.low) - self.damping * velocity
+                - self.friction * math.tanh(velocity / self.velocity_epsilon)
+            )
 
 
-def enable_leg_self_collision(model) -> int:
-    """Enable leg-link contacts and reject models with collision filters."""
-    if int(model.nexclude) != 0:
-        raise RuntimeError(
-            f"MJCF contains {int(model.nexclude)} explicit contact exclusions; "
-            "leg self-collision requires an exclusion-free model."
-        )
-    filter_parent_bit = int(mujoco.mjtDisableBit.mjDSBL_FILTERPARENT)
-    if not (int(model.opt.disableflags) & filter_parent_bit):
-        raise RuntimeError(
-            "MJCF still filters contacts between parent and child bodies; "
-            "disable filterparent to enable connected leg-link contacts."
-        )
-    body_ids = {model.body(name).id for name in LEG_COLLISION_BODIES}
-    changed = 0
-    for geom_id in range(model.ngeom):
-        if int(model.geom_bodyid[geom_id]) in body_ids:
-            # All robot geoms use contype=1, conaffinity=2 in the source MJCF.
-            # Add bit 1 at the geom and body levels so broadphase and narrowphase
-            # both admit robot-to-robot contacts.
-            model.geom_conaffinity[geom_id] |= 1
-            changed += 1
-    for body_id in body_ids:
-        model.body_conaffinity[body_id] |= 1
-    if changed == 0:
-        raise RuntimeError("MJCF 中没有找到腿部连杆碰撞网格。")
-    return changed
+def apply_idle(data, springs):
+    # Release all motors, including wheel velocity feedback and gimbal PD.
+    data.qfrc_applied.fill(0.0)
+    springs.apply(data)
 
 
-def run_headless_smoke() -> None:
+def check_idle_travel(model, data, springs):
+    """Measure actual hip-to-wheel travel in each leg plane after motor release."""
+    hips = [data.joint(f"{side}_front1_joint") for side in ("left", "right")]
+    wheels = [data.joint(name) for name in WHEEL_NAMES]
+    motors = LEG_NAMES + WHEEL_NAMES
+    if mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "yaw_joint") >= 0:
+        motors += ("pitch_joint", "yaw_joint")
+    motor_dofs = [d for _, d in joint_addresses(model, motors)]
+    lengths = []
+    sliders = []
+    start = float(data.time)
+    for _ in range(round(5.0 / PHYSICS_DT)):
+        apply_idle(data, springs)
+        if np.any(data.qfrc_applied[motor_dofs]):
+            raise RuntimeError("IDLE 仍有电机力矩")
+        mujoco.mj_step(model, data)
+        for hip, wheel in zip(hips, wheels):
+            delta = wheel.xanchor - hip.xanchor
+            lengths.append(np.linalg.norm(delta - hip.xaxis * (delta @ hip.xaxis)))
+        sliders.extend(float(data.qpos[q]) for q, _ in springs.joints)
+    bounds = np.array([np.min(lengths), np.max(lengths), np.min(sliders), np.max(sliders)])
+    print("IDLE 5 s: leg %.3f..%.3f mm, slider %.3f..%.3f mm" % tuple(bounds * 1000))
+    if not np.isfinite(bounds).all() or data.time < start + 4.99:
+        raise RuntimeError("IDLE 仿真失稳")
+    # Allow 1 mm of transient compliance at the MuJoCo soft stops.
+    if (bounds[0] < 0.1095 - 0.001 or bounds[1] > 0.397 + 0.001
+            or bounds[2] < springs.low - 0.001 or bounds[3] > springs.high + 0.001):
+        raise RuntimeError("IDLE 腿长或气弹簧行程越界超过 1 mm")
+
+
+def run_headless_smoke(policy_backend, onnx_model, no_balls=False, legacy=False, frame_mass=None, armor_mass=None) -> None:
     if LEG_NAMES != (
         "left_front1_joint", "left_rear1_joint", "right_front1_joint", "right_rear1_joint"
     ):
         raise RuntimeError("Policy leg observation and action order differs from Holepass-v2 training")
-    symmetric_wheels, _ = check_symmetric_leg_mapping()
+    symmetric_wheels, _ = check_symmetric_leg_mapping(no_balls, frame_mass, armor_mass)
     source_parameters = load_keyboard_parameters()
     if source_parameters["control_mode"] != 1 or not source_parameters["use_rate_in_continuous_mode"]:
         raise RuntimeError("Keyboard teleop YAML did not load the deployment continuous-control settings")
@@ -527,18 +739,21 @@ def run_headless_smoke() -> None:
         if json.loads(received.decode("utf-8"))["state"] != continuous.state:
             raise RuntimeError("Separate-terminal keyboard UDP command transport failed")
 
-    library = build_policy()
-    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
-    enable_leg_self_collision(model)
+    library = build_policy() if policy_backend == "c" else None
+    onnx_policy = build_onnx_policy(onnx_model) if policy_backend == "onnx" else None
+    model = load_scene(no_balls, frame_mass, armor_mass)
     model.opt.timestep = PHYSICS_DT
+    drive = WheelDrive(model, WHEEL_NAMES, legacy)
+    hips = HipDrive(model)
+    print("Wheel drive:", "legacy P" if drive.legacy else "identified PI | 1 kHz | 20 A")
     data = mujoco.MjData(model)
     neutral_key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, "holepassleg_v2_neutral")
     mujoco.mj_resetDataKeyframe(model, data, neutral_key)
     mujoco.mj_forward(model, data)
     leg = joint_addresses(model, LEG_NAMES)
     wheels = joint_addresses(model, WHEEL_NAMES)
-    springs = joint_addresses(model, SPRING_NAMES)
-    gimbal = GimbalController(model, data)
+    springs = GasSprings(model)
+    gimbal = DirectYaw() if frame_mass is not None or armor_mass is not None else GimbalController(model, data)
     gyro_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SENSOR, "gyro")
     base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "base_link")
     gyro_adr = int(model.sensor_adr[gyro_id])
@@ -553,8 +768,14 @@ def run_headless_smoke() -> None:
     action_out = action.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
     next_policy_time = 0.0
     previous_vz = 0.0
-    previous_wall = time.monotonic()
+    ball_ids = {i for i in range(model.ngeom) if model.geom(i).name.startswith("rm_ball_")}
+    wheel_ids = {model.geom(f"{side}_wheel_link_collision").id: side for side in ("left", "right")}
+    hits = set()
+    peak_drift = 0.0
+    initial_y = data.qpos[1]
 
+    min_up = 1.0
+    start_x = data.qpos[0]
     for step in range(5000):
         sim_time = float(data.time)
         keys = {
@@ -585,50 +806,71 @@ def run_headless_smoke() -> None:
             obs[22:28] = action
             obs[28] = 1.0
             np.clip(obs, -100.0, 100.0, out=obs)
-            library.policy_predict(action_in, action_out)
+            if onnx_policy is not None:
+                action[:] = onnx_policy(obs)
+            else:
+                library.policy_predict(action_in, action_out)
             next_policy_time += POLICY_DT
 
-        for index, (qpos, dof) in enumerate(leg):
-            data.qfrc_applied[dof] = clamp(
-                60.0 * (0.5 * float(action[index]) - data.qpos[qpos]) - 2.0 * data.qvel[dof], -40.0, 40.0)
+        hips.apply(data, 0.5 * action[:4])
         for index, (_, dof) in enumerate(wheels):
             target_velocity = 10.0 * float(action[4 + index])
-            data.qfrc_applied[dof] = clamp(0.2 * (target_velocity - data.qvel[dof]), -5.0, 5.0)
-        for qpos, dof in springs:
-            spring_position = clamp(float(data.qpos[qpos]), -0.0018239155, 0.0675470485)
-            spring_ratio = (spring_position + 0.0018239155) / 0.069371
-            data.qfrc_applied[dof] = 600.0 - 200.0 * spring_ratio - 50.0 * data.qvel[dof]
+            data.qfrc_applied[dof] = drive.torque(index, target_velocity, float(data.qvel[dof]))
+        springs.apply(data)
         gimbal.apply(data, teleop.wz)
         mujoco.mj_step(model, data)
+        min_up = min(min_up, data.site_xmat[base_site_id, 8])
+        if step == 999:
+            print(f"2 s forward dx: {data.qpos[0]-start_x:.3f} m")
+        if step < 1000:
+            peak_drift = max(peak_drift, abs(data.qpos[1] - initial_y))
+            for contact in data.contact:
+                for wheel, ball in ((contact.geom1, contact.geom2), (contact.geom2, contact.geom1)):
+                    if wheel in wheel_ids and ball in ball_ids:
+                        hits.add((wheel_ids[wheel], model.geom(ball).name))
         if not np.isfinite(data.qpos).all() or not np.isfinite(action).all():
             raise RuntimeError(f"Non-finite MuJoCo state at step {step}")
 
     if float(data.time) < 9.99 or teleop.height <= teleop.default_height:
         raise RuntimeError("Smoke test did not complete the simulated command sequence")
-    print(f"smoke test passed: {data.time:.3f} simulated seconds, 500 Hz physics, 50 Hz policy")
+    print(f"{policy_backend} smoke test passed: {data.time:.3f} simulated seconds, 500 Hz physics, 50 Hz policy")
+    print(f"Peak base tilt: {math.degrees(math.acos(clamp(min_up, -1., 1.))):.2f} deg")
     print(f"final base height: {data.xpos[base_id, 2]:.3f} m, actions: {action.tolist()}")
     print(f"symmetric leg mapping passed: wheel x/z offsets {symmetric_wheels.tolist()}")
+    print(f"First 2 s: {len(ball_ids)} balls, peak lateral displacement {peak_drift * 1000:.1f} mm")
+    print("Wheel contacts:", sorted(hits))
+    print("RL -> IDLE")
+    check_idle_travel(model, data, springs)
+    mujoco.mj_resetDataKeyframe(model, data, neutral_key)
+    print("Neutral -> IDLE")
+    check_idle_travel(model, data, springs)
 
 
-def run_viewer_smoke() -> None:
-    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
-    enable_leg_self_collision(model)
+def set_arena_view(viewer):
+    # 从红方后侧看向场内，保留出生点和第一处高地。
+    viewer.opt.geomgroup[3] = 1
+    viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+    viewer.cam.lookat[:] = (1.85, -1.45, 0.12)
+    viewer.cam.distance = 5.1
+    viewer.cam.azimuth = 12.0
+    viewer.cam.elevation = -42.0
+
+
+def run_viewer_smoke(no_balls=False, frame_mass=None, armor_mass=None) -> None:
+    model = load_scene(no_balls, frame_mass, armor_mass)
     data = mujoco.MjData(model)
     neutral_key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, "holepassleg_v2_neutral")
     mujoco.mj_resetDataKeyframe(model, data, neutral_key)
     mujoco.mj_forward(model, data)
-    with mujoco.viewer.launch_passive(model, data) as viewer:
+    springs = GasSprings(model)
+    with launch_passive(model, data) as viewer:
         with viewer.lock():
-            viewer.opt.geomgroup[3] = 1
-            viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-            viewer.cam.lookat[:] = data.qpos[:3]
-            viewer.cam.distance = 7.0
-            viewer.cam.azimuth = 135.0
-            viewer.cam.elevation = -25.0
+            set_arena_view(viewer)
         until = time.monotonic() + 1.0
         while viewer.is_running() and time.monotonic() < until:
             with viewer.lock():
                 for _ in range(10):
+                    apply_idle(data, springs)
                     mujoco.mj_step(model, data)
             viewer.sync()
     print("MuJoCo Windows viewer smoke test passed.")
@@ -636,33 +878,45 @@ def run_viewer_smoke() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--legacy-wheels", action="store_true", help="使用原轮轴和速度 P 环")
     parser.add_argument("--headless-smoke", action="store_true")
     parser.add_argument("--viewer-smoke", action="store_true")
     parser.add_argument("--usb-port", help="使用 STM32 USB CDC 推理，例如 COM24")
     parser.add_argument("--policy-backend", choices=("c", "onnx"), default=None)
     parser.add_argument("--onnx-model", type=Path, default=DEFAULT_ONNX_PATH)
+    parser.add_argument("--jump-monitor", action="store_true",
+                        help="启用 UDP 与跳跃逐物理步诊断采样，可能降低实时仿真速度")
     parser.add_argument("--jump-monitor-log", type=Path,
-                        help="跳跃与 UDP 诊断日志路径，默认写入 windows_mujoco_deployment/work/")
+                        help="启用诊断采样并指定日志路径，默认写入 windows_mujoco_deployment/work/")
     parser.add_argument("--no-jump-monitor", action="store_true",
-                        help="关闭默认启用的 UDP 与跳跃诊断采样")
+                        help="关闭 UDP 与跳跃诊断采样，默认已关闭")
+    parser.add_argument("--no-balls", action="store_true", help="移除测试弹丸，运行原始地图作为对照")
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument("--chassis-only", type=float, nargs="?", const=.20, metavar="KG_PER_SIDE",
+                          help="保留车体，移除云台和装甲，每面装甲含支架默认估算为 0.20 kg")
+    variants.add_argument("--bare-frame", type=float, nargs="?", const=11., metavar="KG",
+                        help="无云台简化骨架，参数为含双腿的整机质量，默认 11 kg")
     args = parser.parse_args()
+    frame_mass = args.bare_frame
+    armor_mass = args.chassis_only
+    no_balls = args.no_balls
     policy_backend = args.policy_backend or ("c" if args.usb_port else "onnx")
     if args.usb_port and (args.headless_smoke or args.viewer_smoke):
         parser.error("--usb-port 用于交互仿真，请单独运行硬件 USB 测试脚本。")
     if args.usb_port and policy_backend != "c":
         parser.error("--usb-port 与 --policy-backend 不能同时指定。")
-    if args.no_jump_monitor and args.jump_monitor_log:
-        parser.error("--no-jump-monitor 与 --jump-monitor-log 不能同时指定。")
+    if args.no_jump_monitor and (args.jump_monitor or args.jump_monitor_log):
+        parser.error("--no-jump-monitor 不能与 --jump-monitor 或 --jump-monitor-log 同时指定。")
     if sys.platform != "win32":
         raise RuntimeError("此部署入口面向 Windows。")
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(MODEL_PATH)
 
     if args.headless_smoke:
-        run_headless_smoke()
+        run_headless_smoke(policy_backend, args.onnx_model, no_balls, args.legacy_wheels, frame_mass, armor_mass)
         return
     if args.viewer_smoke:
-        run_viewer_smoke()
+        run_viewer_smoke(no_balls, frame_mass, armor_mass)
         return
 
     library = None
@@ -672,9 +926,11 @@ def main() -> None:
             onnx_policy = build_onnx_policy(args.onnx_model)
         else:
             library = build_policy()
-    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
-    enable_leg_self_collision(model)
+    model = load_scene(no_balls, frame_mass, armor_mass)
     model.opt.timestep = PHYSICS_DT
+    drive = WheelDrive(model, WHEEL_NAMES, args.legacy_wheels)
+    hips = HipDrive(model)
+    print("Wheel drive:", "legacy P" if drive.legacy else "identified PI | 1 kHz | 20 A")
     data = mujoco.MjData(model)
     neutral_key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, "holepassleg_v2_neutral")
     if neutral_key < 0:
@@ -683,7 +939,7 @@ def main() -> None:
     mujoco.mj_forward(model, data)
     initial_qpos = data.qpos.copy()
     initial_qvel = data.qvel.copy()
-    gimbal = GimbalController(model, data)
+    gimbal = DirectYaw() if frame_mass is not None or armor_mass is not None else GimbalController(model, data)
 
     leg = joint_addresses(model, LEG_NAMES)
     wheels = joint_addresses(model, WHEEL_NAMES)
@@ -691,7 +947,7 @@ def main() -> None:
         "left": model.geom("left_wheel_link_collision").id,
         "right": model.geom("right_wheel_link_collision").id,
     }
-    springs = joint_addresses(model, SPRING_NAMES)
+    springs = GasSprings(model)
     gyro_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SENSOR, "gyro")
     base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "base_link")
     if gyro_id < 0 or base_id < 0:
@@ -729,12 +985,12 @@ def main() -> None:
     last_step_sim_time = float(data.time)
     next_sync_wall_time = time.monotonic() + 0.02
     jump_monitor = None
-    if not args.no_jump_monitor:
+    if not args.no_jump_monitor and (args.jump_monitor or args.jump_monitor_log is not None):
         monitor_path = args.jump_monitor_log or (
             ROOT / "work" / f"jump_monitor_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jsonl"
         )
         jump_monitor = JumpPortMonitor(monitor_path)
-    reset_ik = np.loadtxt(ROOT / "mjcf" / "holepassleg_v2_reset_ik.csv", delimiter=",")
+    reset_ik = np.loadtxt(MODEL_PATH.with_name("holepassleg_v2_reset_ik.csv"), delimiter=",")
     reset_ik_lengths = reset_ik[:, 0]
     rng = random.Random()
 
@@ -748,10 +1004,13 @@ def main() -> None:
     print("MuJoCo 仿真端已启动，等待另一个终端的 Windows keyboard_teleop。")
     print("MuJoCo 鼠标控制自由视角。请另开终端运行 run_windows_keyboard.bat。")
     print(f"模型: {MODEL_PATH}")
+    print(f"场地: RMUL 2027 3V3 | 红方补给区 | 地胶种子 {mujoco.surface(model).ground.seed}")
     if jump_monitor is not None:
         print(f"UDP 与跳跃诊断日志: {jump_monitor.path}")
 
     def apply_random_recovery_pose() -> None:
+        drive.reset()
+        hips.reset()
         data.qpos[:] = initial_qpos
         data.qvel[:] = initial_qvel
         data.qacc[:] = 0.0
@@ -765,7 +1024,6 @@ def main() -> None:
         cr, sr = math.cos(roll / 2), math.sin(roll / 2)
         cp, sp = math.cos(pitch / 2), math.sin(pitch / 2)
         cy, sy = math.cos(yaw / 2), math.sin(yaw / 2)
-        data.qpos[2] = 0.2054393885
         data.qpos[3:7] = (
             cr * cp * cy + sr * sp * sy,
             sr * cp * cy - cr * sp * sy,
@@ -778,6 +1036,8 @@ def main() -> None:
 
     def apply_airborne_pose() -> None:
         nonlocal next_policy_time
+        drive.reset()
+        hips.reset()
         data.qpos[:] = initial_qpos
         data.qvel[:] = initial_qvel
         data.qacc[:] = 0.0
@@ -828,20 +1088,15 @@ def main() -> None:
 
     policy_context = nullcontext()
     if args.usb_port:
-        sys.path.insert(0, str(ROOT.parent))
         from c.holepass_usb import UsbPolicy
 
         policy_context = UsbPolicy(args.usb_port)
-    with policy_context as usb_policy, mujoco.viewer.launch_passive(
+    with policy_context as usb_policy, launch_passive(
         model, data, show_left_ui=True, show_right_ui=True
     ) as viewer:
-        viewer.opt.geomgroup[3] = 1
-        viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-        viewer.cam.lookat[:] = data.qpos[:3]
-        viewer.cam.distance = 7.0
-        viewer.cam.azimuth = 135.0
-        viewer.cam.elevation = -25.0
+        set_arena_view(viewer)
 
+        waiting_for_start = frame_mass is not None or armor_mass is not None
         while viewer.is_running():
             wall_now = time.monotonic()
             while True:
@@ -868,6 +1123,14 @@ def main() -> None:
                 if jump_monitor is not None:
                     jump_monitor.log_udp("rx", 37211, wall_now, incoming)
 
+            # 骨架无外壳支撑，首次接管前暂停，之后 IDLE 正常卸力。
+            if waiting_for_start:
+                if remote["state"] == "IDLE" and not remote.get("exit"):
+                    viewer.sync()
+                    time.sleep(POLICY_DT)
+                    continue
+                waiting_for_start = False
+                next_sync_wall_time = wall_now + POLICY_DT
             sync_viewer = False
             status_line = ""
             telemetry_state = None
@@ -878,6 +1141,8 @@ def main() -> None:
                     data.qpos[:] = initial_qpos
                     data.qvel[:] = initial_qvel
                     mujoco.mj_forward(model, data)
+                    drive.reset()
+                    hips.reset()
                     gimbal.reset(data)
                     last_sync_sim_time = float(data.time)
                     last_step_sim_time = float(data.time)
@@ -956,33 +1221,31 @@ def main() -> None:
                     desired_leg[:] = 0.5 * action[:4]
                     next_policy_time += POLICY_DT
 
-                for index, (qpos, dof) in enumerate(leg):
-                    if state == "IDLE":
-                        desired_leg[index] = data.qpos[qpos]
-                    elif state == "PREPARE":
-                        error = -data.qpos[qpos]
-                        desired_leg[index] += clamp(error, -PHYSICS_DT, PHYSICS_DT)
-                    elif state == "LOW_POSTURE":
-                        desired_leg[index] = LOW_POSTURE_TARGETS[index]
-                    data.qfrc_applied[dof] = clamp(
-                        60.0 * (desired_leg[index] - data.qpos[qpos]) - 2.0 * data.qvel[dof], -40.0, 40.0)
+                if state == "IDLE":
+                    desired_leg[:] = [data.qpos[qpos] for qpos, _ in leg]
+                    drive.reset()
+                    hips.reset()
+                    apply_idle(data, springs)
+                else:
+                    for index, (qpos, dof) in enumerate(leg):
+                        if state == "PREPARE":
+                            error = -data.qpos[qpos]
+                            desired_leg[index] += clamp(error, -PHYSICS_DT, PHYSICS_DT)
+                        elif state == "LOW_POSTURE":
+                            desired_leg[index] = LOW_POSTURE_TARGETS[index]
+                    hips.apply(data, desired_leg)
 
-                for index, (_, dof) in enumerate(wheels):
-                    if state in ("RL", "RECOVERY", "JUMP", "HIGH_TUCK"):
-                        target_velocity = 10.0 * float(action[4 + index])
-                    elif state == "LOW_POSTURE":
-                        target_velocity = remote["vx"] * 10.0
-                    else:
-                        target_velocity = 0.0
-                    data.qfrc_applied[dof] = clamp(0.2 * (target_velocity - data.qvel[dof]), -5.0, 5.0)
+                    for index, (_, dof) in enumerate(wheels):
+                        if state in ("RL", "RECOVERY", "JUMP", "HIGH_TUCK"):
+                            target_velocity = 10.0 * float(action[4 + index])
+                        elif state == "LOW_POSTURE":
+                            target_velocity = remote["vx"] * 10.0
+                        else:
+                            target_velocity = 0.0
+                        data.qfrc_applied[dof] = drive.torque(index, target_velocity, float(data.qvel[dof]))
 
-                for qpos, dof in springs:
-                    position = clamp(float(data.qpos[qpos]), -0.0018239155, 0.0675470485)
-                    ratio = (position + 0.0018239155) / (0.0675470485 + 0.0018239155)
-                    spring_force = 600.0 + (400.0 - 600.0) * ratio
-                    data.qfrc_applied[dof] = spring_force - 50.0 * data.qvel[dof]
-
-                gimbal.apply(data, remote["wz"] if not remote["spin"] else 0.0)
+                    springs.apply(data)
+                    gimbal.apply(data, remote["wz"] if not remote["spin"] else 0.0)
 
                 mujoco.mj_step(model, data)
                 last_step_sim_time = float(data.time)

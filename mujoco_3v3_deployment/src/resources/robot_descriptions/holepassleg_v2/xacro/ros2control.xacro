@@ -12,18 +12,25 @@
           <param name="gas_spring_model_enabled">true</param>
           <param name="gas_spring_q_min">-0.0018239154973895973</param>
           <param name="gas_spring_q_max">0.06754704848918967</param>
-          <param name="gas_spring_force_at_q_min">600.0</param>
-          <param name="gas_spring_force_at_q_max">400.0</param>
+          <param name="gas_spring_force_at_q_min">650.0</param>
+          <param name="gas_spring_force_at_q_max">450.0</param>
           <param name="gas_spring_manual_passive_enabled">true</param>
-          <param name="gas_spring_manual_viscous_damping">500.0</param>
-          <param name="gas_spring_manual_static_friction">0.0</param>
+          <param name="gas_spring_manual_viscous_damping">50.0</param>
+          <param name="gas_spring_manual_static_friction">40.0</param>
           <param name="gas_spring_manual_velocity_epsilon">0.01</param>
           <param name="dogleg_virtual_gas_spring_enabled">false</param>
         </xacro:if>
       </hardware>
-      <xacro:macro name="drive_joint" params="joint initial">
+      <xacro:macro name="drive_joint" params="joint initial delay_s tau_s armature coulomb viscous">
         <joint name="${joint}">
-          <param name="actuator_model_enabled">false</param>
+          <param name="actuator_model_enabled">true</param>
+          <param name="actuator_interval_mean">true</param>
+          <param name="actuator_transport_delay_s">${delay_s}</param>
+          <param name="actuator_time_constant_s">${tau_s}</param>
+          <param name="identified_armature">${armature}</param>
+          <param name="identified_coulomb">${coulomb}</param>
+          <param name="identified_viscous">${viscous}</param>
+          <param name="actuator_dc_gain">1.0</param>
           <param name="angle_wrap_enabled">false</param>
           <command_interface name="position"/><command_interface name="velocity"/>
           <command_interface name="effort"><param name="min">-40</param><param name="max">40</param></command_interface>
@@ -34,11 +41,25 @@
       </xacro:macro>
       <!-- Keep the 4 leg interfaces in the Isaac policy action/observation order:
            left-front, right-front, left-rear, right-rear. -->
-      <xacro:drive_joint joint="left_front1_joint" initial="0"/>
-      <xacro:drive_joint joint="right_front1_joint" initial="0"/>
-      <xacro:drive_joint joint="left_rear1_joint" initial="0"/>
-      <xacro:drive_joint joint="right_rear1_joint" initial="0"/>
+      <!-- H 模型，单位秒。模型 front1 对应物理后髋，rear1 对应物理前髋。
+           右腿来自 transfer_loaded.json 的三档联合辨识，左腿暂用同位置右髋参数。
+           Windows 模拟器也按关节名读取这里的延迟和时间常数。 -->
+      <xacro:drive_joint joint="left_front1_joint" initial="0" delay_s="0.003438294348260532" tau_s="0.005607640294222143"
+          armature="0.018330381" coulomb="1.33588301357" viscous="0.130949537998"/>
+      <xacro:drive_joint joint="right_front1_joint" initial="0" delay_s="0.003438294348260532" tau_s="0.005607640294222143"
+          armature="0.017744184" coulomb="1.22170502679" viscous="0.159045077174"/>
+      <xacro:drive_joint joint="left_rear1_joint" initial="0" delay_s="0.003714868392630729" tau_s="0.005356788763370488"
+          armature="0.016780527" coulomb="1.49366770814" viscous="0.314550985589"/>
+      <xacro:drive_joint joint="right_rear1_joint" initial="0" delay_s="0.003714868392630729" tau_s="0.005356788763370488"
+          armature="0.018620766" coulomb="1.27278383397" viscous="0.272775601323"/>
       <joint name="left_wheel_joint">
+        <param name="wheel_pi_gain">472.0597624207</param>
+        <param name="wheel_pi_decay">0.8813455978374</param>
+        <param name="wheel_pi_friction">102.5770309122</param>
+        <param name="wheel_pi_pole">0.8181152030482</param>
+        <param name="wheel_pi_fraction">0.02497048341159</param>
+        <param name="wheel_pi_kp">0.16</param>
+        <param name="wheel_pi_ki">2.4</param>
         <command_interface name="position"/><command_interface name="velocity"/>
         <command_interface name="effort"><param name="min">-5</param><param name="max">5</param></command_interface>
         <command_interface name="kp"/><command_interface name="kd"/>
@@ -46,6 +67,13 @@
         <state_interface name="velocity"/><state_interface name="effort"/>
       </joint>
       <joint name="right_wheel_joint">
+        <param name="wheel_pi_gain">482.6851858385</param>
+        <param name="wheel_pi_decay">0.5327026002239</param>
+        <param name="wheel_pi_friction">117.3075041875</param>
+        <param name="wheel_pi_pole">0.7869412812629</param>
+        <param name="wheel_pi_fraction">0.6755112889997</param>
+        <param name="wheel_pi_kp">0.15</param>
+        <param name="wheel_pi_ki">2.25</param>
         <command_interface name="position"/><command_interface name="velocity"/>
         <command_interface name="effort"><param name="min">-5</param><param name="max">5</param></command_interface>
         <command_interface name="kp"/><command_interface name="kd"/>

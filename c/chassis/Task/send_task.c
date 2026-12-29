@@ -10,6 +10,7 @@
 #include "user_lib.h"
 #include "Image_Trans_Receive.h"
 #include "wheel_prbs_id.h"
+#include "hip_sysid.h"
 
 extern chassis_move_t chassis_move;//µ×ÅÌÔË¶¯Êý¾Ý
 static uint8_t SendFrequencyflag=0;
@@ -20,6 +21,17 @@ void send_task(void const *pvParameters)
 	
 	while(1)
 	{			
+#if HOLEPASS_HIP_ACTIVE
+            /* ä¸»åŠ¨ç‰ˆç”±åº•ç›˜ä»»åŠ¡ç‹¬å é«‹å‘½ä»¤ï¼Œç¦æ­¢ç‹¬ç«‹é›¶å¸§è¦†ç›–æ¿€åŠ±ã€‚ */
+            vTaskDelay(1000);
+#elif HOLEPASS_HIP_SYSID
+            CAN_cmd_joint1(0);
+            CAN_cmd_joint3(0);
+            My_delay_us(200);
+            CAN_cmd_joint2(0);
+            CAN_cmd_joint4(0);
+            vTaskDelay(1);
+#else
 			user_send_data();//ÎÞÏß´®¿Ú·¢ËÍÊý¾Ý£¬ÓÃÓÚdebug
 			SendFrequencyflag++;
 			if(SendFrequencyflag>=2)
@@ -51,7 +63,7 @@ void send_task(void const *pvParameters)
 		{
 			if (chassis_move.chassis_mode == CHASSIS_ZERO_FORCE ||
 			    chassis_move.chassis_mode == CHASSIS_DEBUG_MODE ||
-			    wheel_prbs_id_is_active())
+			    wheel_prbs_id_is_active() || !chassis_action_fresh())
 			{
 				
 			CAN_cmd_joint1(0);
@@ -70,16 +82,17 @@ void send_task(void const *pvParameters)
 //			CAN_cmd_joint4(0);
 //			vTaskDelay(1);
 //				
-			CAN_cmd_joint1(chassis_move.Joint_Right_Back.set_Tp);//chassis_move.Joint_Right_Back.set_Tp
-			CAN_cmd_joint3(chassis_move.Joint_Left_Ahead.set_Tp);//chassis_move.Joint_Left_Ahead.set_Tp
+			CAN_cmd_joint1(chassis_move.Joint_Left_Back.set_Tp);
+			CAN_cmd_joint3(chassis_move.Joint_Right_Back.set_Tp);
 			My_delay_us(200);
-			CAN_cmd_joint2(chassis_move.Joint_Right_Ahead.set_Tp);//chassis_move.Joint_Right_Ahead.set_Tp
-			CAN_cmd_joint4(chassis_move.Joint_Left_Back.set_Tp);//chassis_move.Joint_Left_Back.set_Tp
+			CAN_cmd_joint2(chassis_move.Joint_Left_Ahead.set_Tp);
+			CAN_cmd_joint4(chassis_move.Joint_Right_Ahead.set_Tp);
 			vTaskDelay(1);
 			}
 			
 		}
 		
+#endif
 	}
 	
 }

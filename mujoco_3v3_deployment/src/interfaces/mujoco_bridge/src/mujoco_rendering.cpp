@@ -73,6 +73,12 @@ void MujocoRendering::init(mjModel* mujoco_model, mjData* mujoco_data) {
   mjv_cam_.lookat[0] = 6.5;
   mjv_cam_.lookat[1] = 4.5;
   mjv_cam_.lookat[2] = 0.3;
+  if (mj_name2id(mj_model_, mjOBJ_GEOM, "rmul_surface") >= 0) {
+    mjv_cam_.lookat[0] = mj_model_->stat.center[0];
+    mjv_cam_.lookat[1] = mj_model_->stat.center[1];
+    mjv_cam_.distance = 14.0;
+    mjv_cam_.elevation = -65.0;
+  }
   base_body_id_ = mj_name2id(mj_model_, mjOBJ_BODY, "base_link");
 
   // create scene and context

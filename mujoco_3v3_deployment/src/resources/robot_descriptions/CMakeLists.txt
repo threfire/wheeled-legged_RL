@@ -84,10 +84,22 @@ install(
   FILES ${HOLEPASSLEG_V2_MESH_FILES}
   DESTINATION share/${PROJECT_NAME}/holepassleg_v2/mjcf/meshes
 )
+# 安装后场地与地图 MJCF 相邻，不再依赖仓库目录层级。
+set(arena_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../../../RMUL2027_Arena")
+set(map_source "${CMAKE_CURRENT_SOURCE_DIR}/holepassleg_v2/mjcf/holepassleg_v2_map.xml")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${map_source}")
+file(READ "${map_source}" map_xml)
+string(REPLACE "../../../../../../RMUL2027_Arena/" "RMUL2027_Arena/" map_xml "${map_xml}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/holepassleg_v2_map.xml" "${map_xml}")
+install(
+  DIRECTORY "${arena_dir}/"
+  DESTINATION share/${PROJECT_NAME}/holepassleg_v2/mjcf/RMUL2027_Arena
+  FILES_MATCHING PATTERN "*.xml" PATTERN "*.msh" PATTERN "*.png"
+)
 install(
   FILES
     holepassleg_v2/mjcf/holepassleg_v2.xml
-    holepassleg_v2/mjcf/holepassleg_v2_map.xml
+    "${CMAKE_CURRENT_BINARY_DIR}/holepassleg_v2_map.xml"
     holepassleg_v2/mjcf/asset_manifest.json
     holepassleg_v2/mjcf/holepassleg_v2_reset_ik.csv
   DESTINATION share/${PROJECT_NAME}/holepassleg_v2/mjcf

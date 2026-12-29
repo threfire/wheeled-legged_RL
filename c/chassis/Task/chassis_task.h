@@ -52,7 +52,6 @@
 #define StabRollForceKP		100
 #define StabRollForceKD		40	
 #define DEADBAND_3508 		300					//650
-#define TorqueToCurrent_3508 3608.020604302f 	//20*16384/0.3/(268/17)/(3591/187)，但是本车后面轮毂减速比又改了，所以会有*(268/17)/13.94f，不过其他268/17可以直接用这个
 #define FnMax				-20//-20//50
 
 #define JOINT_Angle_KP 10.0f
@@ -114,6 +113,7 @@ typedef struct
   double leg_phi4;
   double leg_L;
   double leg_phi0;
+  double leg_angle;
 	
   float leg_phi1_set;
   float leg_phi4_set;
@@ -200,10 +200,10 @@ typedef struct
   //电机信息
   wheel_motor_t Wheel_Left;
   wheel_motor_t Wheel_Right;
-  joint_motor_t Joint_Left_Ahead;
-  joint_motor_t Joint_Left_Back;
-  joint_motor_t Joint_Right_Ahead;
-  joint_motor_t Joint_Right_Back;
+  joint_motor_t Joint_Left_Back; /**< CAN 01, model phi4 */
+  joint_motor_t Joint_Left_Ahead; /**< CAN 02, model phi1 */
+  joint_motor_t Joint_Right_Back; /**< CAN 03, model phi4 */
+  joint_motor_t Joint_Right_Ahead; /**< CAN 04, model phi1 */
   //腿部状态
   Leg_state_t Left_Leg;
   Leg_state_t Right_Leg;
@@ -257,5 +257,8 @@ typedef struct
  * @retval         none
  */
 extern void chassis_task(void const *pvParameters);
+
+/** @brief Check the age of the applied policy command before joint transmission. */
+uint8_t chassis_action_fresh(void);
 
 #endif

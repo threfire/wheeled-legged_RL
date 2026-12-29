@@ -4,6 +4,8 @@
 
 ## 量化策略到 chassis 的部署流程
 
+部署固件每 1 ms 用最新策略动作和轮端速度运行一次 [轮速 PI](chassis/algorithm/wheel_pi.h)。目标为动作乘 10，限幅 ±150 rad/s。内部按轮端 rpm 计算，左负右正只在 CAN 接口处转换。左轮 Kp/Ki 为 0.16/2.40，右轮为 0.15/2.25，使用固定标称摩擦前馈。积分贡献限于 ±0.45 A，同向饱和冻结，零目标清积分，电流限于 ±20 A。零目标仍有速度制动，卸力才清状态并发送零电流。历史辨识的 WHEEL_ID_POLICY 保留原比例环。
+
 策略部署按以下路径维护：
 
 1. 在 `windows_mujoco_deployment/policy/` 维护供 Windows MuJoCo 使用的量化策略 `policy.c`、接口 `policy.h` 和 `quantization_report.json`。
@@ -43,13 +45,13 @@ float inference_us = (float)cycles * 1000000.0f / (float)SystemCoreClock;
 
 ## H7 实机推理测速记录
 
-当时使用现已移除的 `gcc-bench` 预设构建 Release 优化、保留 DWARF 的隔离测速固件。固件只执行 HAL 和系统时钟初始化、策略预热及 DWT 计时，然后停在调试循环，不初始化 GPIO、电机通信外设或 FreeRTOS，因此不会进入底盘控制链路。
+当时使用 Release 优化、保留 DWARF 的隔离测速固件。固件只执行 HAL 和系统时钟初始化、策略预热及 DWT 计时，然后停在调试循环，不初始化 GPIO、电机通信外设或 FreeRTOS，因此不会进入底盘控制链路。
 
 测量对象为 `policy_predict()`，覆盖 35 维输入量化、三层全连接/ELU 和 6 维动作输出。使用 4 组静态合成观测交替测试，先预热 16 次，再采集 128 次。DWT 统计期间关闭中断。该结果不包含传感器读取和在线观测组装耗时。
 
 STM32H723 上两轮结果相同，主频 550 MHz，策略推理均值 2,078,771 周期（3,779.58 μs），中位数 2,079,089.5 周期（3,780.16 μs），P95 2,083,205 周期（3,787.65 μs），最小值 2,073,701 周期（3,770.37 μs），最大值 2,083,206 周期（3,787.65 μs）。ChipView 中 `policy_bench_result.status == 2` 表示测量完成，结果结构体可直接读取。
 
-如需复测，在 `c/chassis` 执行 `cmake --preset gcc -DHOLEPASS_POLICY_BENCH=ON` 和 `cmake --build --preset gcc`。该命令会在 `build/gcc` 生成隔离测速固件。执行 `cmake --preset gcc` 后重新构建即可恢复常规固件。
+复测时在 `c/chassis` 执行 `python firmware.py policy-bench`，使用 `build/policy-test/policy-bench.elf`。
 
 ## USB 硬件在环
 
@@ -60,11 +62,10 @@ USB 的 HAL 配置、初始化、中断入口和 CDC 中间件由 CubeMX 生成�
 在 `c/chassis` 构建隔离固件。
 
 ```powershell
-cmake --preset gcc -DHOLEPASS_POLICY_USB=ON
-cmake --build --preset gcc
+python firmware.py policy-usb
 ```
 
-烧录 `build/gcc/Balanced-infantry.hex` 后，用数据线从控制板 USB 接口连接电脑。HIL 固件只运行 USB 和策略推理，跳过底盘、电机通信和 FreeRTOS 初始化。常规固件、隔离测速固件和 HIL 固件共用 `build/gcc`，每次切换后重新构建会覆盖同名固件。Keil 工程包含同一套 USB 源码。需要用 Keil 构建 HIL 时，在目标的 C/C++ 编译宏中加入 `HOLEPASS_POLICY_USB`。
+烧录 `build/policy-test/policy-usb.hex` 后，用数据线从控制板 USB 接口连接电脑。HIL 固件只运行 USB 和策略推理，跳过底盘、电机通信和 FreeRTOS 初始化。测速、HIL 与部署镜像分别命名并独立链接。Keil 工程包含同一套 USB 源码。需要用 Keil 构建 HIL 时，在目标的 C/C++ 编译宏中加入 `HOLEPASS_POLICY_USB`。
 
 在仓库根目录使用装有 `pyserial` 的 Python 先跑 USB 往返测试。将 `COM24` 换成控制板生成的端口。
 

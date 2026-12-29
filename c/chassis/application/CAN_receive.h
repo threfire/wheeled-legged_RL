@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-#define ANGLE_T 8191
+#define ANGLE_T 8192
 
 #define DM_J8009_PMAX				3.14159f//DM_J8009电机位置最大值3.14159rad
 #define DM_J8009_PMIN				-3.14159f//DM_J8009电机位置最小值-3.14159rad
@@ -70,6 +70,7 @@ typedef struct
 	/*记录旋转角度（减速比后）*/
 	float angle; //int32型数据，存放累加ecd值用
 	int32_t round;
+    volatile uint32_t feedback_seq, feedback_cycles;
 	float last_angle;
 } motor_measure_t;
 
@@ -78,14 +79,15 @@ extern void CAN_cmd_joint2(float Tor);
 extern void CAN_cmd_joint3(float Tor);
 extern void CAN_cmd_joint4(float Tor);
 extern void Joint_motor_Init(void);
+uint8_t wheel_previous_tx(unsigned side);
 extern void CAN_cmd_wheel_right(int16_t current);
 extern void CAN_cmd_wheel_left(int16_t current);
 extern void chassisToGimbal(void);
 extern SuperCap_t SuperCap;
 const motor_measure_t *get_wheel_left_measure_point(void);
 const motor_measure_t *get_wheel_right_measure_point(void);
-const Joint_Motor_t *get_joint_right_back_measure_point(void);
 const Joint_Motor_t *get_joint_right_ahead_measure_point(void);
-const Joint_Motor_t *get_joint_left_ahead_measure_point(void);
+const Joint_Motor_t *get_joint_right_back_measure_point(void);
 const Joint_Motor_t *get_joint_left_back_measure_point(void);
+const Joint_Motor_t *get_joint_left_ahead_measure_point(void);
 #endif

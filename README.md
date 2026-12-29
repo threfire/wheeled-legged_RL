@@ -356,11 +356,34 @@ This project uses or derives from the following open-source projects. We are gra
 
 `c/chassis/Balanced-infantry.ioc` 继续作为 CubeMX 配置入口，`c/chassis/MDK-ARM/Balanced-infantry.uvprojx` 继续作为 Keil 构建入口。新增 CMake + ARM GCC 构建入口会从 Keil 工程读取源码、宏定义和头文件目录，工程配置与 CubeMX `.ioc` 保持不变。
 
-在 `c/chassis` 目录安装或配置 CMake、Ninja、Python 3.8+ 和 Arm GNU Toolchain 后执行：
+在 `c/chassis` 下执行 `python firmware.py sysid-hip`，默认只构建指定镜像。工具使用 CMake、Ninja、Python 3.8+ 和 Arm GNU Toolchain，支持从本机 CubeIDE 查找工具。髋部 ELF 解析需要 pyelftools，烧录需要 pyOCD。
 
-```powershell
-cmake --preset gcc -DARM_GNU_TOOLCHAIN_ROOT="D:/path/to/arm-gnu-toolchain"
-cmake --build --preset gcc
-```
+| CMake 预设 | 镜像名 | 用途 |
+|---|---|---|
+| `sysid` | `sysid-hip` | HIP3 主动辨识，含 Profile 12 |
+| `sysid` | `sysid-wheel` | 轮端 PRBS 与电机辨识 |
+| `sysid` | `sysid-passive` | 仅按需构建，HIP1 被动采集 4000 点 |
+| `policy-test` | `policy-bench`、`policy-usb` | 隔离推理测速、USB HIL |
+| `deploy` | `deploy` | 常规底盘控制，不启用辨识 |
 
-构建脚本位于 `c/chassis/build/cmake/`。生成的 CMake 文件和 ELF、HEX、BIN、MAP 固件产物统一放在 `c/chassis/build/gcc/`。
+产物为 `build/<预设>/<镜像名>.{elf,hex,bin,map}`。命令行也可用 `cmake --preset sysid` 和 `cmake --build --preset sysid --target sysid-hip`。只有显式附加 `--flash` 才会通过 pyOCD 烧录并校验，默认探针为 `ff694ad7`。烧录会复位运行。髋部与轮端使用相同的环形日志协议，分别构建。见[髋部协议和保护限制](c/chassis/algorithm/HIP_SYSID_PROTOCOL.md)。
+
+
+<a id="log1"></a>
+### pyOCD 实时日志采集
+
+在 `c/chassis` 执行。使用与板上 Flash 匹配的 BIN 与 ELF，默认探针 `ff694ad7`，SWD 请求频率 10 MHz，attach 模式只读采样。不要同时启动第二个调试会话。每次启动新实验前先打开记录文件。默认在项目 `work/` 下独占新建 BIN 和同名 JSON。
+
+| 任务 | 命令和行为 |
+|---|---|
+| 被动采集 | `python sysid_stream.py sysid-passive --passive-ms 4000`，采集四路反馈，不发主动激励 |
+| 仅监听 | `python sysid_stream.py sysid-wheel`，也可换成其他辨识镜像名，等待实验，默认超时 30 秒 |
+| 轮端单轮实验 | `python sysid_stream.py sysid-wheel --wheel-config FILE.json --start-wheel`，会启动电机，事先检查[轮端条件](c/chassis/algorithm/wheel_prbs_id.md) |
+| Profile 12 三次实验 | `python ../../work/run_profile12_repeated_mid_no_ff.py`，会启动右髋，先阅读[保护限制](c/chassis/algorithm/HIP_SYSID_PROTOCOL.md)，输出到新的时间戳目录 |
+| 关节角对比 | `python ../../work/compare_profile12_repeats_mujoco.py --run-dir DIR`，使用上一步目录，在 MuJoCo 环境运行 |
+
+轮端 JSON 必须显式提供整数键值，字段为 `profile, wheel_select, amplitude_current, max_current, chip_period_ms, ramp_ms, duration_ms, seed, invert_sequence, start_mhz, end_mhz, start_current`。未用的扫频字段填 0。显式启动时先回读配置，最后写启动请求。软件断连不能保证撤力。
+
+LOG1 的 `sysid_stream` 是 10 个小端 uint32，依次为 generation、magic、stride、capacity、run_id、expected、status、published、reserved、generation_end。magic 为 0x31474F4C。每轮更新代号，首尾相等且为偶数才可用。status=1 运行、2 完成，其余按对应固件状态解释。生产者先预告 reserved，再写槽，最后发布 published。两计数均从 0 开始，表示预占和已完成的总帧数。主机下一个未读序号为 i，地址为 `sysid_frames + (i % 256) * stride`。每批读取前后检查代号及计数，reserved − i 大于 256 时立即判为覆盖。固件不等待主机。
+
+PC 文件只追加已校验的连续帧，无额外帧头。主动髋、被动髋和轮端分别为 64、48 和 28 字节。仅使用 JSON 中 complete=true 的整轮记录做完整实验分析。saved 是已落盘帧数，overrun 为检测到的覆盖帧数下界，max_backlog 为观测到的最大积压。断连、错帧、超时或换轮保留有效前缀，不插值或自动重试。断电或进程被强制终止时 JSON 可能尚未写完。

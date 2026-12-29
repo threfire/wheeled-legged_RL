@@ -230,7 +230,8 @@ __marimo__/
 
 # 跟踪底盘构建脚本，忽略 GCC 生成的文件
 !/c/chassis/build/
-/c/chassis/build/gcc/
+/c/chassis/build/*/
+!/c/chassis/build/cmake/
 
 # Keep CubeMX USB target source under the generic target/ ignore.
 !/c/chassis/USB_DEVICE/Target/

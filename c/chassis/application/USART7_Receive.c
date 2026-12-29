@@ -110,10 +110,10 @@ void user_send_data(void)
 {
 	__attribute__((section (".AXI_SRAM"))) static uint8_t tx_buf[sizeof(user_send_t)];
 
-	data[0]=chassis_move.Joint_Left_Ahead.chassis_motor_measure->Torque;
-	data[1]=chassis_move.Joint_Left_Back.chassis_motor_measure->Torque;
-	data[2]=chassis_move.Joint_Right_Ahead.chassis_motor_measure->Torque;
-	data[3]=chassis_move.Joint_Right_Back.chassis_motor_measure->Torque;
+	data[0]=chassis_move.Joint_Left_Back.chassis_motor_measure->Torque;
+	data[1]=chassis_move.Joint_Left_Ahead.chassis_motor_measure->Torque;
+	data[2]=chassis_move.Joint_Right_Back.chassis_motor_measure->Torque;
+	data[3]=chassis_move.Joint_Right_Ahead.chassis_motor_measure->Torque;
 	data[4]=chassis_move.Right_Leg.Tp;
 	data[5]=chassis_move.Left_Leg.Tp;
 	data[6]=chassis_move.Right_Leg.leg_d_phi0;

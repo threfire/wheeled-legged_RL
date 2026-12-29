@@ -1,0 +1,52 @@
+{
+  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\mujoco_3v3_deployment\\src\\controllers\\template_ros2_controller\\policy\\parallel\\holepassleg-v2-2500-mjump.onnx",
+  "model_sha256": "c136f044049758cd4a7e9d7525bff21ff1da56a7393cbd1cea78981db2b7b905",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "observation_layout": [
+    "command:3",
+    "task_flag:0",
+    "height_cmd:1",
+    "root_ang_vel_b:3",
+    "projected_gravity_b:3",
+    "joint_pos:6",
+    "joint_vel_leg:4",
+    "joint_vel_wheel:2",
+    "actions:6",
+    "ctrl_mode_obs:7"
+  ],
+  "hidden_sizes": [
+    256,
+    128,
+    64
+  ],
+  "weight_type": "int8 symmetric per output channel",
+  "activation_type": "dynamically scaled int16 per sample",
+  "accumulator_type": "int32",
+  "activation": "ELU",
+  "calibration_samples": 20000,
+  "test_samples": 4001,
+  "activation_scale": "max(abs(tensor)) / 32767 for each inference sample",
+  "max_abs_action_error": 0.17447471618652344,
+  "mean_abs_action_error": 0.01103566400706768,
+  "rmse_action_error": 0.01921975240111351,
+  "action_error_p99": 0.08061051368713379,
+  "max_abs_action_error_by_dimension": [
+    0.03496885299682617,
+    0.02370154857635498,
+    0.08570671081542969,
+    0.04272341728210449,
+    0.12351974844932556,
+    0.17447471618652344
+  ],
+  "weight_storage_bytes": 50304,
+  "bias_and_scale_storage_bytes": 3632,
+  "onnx_file_bytes": 203954,
+  "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use."
+}

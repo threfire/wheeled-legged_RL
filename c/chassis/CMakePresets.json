@@ -2,21 +2,42 @@
   "version": 3,
   "configurePresets": [
     {
-      "name": "gcc",
-      "displayName": "STM32H723 Arm GNU Toolchain",
+      "name": "arm",
+      "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/gcc",
+      "binaryDir": "${sourceDir}/build/${presetName}",
       "toolchainFile": "${sourceDir}/build/cmake/arm-none-eabi.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_EXPORT_COMPILE_COMMANDS": true,
-        "HOLEPASS_POLICY_BENCH": false,
-        "HOLEPASS_POLICY_USB": false,
-        "HOLEPASS_WHEEL_PRBS_ID": true
+        "FIRMWARE_GROUP": "${presetName}"
       }
+    },
+    {
+      "name": "sysid",
+      "inherits": "arm"
+    },
+    {
+      "name": "policy-test",
+      "inherits": "arm"
+    },
+    {
+      "name": "deploy",
+      "inherits": "arm"
     }
   ],
   "buildPresets": [
-    { "name": "gcc", "configurePreset": "gcc" }
+    {
+      "name": "sysid",
+      "configurePreset": "sysid"
+    },
+    {
+      "name": "policy-test",
+      "configurePreset": "policy-test"
+    },
+    {
+      "name": "deploy",
+      "configurePreset": "deploy"
+    }
   ]
 }
