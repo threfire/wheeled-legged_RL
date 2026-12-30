@@ -13,13 +13,14 @@ class HolepassV2Env(HolepassV2MechanismEnv):
                     raise ValueError("Regenerate Holepass-v2 IK for the two chassis-mounted hip drives")
                 self._gas_ik_lengths = torch.tensor(data["lengths"], device=self.device, dtype=torch.float)
                 self._gas_ik_table = torch.tensor(data["joint_pos"], device=self.device, dtype=torch.float)
+                self._gas_ik_sides = torch.arange(2, device=self.device)[None, :]
         lengths = self._gas_ik_lengths
         if torch.any(leg_length < lengths[0]-1e-6) or torch.any(leg_length > lengths[-1]+1e-6):
             raise ValueError("Gas-spring Dogleg IK length must be in [.1095,.397] m")
         i1 = torch.searchsorted(lengths, leg_length.contiguous(), right=True).clamp(1, len(lengths)-1)
         i0 = i1-1
         weight = ((leg_length-lengths[i0])/(lengths[i1]-lengths[i0])).unsqueeze(-1)
-        side = torch.arange(2, device=self.device)[None, :]
+        side = self._gas_ik_sides
         q = self._gas_ik_table[side, i0]*(1-weight)+self._gas_ik_table[side, i1]*weight
         q[:, :, :2] -= leg_angle.unsqueeze(-1)
         self._gas_reset_aux = q[:, :, 6:].clone()
@@ -44,11 +45,13 @@ class HolepassV2Env(HolepassV2MechanismEnv):
             else:
                 self.spring_seal_friction[env_ids] = mean
         if self._gas_reset_aux is not None:
-            names = [f"{side}_{name}" for side in ("left", "right")
-                     for name in ("gas_spring_rear_mount", "gas_spring_slider")]
-            ids, _ = self.robot.find_joints(names, preserve_order=True)
+            # 只复用当前实例的关节映射，复位位置和随机参数仍逐批计算。
+            if not hasattr(self, "_gas_reset_joint_ids"):
+                names = [f"{side}_{name}" for side in ("left", "right")
+                         for name in ("gas_spring_rear_mount", "gas_spring_slider")]
+                self._gas_reset_joint_ids, _ = self.robot.find_joints(names, preserve_order=True)
             q = self._gas_reset_aux.reshape(len(env_ids), 4)
-            self.robot.write_joint_state_to_sim(q, torch.zeros_like(q), ids, env_ids)
+            self.robot.write_joint_state_to_sim(q, torch.zeros_like(q), self._gas_reset_joint_ids, env_ids)
 
     def _apply_spring(self):
         # 两侧 q 增大均表示伸长。滑块执行器负责标称阻尼，复位事件只缩放一次。

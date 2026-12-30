@@ -2048,6 +2048,8 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         self._legs_inact_idx, _ = self.robot.find_joints(self.cfg.legs_inact_name)
         self._wheel_idx, _ =  self.robot.find_joints(self.cfg.wheel_name)
         self._actuate_idx = self._legs_act_idx + self._wheel_idx
+        # 关节顺序在整个场景中固定，避免每个子步把 Python 索引列表传到 GPU。
+        self._obs_actuate_ids = torch.tensor(self._actuate_idx, dtype=torch.long, device=self.device)
         self._legs_front_idx, _ = self.robot.find_joints(".*_front1_joint")
         self._legs_rear_idx, _ = self.robot.find_joints(".*_rear1_joint")
         self._front1_joint_idx, _ = self.robot.find_joints(".*_front1_joint")
@@ -2962,14 +2964,19 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         # for n in self._actuate_idx:
         #     print(self.robot.joint_names[n])
 
+    def _read_actuated_joint_obs(self):
+        # 只缓存索引。每次读取当拍数据，index_select 的输出已是独立副本。
+        ids = self._obs_actuate_ids
+        return ((self.joint_pos - self.default_joint_pos).index_select(1, ids),
+                self.joint_vel.index_select(1, ids))
+
     def _update_obs(self, is_obs=False):
 
         if self.obs_update_flag == 0:
             # orin obs
             self.obs_root_ang_vel_b = self.robot.data.root_ang_vel_b.clone()
             self.obs_projected_gravity_b = self.robot.data.projected_gravity_b.clone()
-            self.obs_joint_pos = (self.joint_pos - self.default_joint_pos)[:,self._actuate_idx]
-            self.obs_joint_vel = self.joint_vel[:,self._actuate_idx].clone()
+            self.obs_joint_pos, self.obs_joint_vel = self._read_actuated_joint_obs()
 
             if self.use_obs_delay:
             #     # 每步重采样 obs lag：帧间延迟不稳定，policy 无法利用稳定帧差做微分
@@ -3129,7 +3136,9 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
 
     def _get_observations(self) -> dict:
         # print(self.robot.data.root_ang_vel_b.clone()[0,2])
-        self._maybe_print_wheel_material_debug()
+        # 仅在 Play 下允许回读材质调试信息。训练照常更新接触传感器。
+        if getattr(self.cfg, "play", False):
+            self._maybe_print_wheel_material_debug()
         # prepare observations
         # 更新地面高度估计
         self._update_ground_height_estimate()
@@ -3137,8 +3146,7 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         self._before_previous_actions = self._previous_actions.clone()
         self._previous_actions = self._actions.clone()
         observations = dict()
-        joint_pos_obs = (self.joint_pos - self.default_joint_pos)[:,self._actuate_idx]
-        joint_vel_obs = self.joint_vel[:,self._actuate_idx]
+        joint_pos_obs, joint_vel_obs = self._read_actuated_joint_obs()
         self.command = self.command_generator.command.clone()
         # print(self.command_generator.command.clone()[0])
         # 子类钩子：在命令刷新后、obs 构建前，允许子类对 command / height_cmd 做修改
@@ -3401,8 +3409,7 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         self._update_ground_height_estimate()
         height_cmd = self._get_observation_height_cmd().clone().unsqueeze(-1)
         task_flag_obs = self._get_task_flag_obs_raw()
-        joint_pos_obs = (self.joint_pos - self.default_joint_pos)[:,self._actuate_idx]
-        joint_vel_obs = self.joint_vel[:,self._actuate_idx]
+        joint_pos_obs, joint_vel_obs = self._read_actuated_joint_obs()
         root_quat_inv, wheel_pos_b, wheel_pos_heading_b, _, _ = (
             self._get_root_quat_inv_and_wheel_pos_b()
         )
