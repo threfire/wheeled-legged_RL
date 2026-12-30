@@ -1,5 +1,6 @@
 """V3 扩展课程的 CPU 回归测试，不启动 Isaac Sim。"""
 import ast
+import random
 from pathlib import Path
 import runpy
 from types import SimpleNamespace as NS
@@ -26,6 +27,30 @@ def load_definition(filename, name, **bindings):
 
 
 class TerrainCourseTests(unittest.TestCase):
+    def test_ball_materials_are_shared_by_slot_without_changing_draws(self):
+        class Body(NS):
+            InitialStateCfg = NS
+
+        sim = NS(SphereCfg=NS, RigidBodyPropertiesCfg=NS, MassPropertiesCfg=NS,
+                 CollisionPropertiesCfg=NS, RigidBodyMaterialCfg=NS, PreviewSurfaceCfg=NS)
+        assets = NS(RigidObjectCfg=Body, RigidObjectCollectionCfg=NS, RigidObjectCollection=lambda cfg: cfg)
+        cfg = dict(diameter_m=.017, sliding_friction=(.50, .80), angular_damping=(.5, 2.5),
+                   mass_kg=(.0029, .0035), restitution=(.20, .55))
+        with patch.dict("sys.modules", {"isaaclab": NS(sim=sim, assets=assets),
+                                       "isaaclab.sim": sim, "isaaclab.assets": assets}):
+            balls = rolling["create_collection"](cfg, 42).rigid_objects
+        self.assertEqual(len(balls), 12)
+        rng = random.Random(42)
+        for name, ball in balls.items():
+            spawn = ball.spawn
+            self.assertEqual(spawn.physics_material_path, f"/World/RollingBallMaterials/{name}")
+            material = spawn.physics_material
+            self.assertEqual(material.static_friction, rng.uniform(*cfg["sliding_friction"]))
+            self.assertEqual(material.dynamic_friction, material.static_friction)
+            self.assertEqual(spawn.rigid_props.angular_damping, rng.uniform(*cfg["angular_damping"]))
+            self.assertEqual(spawn.mass_props.mass, rng.uniform(*cfg["mass_kg"]))
+            self.assertEqual(material.restitution, rng.uniform(*cfg["restitution"]))
+
     def test_turn_gates_and_speed_bounds(self):
         class Mode(NS):
             Ranges = NS

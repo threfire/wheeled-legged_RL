@@ -31,6 +31,8 @@ def create_collection(cfg, seed):
                 ),
                 mass_props=sim.MassPropertiesCfg(mass=rng.uniform(*cfg["mass_kg"])),
                 collision_props=sim.CollisionPropertiesCfg(contact_offset=.001, rest_offset=0.),
+                # 绝对路径位于克隆子树外，同一槽位的所有环境共用一份物理材质。
+                physics_material_path=f"/World/RollingBallMaterials/{name}",
                 physics_material=sim.RigidBodyMaterialCfg(
                     static_friction=friction, dynamic_friction=friction, friction_combine_mode="multiply",
                     restitution=rng.uniform(*cfg["restitution"]), restitution_combine_mode="max",
