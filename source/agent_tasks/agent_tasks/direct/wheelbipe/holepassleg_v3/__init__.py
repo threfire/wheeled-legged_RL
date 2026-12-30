@@ -6,6 +6,11 @@ for suffix, environment, config in (
     ("-HeightResponse", "height_response_env_v2:HolepassV2HeightResponseEnv", "HeightCfg"),
     ("-Progressive-Pretraining", "progressive_pretraining_env_v2:HolepassV2ProgressivePretrainingEnv", "ProgressiveCfg"),
     ("-Moving-Jump", "jump_stair_env_v2:HolepassV2JumpStairEnv", "MovingCfg"),
+    ("-MJump-Transfer", "jump_stair_env_v2:HolepassV2JumpStairEnv", "ProgressiveMJumpCfg"),
+    ("-Extension-Turn", "env:HolepassV2Env", "HighSpeedTurnCfg"),
+    ("-Extension-Pellets", "rough_env_v2:HolepassV2RoughEnv", "PelletCfg"),
+    ("-Extension-SplitLevel", "rough_env_v2:HolepassV2RoughEnv", "SplitLevelCfg"),
+    ("-Extension-Stairs", "rough_env_v2:HolepassV2RoughEnv", "StairsCfg"),
 ):
     gym.register(
         id=f"Robotics-Dogleg-Holepass{suffix}-v3",

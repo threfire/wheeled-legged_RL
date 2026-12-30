@@ -6,13 +6,18 @@ cd "$root"
 export TERM=xterm-256color HEADLESS=1
 export PYTHONPATH="$root/source/agent_world:$root/source/agent_tasks:$root/source/agent_rl:$root:$root/scripts"
 lab=${ISAACLAB_SH:-/workspace/isaaclab/isaaclab.sh}
-logs="$root/logs/rsl_rl/holepassleg_v3"
+experiment=holepassleg_v3
 assets=source/agent_world/agent_world/assets/usd_files
 export HPV3_ASSET=${HPV3_ASSET:-full}
 stage=${1:-flat}
 parent=${2:-}
 chain="$(date -u +%Y%m%dT%H%M%S)-$$"
 case "$stage" in
+    full-compare|full-base|full-tuned)
+        [[ $# == 1 ]] || { echo "整车对照从零训练，不接受起始检查点" >&2; exit 2; }
+        export HPV3_ASSET=full
+        NUM_ENVS=8192
+        experiment=holepassleg_v3_full_scratch ;;
     all|build|flat)
         if [[ $# -ge 2 ]]; then
             [[ "$stage" == flat && "$HPV3_ASSET" == frame ]] ||
@@ -23,8 +28,9 @@ case "$stage" in
         fi ;;
     yaw|hland|prog|mjump)
         [[ -s "$parent" ]] || { echo "请在第二个参数传入 V3 父模型路径" >&2; exit 2; } ;;
-    *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump] [父模型.pt]" >&2; exit 2 ;;
+    *) echo "用法: bash $0 [build|all|flat|yaw|hland|prog|mjump|full-compare|full-base|full-tuned] [父模型.pt]" >&2; exit 2 ;;
 esac
+logs="$root/logs/rsl_rl/$experiment"
 if [[ "$stage" == build || "$HPV3_ASSET" == frame ]]; then
     usd="$assets/holepassleg_v3/holepassleg_v3.usdc"
     if [[ "$stage" == build || ! -s "$usd" || scripts/holepassleg_v3_frame.py -nt "$usd" ||
@@ -49,20 +55,23 @@ echo "V3 训练资产 $usd"
 train_stage() {
     local key=$1 suffix=$2 tag=$3 last=$4 count=$5
     shift 5
-    if [[ "$stage" != all && "$stage" != "$key" ]]; then return; fi
+    if [[ "$stage" != all && "$stage" != full-compare && "$stage" != "$key" ]]; then return; fi
     local run="hpv3-$HPV3_ASSET-$chain-$key"
+    if [[ "$key" == full-* ]]; then run="hpv3-$key-8192-$chain"; fi
     local args=()
     if [[ -n "$parent" ]]; then
         [[ "${parent##*/}" == "$expected" && -s "$parent" ]] ||
             { echo "阶段 $key 需要有效的 $expected，收到 $parent" >&2; exit 1; }
         args+=("--checkpoint=$parent")
-        if [[ "$key" == yaw ]]; then args+=(--resume_training --restore_adaptive_lr)
-        elif [[ "$key" != flat ]]; then args+=(--resume_optimizer_only); fi
+        case "$key" in
+            yaw) args+=(--resume_training --restore_adaptive_lr) ;;
+            hland|prog|mjump) args+=(--resume_optimizer_only) ;;
+        esac
     fi
     echo "V3 $key  父模型 ${parent:-无}  目标 model_${last}_$tag.pt"
     "$lab" -p scripts/rsl_rl/train.py --headless --device="${DEVICE:-cuda:0}" \
         --task="Robotics-Dogleg-Holepass${suffix}-v3" --num_envs="${NUM_ENVS:-16384}" \
-        --seed=42 --experiment_name=holepassleg_v3 --run_name="$run" \
+        --seed=42 --experiment_name="$experiment" --run_name="$run" \
         --checkpoint_tag="$tag" --max_iterations="$count" "${args[@]}" "$@"
     local files=("$logs"/*_"$run"/"model_${last}_$tag.pt")
     [[ ${#files[@]} == 1 && -s "${files[0]}" ]] ||
@@ -70,6 +79,16 @@ train_stage() {
     parent=${files[0]}
     echo "已保存 $parent"
 }
+
+if [[ "$stage" == full-* ]]; then
+    # 隔离 A 组写回的 parent，串行执行时 B 组也从零开始。
+    (train_stage full-base "" hpv3 4000 4001)
+    train_stage full-tuned "" hpv3 4000 4001 \
+        env.rewards.track_ang_vel_z_square=-0.1 \
+        env.rewards.track_lin_vel_xy=1.25 \
+        env.rewards.stand_still_lin_vel=-1.25
+    exit 0
+fi
 
 yaw_rewards=(env.rewards.track_ang_vel_z_square=-0.1 env.rewards.track_lin_vel_xy_square=-1.0)
 # RSL-RL 从 0 开始编号。yaw 从 4001 继续，其余阶段从 0 开始。
