@@ -1,6 +1,6 @@
 /**
  * @file policy_usb.h
- * @brief HolepassLeg v2 USB 硬件在环推理接口。
+ * @brief HolepassLeg USB 硬件在环推理接口。
  */
 #ifndef HOLEPASSLEG_V2_POLICY_USB_H
 #define HOLEPASSLEG_V2_POLICY_USB_H

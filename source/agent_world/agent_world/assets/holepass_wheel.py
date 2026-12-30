@@ -25,6 +25,7 @@ class WheelDrive(IdealPDActuator):
         self.loss = self.nominal_loss.expand_as(self.computed_effort).clone()
         self.memory = [torch.zeros_like(self.computed_effort) for _ in range(5)]
         self.use_pi = cfg.use_pi
+        self.fused = cfg.fused and self.use_pi
         self.enabled = None
         self._wb_effort_transform = None
         self.kp, self.ki = params.new_tensor([PI[n] for n in self.joint_names]).T
@@ -61,6 +62,15 @@ class WheelDrive(IdealPDActuator):
         return request, amps
 
     def compute(self, control_action, joint_pos, joint_vel):
+        if self.fused and (self._wb_effort_transform is None or (
+            getattr(self, "_wb_effort_output_randomizer_installed", False) and not self._wb_effort_noise_enabled
+        )):
+            # 逐毫秒采样噪声或自定义扰动时仍走下面的参考路径，保持随机数消耗顺序。
+            from .holepass_fused import wheel_step
+            wheel_step(self, control_action.joint_velocities, joint_vel)
+            control_action.joint_positions = control_action.joint_velocities = None
+            control_action.joint_efforts = self.applied_effort
+            return control_action
         if self.use_pi:
             result = control_action
             velocity_target = control_action.joint_velocities.clamp(-150., 150.)
@@ -119,6 +129,7 @@ class WheelDriveCfg(IdealPDActuatorCfg):
     class_type: type = WheelDrive
     step_ms: int = 4
     use_pi: bool = False
+    fused: bool = False
     link_inertia: dict = {}
 
 

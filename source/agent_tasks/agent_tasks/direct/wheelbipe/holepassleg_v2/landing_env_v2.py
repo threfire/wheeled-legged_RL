@@ -18,6 +18,13 @@ class HolepassV2LandingEnv(HolepassV2Env):
         self._tuck_liftoffs = torch.zeros_like(self._tuck_starts)
         self._tuck_landings = torch.zeros_like(self._tuck_starts)
 
+    def _high_tuck_candidate_mask(self, env_ids):
+        grounded_reset = self.predefined_reset_air_command_limit_mode_id[env_ids] < 0
+        jump_course = getattr(self, "_progressive_jump_course", None)
+        if jump_course is not None:
+            grounded_reset &= ~jump_course.selected[env_ids]
+        return grounded_reset
+
     def _custom_reset_random(self, env_ids):
         super()._custom_reset_random(env_ids)
         self._tuck_phase[env_ids] = 0
@@ -29,11 +36,7 @@ class HolepassV2LandingEnv(HolepassV2Env):
         cfg = self.cfg.high_tuck_course
         if self._get_reset_training_iteration() < cfg["iteration_start"]:
             return
-        grounded_reset = self.predefined_reset_air_command_limit_mode_id[env_ids] < 0
-        jump_course = getattr(self, "_progressive_jump_course", None)
-        if jump_course is not None:
-            grounded_reset &= ~jump_course.selected[env_ids]
-        selected = env_ids[grounded_reset & (
+        selected = env_ids[self._high_tuck_candidate_mask(env_ids) & (
             torch.rand(len(env_ids), device=self.device) < cfg["probability"]
         )]
         if selected.numel() == 0:

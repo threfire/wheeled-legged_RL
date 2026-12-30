@@ -16,6 +16,79 @@ JumpCourseCfg = JUMP_MODULE["JumpCourseCfg"]
 
 
 class HolepassV2JumpRewardTests(unittest.TestCase):
+    def _step(self, course, heights, grounded, dt=.02):
+        root = torch.tensor(heights)
+        n = len(heights)
+        force = torch.full((n, 2), 60. if grounded else 0.)
+        legs = torch.full((n, 2), .2)
+        speed = torch.zeros(n) if grounded else torch.full((n,), 2.)
+        events = course.update(
+            dt=dt, contact_force=force, root_height=root, upright_cos=torch.ones(n),
+            vz=speed, tilt_rate=torch.zeros(n), blocked=torch.zeros(n, dtype=torch.bool), leg_length=legs,
+        )
+        terms = course.reward_terms(
+            contact_force=force, root_height=root, vz=speed, leg_length=legs,
+            wheel_bottom_clearance=torch.tensor([[.24, .32]]).expand(n, 2),
+        )
+        return events, terms
+
+    def test_landing_events_are_paid_once_without_switching_airtime_rewards(self):
+        for dt in (.01, .02):
+            cfg = JumpCourseCfg(enabled=True, iteration_start=0, landing_event_rewards=True,
+                                ready_duration_s=dt, landing_stable_s=.20, minimum_peak_height_m=.75)
+            course = JumpCourse(2, "cpu", cfg)
+            course.reset(torch.arange(2), iteration=0, draw=torch.zeros(2))
+            self._step(course, [.35, .35], True, dt)
+            self._step(course, [.5, .5], False, dt)
+            _, terms = self._step(course, [.8, .6], False, dt)
+            self.assertNotIn("jump_liftoff", terms)
+            torch.testing.assert_close(terms["jump_upward_velocity"], torch.tensor([2., 2.]))
+            for _ in range(round(.2 / dt) - 1):
+                _, terms = self._step(course, [.35, .35], True, dt)
+                self.assertFalse(terms["jump_successful_landing"].any() or terms["jump_missed_landing"].any())
+            events, terms = self._step(course, [.35, .35], True, dt)
+            self.assertEqual(events["finish"].tolist(), [True, False])
+            self.assertFalse(events["fail"].any())
+            self.assertFalse(course.active.any())
+            self.assertEqual(course.failed.tolist(), [False, True])
+            reward = dt * (2. * terms["jump_successful_landing"] - .75 * terms["jump_missed_landing"])
+            torch.testing.assert_close(reward, torch.tensor([2., -.75]))
+            _, terms = self._step(course, [.35, .35], True, dt)
+            self.assertFalse(terms["jump_successful_landing"].any() or terms["jump_missed_landing"].any())
+
+    def test_stair_first_flight_only_and_no_duplicate_success(self):
+        course = JumpCourse(2, "cpu", JumpCourseCfg(landing_event_rewards=True, landing_stable_s=.04))
+        course.activate_external(
+            torch.arange(2), torch.full((2,), .35), target_root_height=torch.full((2,), .55),
+            target_wheel_center_height=torch.full((2,), .30), minimum_peak_height=torch.full((2,), .45),
+        )
+        # 仅第一辆在首次失去支撑的第一帧达标，第二辆只能在触地后达标。
+        self._step(course, [.48, .40], False)
+        _, flight = self._step(course, [.42, .42], False)
+        torch.testing.assert_close(flight["jump_upward_velocity"], torch.ones(2))
+        torch.testing.assert_close(flight["jump_wheel_clearance"], torch.full((2,), .5))
+        _, land = self._step(course, [.53, .53], True)
+        self._step(course, [.6, .6], False)
+        _, bounce = self._step(course, [.7, .7], False)
+        for terms in (land, bounce):
+            for name in ("jump_peak_height_error", "jump_wheel_center_height_error", "jump_upward_velocity",
+                         "jump_encourage", "jump_leg_tuck", "jump_wheel_clearance", "jump_upright"):
+                self.assertFalse(terms[name].any(), name)
+        self._step(course, [.51, .51], True)
+        events, terms = self._step(course, [.51, .51], True)
+        self.assertEqual(events["finish"].tolist(), [True, False])
+        self.assertFalse(terms["jump_successful_landing"].any())
+        torch.testing.assert_close(.02 * terms["jump_missed_landing"], torch.tensor([0., 1.]))
+
+    def test_legacy_default_does_not_opt_in_to_landing_events(self):
+        course = JumpCourse(1, "cpu", JumpCourseCfg(landing_stable_s=.02))
+        course.phase[:] = course.LAND
+        course.was_airborne[:] = True
+        _, terms = self._step(course, [.35], True)
+        self.assertNotIn("jump_successful_landing", terms)
+        self.assertNotIn("jump_missed_landing", terms)
+        self.assertEqual(course.phase.item(), course.LAND)
+
     def test_takeoff_triggers_immediately_after_stable_ready_period(self):
         course = JumpCourse(1, "cpu", JumpCourseCfg(
             enabled=True,

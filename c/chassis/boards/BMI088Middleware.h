@@ -16,6 +16,7 @@ extern void BMI088_GYRO_NS_L(void);
 extern void BMI088_GYRO_NS_H(void);
 
 extern uint8_t BMI088_read_write_byte(uint8_t reg);
+uint8_t BMI088_take_spi_error(void);
 
 
 #endif

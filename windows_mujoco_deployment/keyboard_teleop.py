@@ -38,8 +38,11 @@ def load_keyboard_parameters(parameter_path: Path = PARAMETER_FILE) -> dict:
 class KeyboardTeleop:
     """Keep the source teleop's control modes and command-rate parameters."""
 
-    def __init__(self, parameters: dict):
+    def __init__(self, parameters: dict, *, deploy_live: bool = False):
         self.parameters = parameters
+        self.deploy_live = deploy_live
+        self.drive_key = self.turn_key = self.height_key = 0
+        self.neutral = True
         self.control_mode = int(parameters["control_mode"])
         self.use_rate = bool(parameters["use_rate_in_continuous_mode"])
         self.vx_step = float(parameters["lin_vel_x_step"])
@@ -116,6 +119,21 @@ class KeyboardTeleop:
                    if keys.get(key, False) and not self._previous_keys[key]]
         for key, was_down in self._previous_keys.items():
             self._previous_keys[key] = bool(keys.get(key, False))
+
+        if self.deploy_live:
+            # 请求档位相当于保持拨杆。仿真端拒绝上档时也不能自行切回中档。
+            for key in "023":
+                if key in pressed:
+                    self._state_key(key)
+                    break
+            if "x" in pressed:
+                self.exit_requested = True
+            down = self._previous_keys
+            self.drive_key = down["w"] - down["s"]
+            self.turn_key = down["a"] - down["d"]
+            self.height_key = down["t"] - down["g"]
+            self.neutral = not any(down[key] for key in "wsadtg")
+            return
 
         if self.control_mode == 0:
             for key in self._step_key_hold_time:
@@ -275,6 +293,14 @@ class KeyboardTeleop:
 
     def command_packet(self, sim_time: float) -> dict:
         self.sequence += 1
+        if self.deploy_live:
+            # 仅传递开关及摇杆，速度和腿长指令由仿真端按策略时钟更新。
+            return {
+                "sequence": self.sequence, "session": self.session_id,
+                "state": self.state, "exit": self.exit_requested,
+                "drive_key": self.drive_key, "turn_key": self.turn_key,
+                "height_key": self.height_key, "neutral": self.neutral,
+            }
         recovery_pose = self.consume_recovery_pose()
         airborne_pose = self.consume_airborne_pose()
         return {
@@ -324,7 +350,7 @@ def enable_windows_ansi_output() -> bool:
 
 def format_terminal_status(
     teleop: KeyboardTeleop, *, color: bool = True, display_state: str = "",
-    link_connected: bool = False,
+    link_connected: bool = False, telemetry: dict | None = None,
 ) -> str:
     reset = "\033[0m" if color else ""
     red = "\033[31m" if color else ""
@@ -332,6 +358,28 @@ def format_terminal_status(
     yellow = "\033[33m" if color else ""
     magenta = "\033[35m" if color else ""
     cyan = "\033[36m" if color else ""
+    if teleop.deploy_live:
+        reported = (telemetry or {}) if link_connected else {}
+        hint = reported.get("entry_hint", "等待仿真反馈")
+        actual = reported.get("state", "--")
+        commands = "速度、转向和腿长指令待接收"
+        if all(key in reported for key in ("vx", "wz", "height")):
+            commands = (f"速度 {reported['vx']:+.2f} m/s    转向 {reported['wz']:+.2f} rad/s"
+                        f"    腿长 {reported['height'] * 1000:.0f} mm")
+        return "\n".join((
+            "",
+            "  V3 3000  |  MuJoCo 实车逻辑仿真",
+            "  按 2 收腿，松开移动和高度键，看到 READY 再按 3",
+            "  过早上拨后，重新按 2 收稳再按 3",
+            "",
+            "  0 卸力    2 PREPARE    3 RL    X 退出",
+            "  W/S 前后    A/D 左右    T/G 升降",
+            "",
+            f"  请求档位 {teleop.state}    实际档位 {cyan}{actual}{reset}",
+            f"  接管提示 {green if hint.startswith('READY') else yellow}{hint}{reset}",
+            f"  {commands}",
+            "",
+        ))
     if teleop.control_mode == 0:
         control_mode = f"{green}Step Mode{reset}"
     else:
@@ -383,6 +431,7 @@ def format_terminal_status(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--deploy-live", action="store_true", help="V3 实车档位和摇杆仿真")
     parser.add_argument("--params-file", type=Path, default=PARAMETER_FILE)
     parser.add_argument("--height-rate-in-continuous-mode", type=float, default=0.15)
     parser.add_argument("--min-height", type=float, default=0.18)
@@ -401,7 +450,7 @@ def main() -> None:
         max_height=args.max_height,
     )
     parameters["max_ang_vel_z"] = min(float(parameters["max_ang_vel_z"]), math.pi)
-    teleop = KeyboardTeleop(parameters)
+    teleop = KeyboardTeleop(parameters, deploy_live=args.deploy_live)
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp.bind(("127.0.0.1", 37212))
@@ -413,20 +462,26 @@ def main() -> None:
     base_vz_slope = 0.0
     wheel_has_contact = False
     display_state = teleop.state
+    telemetry = {}
     last_telemetry_wall = 0.0
-    last_wall = time.monotonic()
+    clock = time.perf_counter if args.deploy_live else time.monotonic
+    last_wall = clock()
+    next_send = last_wall
     last_packet = 0.0
     terminal_ui = sys.stdout.isatty()
     if terminal_ui:
         terminal_ui = enable_windows_ansi_output()
     if not terminal_ui:
         print("Windows keyboard_teleop 已启动。它通过 UDP 连接独立运行的 MuJoCo 终端。")
-        print("先启动仿真终端。按 0/1/2/3 切换状态，W/S、A/D、T/G 控制移动和高度，X 退出。")
+        if args.deploy_live:
+            print("按 2 收腿，松开移动和高度键，看到 READY 再按 3。按 0 卸力，X 退出。")
+        else:
+            print("先启动仿真终端。按 0/1/2/3 切换状态，W/S、A/D、T/G 控制移动和高度，X 退出。")
     last_text_status = 0.0
 
     try:
         while True:
-            now = time.monotonic()
+            now = clock()
             dt = min(max(now - last_wall, 0.0), 0.05)
             last_wall = now
             while True:
@@ -456,7 +511,7 @@ def main() -> None:
             teleop.update(read_keys(user32), dt, sim_time=sim_time,
                           base_z=base_z, base_vz=base_vz, base_vz_slope=base_vz_slope,
                           wheel_contact=wheel_has_contact)
-            if now - last_packet >= 0.05:
+            if args.deploy_live or now - last_packet >= 0.05:
                 packet = teleop.command_packet(sim_time)
                 udp.sendto(json.dumps(packet, separators=(",", ":")).encode("utf-8"), simulation_address)
                 last_packet = now
@@ -464,21 +519,29 @@ def main() -> None:
                 if terminal_ui:
                     sys.stdout.write(
                         "\033[2J\033[H" + format_terminal_status(
-                            teleop, display_state=display_state, link_connected=link_connected
+                            teleop, display_state=display_state, link_connected=link_connected,
+                            telemetry=telemetry,
                         )
                     )
                     sys.stdout.flush()
                 elif now - last_text_status >= 0.5:
                     print(format_terminal_status(
                         teleop, color=False, display_state=display_state,
-                        link_connected=link_connected,
+                        link_connected=link_connected, telemetry=telemetry,
                     ))
                     last_text_status = now
             if teleop.exit_requested:
                 packet = teleop.command_packet(sim_time)
                 udp.sendto(json.dumps(packet, separators=(",", ":")).encode("utf-8"), simulation_address)
                 break
-            time.sleep(0.02)
+            if args.deploy_live:
+                next_send += 0.02
+                current = clock()
+                if next_send <= current:
+                    next_send = current + 0.02
+                time.sleep(next_send - current)
+            else:
+                time.sleep(0.02)
     finally:
         udp.close()
         print("\nWindows keyboard_teleop 已退出。")

@@ -12,7 +12,9 @@ logs/*
 pretrained/*
 
 # Machine-local Windows MuJoCo deployment
-/windows_mujoco_deployment/
+/windows_mujoco_deployment/*
+!/windows_mujoco_deployment/live_control.c
+!/windows_mujoco_deployment/live_entry.py
 
 # C extensions
 *.so

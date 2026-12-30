@@ -424,7 +424,8 @@ def main():
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
 
     # create runner from rsl-rl
-    runner = runner_class(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
+    runner_cfg = getattr(agent_cfg, "runner_dict", agent_cfg.to_dict)()
+    runner = runner_class(env, runner_cfg, log_dir=None, device=agent_cfg.device)
     # load previously trained model
     print(f"[INFO]: Loading model checkpoint from: {resume_path}")
     runner.load(resume_path)

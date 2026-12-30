@@ -51,9 +51,13 @@ class HolepassV2Env(HolepassV2MechanismEnv):
             self.robot.write_joint_state_to_sim(q, torch.zeros_like(q), ids, env_ids)
 
     def _apply_spring(self):
-        # Positive q is extension for BOTH sides. The actuator contributes
-        # -500*qdot nominal damping. The reset event scales it once.
+        # 两侧 q 增大均表示伸长。滑块执行器负责标称阻尼，复位事件只缩放一次。
         settings = self.cfg.spring_settings
+        if settings.get("fused") and settings["mode"] == "linear" and len(self._spring_idx) == 2:
+            from agent_world.assets.holepass_fused import spring_step
+            force = spring_step(self, settings)
+            self.robot.set_joint_effort_target(force, joint_ids=self._spring_idx)
+            return
         if settings["mode"] == "constant":
             force = torch.full_like(self.spring_force, settings["constant_force"])
         elif settings["mode"] == "linear":

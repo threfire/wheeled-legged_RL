@@ -44,10 +44,11 @@ exec(compile(ast.fix_missing_locations(ast.Module(body=[branch_class], type_igno
 
 
 class Harness(namespace["HeightResponseHooks"]):
-    def __init__(self, count=10000):
+    def __init__(self, count=10000, *, reward_best_error=False):
         self.num_envs, self.device, self.step_dt = count, "cpu", 0.02
         self.iteration = 0
         progressive_height_cfg = copy.deepcopy(CONFIG)
+        progressive_height_cfg["reward_best_error"] = reward_best_error
         self.cfg = SimpleNamespace(height_command_special_modes_cfg=progressive_height_cfg)
         self.episode_length_buf = torch.full((count,), 150, dtype=torch.long)
         self.command_generator = SimpleNamespace(
@@ -259,6 +260,36 @@ class HeightCourseTests(unittest.TestCase):
         torch.testing.assert_close(
             result["height_step_directed_vertical_speed"], torch.tensor([0.0, .4])
         )
+
+    def test_best_error_pays_only_new_progress_in_both_directions(self):
+        env = Harness(2, reward_best_error=True)
+        env.height_command_special_mode_id[:] = 0
+        env.target[:] = torch.tensor([.31, .19])
+        speeds = torch.tensor([1., -1.])
+        for motion, improvement in ((1., .02), (-1., 0.), (1., 0.), (2., .04)):
+            terms = env.score(speeds * motion)
+            paid = terms["height_step_directed_vertical_speed"] * env.step_dt
+            torch.testing.assert_close(paid, torch.full_like(paid, improvement))
+        env.target[:] = .25
+        env.reset_terminated[0] = True
+        env.height_reward_airborne_state[1] = True
+        self.assertFalse(env.score(-speeds)["height_step_directed_vertical_speed"].any())
+
+    def test_settled_requires_continuous_hold_and_rearms_only_for_new_target(self):
+        env = Harness(1, reward_best_error=True)
+        env.height_command_special_mode_id[:] = 1
+        env.target[:] = .29
+
+        def bonus(speed=0.):
+            return .2 * env.score(speed)["height_step_settled"].item() * env.step_dt
+
+        self.assertEqual(bonus(2.) + bonus() + bonus(), 0.)
+        self.assertEqual(bonus(-1.), 0.)
+        self.assertEqual(bonus(1.) + sum(bonus() for _ in range(3)), 0.)
+        self.assertAlmostEqual(bonus(), .2)
+        self.assertEqual(bonus(-1.) + bonus(1.) + sum(bonus() for _ in range(6)), 0.)
+        env.target[:] = .25
+        self.assertAlmostEqual(bonus(-2.) + sum(bonus() for _ in range(6)), .2)
 
     def test_landing_and_high_tuck_samples_do_not_enter_height_course(self):
         env = Harness(1)

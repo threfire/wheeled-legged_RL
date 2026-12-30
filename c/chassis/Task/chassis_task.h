@@ -86,6 +86,7 @@ typedef enum
 	
   CHASSIS_VMC_TEXT,				//µ◊≈Ã≤‚ ‘VMC
   CHASSIS_DEBUG_MODE,
+  CHASSIS_POLICY_CONTROL,
 } chassis_mode_e;
 
 typedef struct
@@ -260,5 +261,6 @@ extern void chassis_task(void const *pvParameters);
 
 /** @brief Check the age of the applied policy command before joint transmission. */
 uint8_t chassis_action_fresh(void);
+uint8_t chassis_output_allowed(void);
 
 #endif

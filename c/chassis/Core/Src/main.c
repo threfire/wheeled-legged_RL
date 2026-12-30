@@ -134,6 +134,8 @@ int main(void)
 #endif
 #if defined(HOLEPASS_POLICY_USB)
   policy_usb_run();
+  /* Keep the HIL image isolated even if the USB service returns. */
+  for (;;) { __NOP(); }
 #endif
   /* USER CODE END SysInit */
 

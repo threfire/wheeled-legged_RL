@@ -1,5 +1,26 @@
 # Windows MuJoCo 3v3 deployment
 
+## V3 裸骨架平地 3000 轮
+
+键盘仿真和遥控 HIL 均从场地中心 `(6.0, -4.0) m` 出发，默认视角对准中心，复位后回到该位置。
+
+在仓库根目录执行下列命令之一。默认使用 [RMUL 2027 3V3 场地](../RMUL2027_Arena/scene.xml)，保留高台、动态地胶摩擦和 120 颗弹丸。第一条直接编译 [STM32 底盘工程的量化 C 策略](../c/chassis/algorithm/policy.c)，第二条切换到 [裸骨架 ONNX](../checkpoints/holepassleg_v3/hpv3-frame-flat-3000.onnx)。两条命令均在电脑上运行，无需连接控制板。
+
+```bat
+scripts\run_v3_frame_3000.bat
+scripts\run_v3_frame_3000.bat --policy-backend onnx
+```
+
+启动后在键盘窗口按 **2** 进入 PREPARE，松开运动和高度键，等 **READY** 后按 **3** 切入 RL。提前按 3 会保持收腿，须重新按 2 收稳再按 3。W/S 前后，A/D 转向，T/G 调整高度，0 退回 IDLE，X 退出。键盘首次启动暂停在中立姿态，等待按 2。
+
+3000 轮启动器默认启用 `--deploy-live`。控制和物理步长为 1 ms，策略周期 20 ms。[控制适配层](live_control.c)直接复用底盘的遥控指令更新、收腿与卸力、髋 PD 和轮 PI。[接管逻辑](live_entry.py)要求四髋目标归零、髋速绝对值不超过 0.2 rad/s、按减速比换算的电机转速绝对值不超过 5 rpm、指令回中，连续满足 250 ms。READY 只表示满足切档条件，不检查绝对腿长或车身倾角。首帧按 1 ms 后生效模拟，六路动作同时进行 16 ms 三次曲线过渡，历史使用原始网络输出。PREPARE 正常退回 IDLE 时受控卸力，RL 直接退下时指令清零。仿真保留裸骨架 IDLE 气弹簧缓冲，未模拟实车 CAN 故障和任务抢占。
+
+两条命令均可追加 `--headless-smoke` 运行 10 秒闭环及卸力检查。启动器选用训练质量区间 10.5～11 kg 的中点 10.75 kg，启用辨识髋响应、轮端模型和轮速 PI。追加 `--no-balls` 只移除弹丸。仅显式传入 `--flat-ground` 才会把场地替换为固定摩擦系数 0.70 的无障碍平地。模型名称中的 flat 指训练阶段。复现命令和误差见 [V3 部署记录](../c/STM32H7_TEST.md)。
+
+[3000 轮遥控 HIL](../scripts/run_v3_frame_3000_rc.bat) 需要支持接管握手的新版 `policy-usb`。实车 `deploy-live` 镜像不提供 USB 推理。旧的 `run_v3_frame_500.bat` 在本地 C 模式使用归档的 500 轮策略，可用于对照。
+
+## 原有 V2 和 3V3 场地入口
+
 默认载入仓库根目录的 [RMUL 2027 3V3 场地](../RMUL2027_Arena/README.md)，从红方补给区 (0.6, −1.0) m 出发。Windows 仿真启用场地自带的 12 区动态摩擦，ROS 2 原生 MJCF 使用静态分区。默认保留 120 颗弹丸，追加 `--no-balls` 可移除。
 
 保留车体、去掉云台和四面装甲及其安装件时，运行 `run_windows_mujoco.bat --policy-backend c --chassis-only --no-balls`。车架、电池、超电、滚轮和供弹机构保留。装甲惯性已合并到车体，默认按每面含安装件 0.20 kg、距中心约 0.25 m 的点质量扣除，估算整机 16.83 kg。`--chassis-only 0.25` 表示每面扣除 0.25 kg。首次启动等待键盘端按 3 接管。移除 `--no-balls` 可启用弹丸。该模式和 `--bare-frame` 互斥。
@@ -42,7 +63,7 @@ windows_mujoco_deployment\run_windows_mujoco.bat --policy-backend c --headless-s
 windows_mujoco_deployment\run_windows_mujoco.bat --viewer-smoke
 ```
 
-脚本默认激活 `mujoco` Conda 环境。选择 `--policy-backend c` 时，仿真端会用 MSYS2 UCRT64 GCC 编译量化 C 策略 DLL。`policy.dll` 写入系统临时目录，工程目录不保存编译产物。腿部观测、动作和低姿态目标均遵循训练关节顺序：左前、左后、右前、右后。策略输入遵循 Holepass-v2 部署缩放，机身角速度乘 0.5，策略观测按 ±100 限幅；腿部 PD 输出限幅 ±40 N·m。云台 pitch 使用世界坐标的水平视线目标，增益为 Kp=50、Kd=1.5，输出力矩限幅 ±10 N·m。
+脚本默认激活 `mujoco` Conda 环境。选择 `--policy-backend c` 时，仿真端会用 MSYS2 UCRT64 GCC 编译量化 C 策略 DLL。`policy.dll` 写入系统临时目录，工程目录不保存编译产物。腿部观测、动作和低姿态目标按模型左 front1、左 rear1、右 front1、右 rear1 排列，对应实物左后、左前、右后、右前。策略输入遵循 Holepass-v2 部署缩放，机身角速度乘 0.5，策略观测按 ±100 限幅。V3 裸骨架策略前四维动作各乘 0.5 得到关节目标角，单位 rad，按训练配置裁剪至 ±200°。髋部 PD 使用 Kp=120、Kd=2.5，每轴限幅 ±40 N·m。云台 pitch 使用世界坐标的水平视线目标，增益为 Kp=50、Kd=1.5，输出力矩限幅 ±10 N·m。
 
 ONNX 和量化 C 默认使用辨识后的轮轴惯量、黏性阻尼、库仑摩擦、驱动延迟和低通，以及台架整定的轮速 PI 与摩擦前馈。参数与 Isaac Lab 共用 `source/agent_world/agent_world/assets/holepass_wheel_params.py`。MuJoCo 以 500 Hz 处理接触和被动阻力，轮端每个物理步内部执行两次 1 ms 控制，按训练配置限流 ±20 A。IDLE 清空积分和驱动历史，保留被动阻力。启动时追加 `--legacy-wheels` 可恢复原轮轴和 ±5 N·m 速度 P 环，追加 `--no-balls` 可移除弹丸。两项可同时使用。
 
@@ -61,7 +82,9 @@ ONNX 和量化 C 共用 `mujoco_3v3_deployment/src/resources/robot_descriptions/
 
 参数来自右腿悬空伸缩指令到 CAN 力矩反馈的三档联合辨识。左髋暂用同位置右髋参数。此处将 H 作为机械施力模型，尚未通过独立输出轴力矩标定。每个物理步先将指令力矩限至 ±40 N·m，再施加一次纯延迟和单位增益一阶响应。延迟保留小数步，按整步平均力矩驱动 MuJoCo。模型由运行时执行，单独加载 MJCF 不会执行这段逻辑。
 
-按 `0` 或遥控超时进入 IDLE 后，腿、轮和云台电机卸力，保留气弹簧作用。髋执行器在卸力、复位或切换到预设恢复姿态时清空历史指令。`--headless-smoke` 按所选后端执行 10 秒控制测试，再分别从 RL 末态和初始姿态卸力 5 秒，检查电机力矩、腿长和滑块行程。测试允许软限位瞬态偏差 1 mm。
+键盘按 `0` 或 DR16 的 S0 拨到下档进入 IDLE，腿、轮和云台电机卸力。仅在裸骨架 IDLE 期间，仿真对气弹簧伸展增加单向缓冲，推力随滑杆伸速线性减小，到 80 mm/s 时降为零。静止和压缩时保留原推力。PREPARE、RL 和整车模型使用原气弹簧参数。缓冲只减小卸力时的弹起，不提供平衡控制，也不改变实车弹簧。
+
+髋执行器在卸力、复位或切换到预设恢复姿态时清空历史指令。`--headless-smoke` 按所选后端执行 10 秒控制测试，再分别从 RL 末态和初始姿态卸力 5 秒，报告车身向上峰值速度，检查电机力矩、腿长和滑块行程。测试允许软限位瞬态偏差 1 mm。
 
 ## 3v3 弹丸测试
 
@@ -78,4 +101,8 @@ windows_mujoco_deployment\run_windows_mujoco.bat --headless-smoke --no-balls
 
 ## STM32 USB 硬件在环推理
 
-控制板烧录 `gcc-hil` 固件后，给启动脚本传入控制板实际枚举的 COM 口，例如 `run_windows_mujoco.bat --usb-port COM24`。策略改由 STM32 按 50 Hz 推理，MuJoCo 继续推进 500 Hz 物理仿真。需要在 `mujoco` 环境安装 `pyserial`。USB 帧格式和往返测试见仓库 `c/STM32H7_TEST.md`。
+控制板烧录新版 `policy-usb.hex` 后，双击 [V3 遥控器 HIL 启动器](../scripts/run_v3_frame_3000_rc.bat)。实物输入仅使用 DR16。S0 下、中、上档分别执行 IDLE、PREPARE、RL。RL 中 S1 上拨伸长、下拨缩短、回中保持。初始目标 220 mm，范围 180～350 mm，每帧最多调整 2 mm，50 Hz 下为 100 mm/s。其余档位保持当前目标，不用拨轮。
+
+左杆纵向控制前进和倒车，指令上限为 ±1.5 m/s。满杆从零加到上限约 1 秒，回中从上限减到零约 0.5 秒，反向时先减到零再加速。切出 RL 或遥控失联时立即清空线速度指令。
+
+S1 调节 V3 策略的机身高度指令，实际髋轴到轮轴的距离还受轮半径、姿态和地形影响。三个模式均按 50 Hz 轮询，遥控失联时暂停。S1 中档，摇杆回中，S0 中档等 READY 后再上拨。板端仅在通过接管检查后推理。电脑提供惯导反馈、关节状态和上一帧动作，V3 3000 的 MuJoCo 按 1 kHz 推进，帧间保持最近一次遥控状态。需要在 `mujoco` 环境安装 `pyserial`。详见 [输入映射及 USB 往返测试](../c/STM32H7_TEST.md#usb-硬件在环)。

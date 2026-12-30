@@ -11,7 +11,7 @@
 # =============================================================================
 
 
-"""Holepass-leg v2 reward calculation, copied unchanged from its original base.
+"""Holepass-leg v2 reward calculation shared with V3.
 
 Weights and shape parameters live in rewards_cfg_v2.py. Reward postprocessing
 for posture/recovery remains in the local control/mechanism environment files.
@@ -278,6 +278,11 @@ class HolepassV2RewardsMixin:
         rew_pen_high_speed = torch.square(torch.clamp(lin_vel_abs_err, max=0.)*self.cfg.high_speed_pen_sigma)
 
         ang_vel_err = tracking_command[:, 2] - self.robot.data.root_ang_vel_b[:, 2]
+        # 仅云端对照开启。使用本步实际奖励指令，避免统计到下一步重采样的目标。
+        benchmark = getattr(self, "_v3_benchmark", None)
+        if benchmark is not None:
+            benchmark.observe(lin_vel_err, ang_vel_err, roll, pitch, self.reset_terminated,
+                              self._numerical_safety_reset_buf)
         if self.cfg.ang_vel_err_constraint is not None:
             track_yaw_rate_err = torch.square(torch.clamp(ang_vel_err,
                                                          min=-self.cfg.ang_vel_err_constraint,
@@ -549,25 +554,10 @@ class HolepassV2RewardsMixin:
         reward_terms = {k[4:]: v for k, v in locals().items() if k.startswith("rew_")}
         reward_terms = self._postprocess_reward_terms(reward_terms)
 
-        # gather rewards
-        rewards = {k: v * self.step_dt for k, v in reward_terms.items()}
-        # 用 .get() 防止 cfg.rewards 里存在但对应 rew_* 变量被注释掉的键（如 standup 相关）
-        _zero_rew = torch.zeros(self.num_envs, device=self.device)
-        rewards = {k: w * rewards.get(k, _zero_rew) for k, w in self.cfg.rewards.items()}
-
-        # 数值保护：
-        # 1. 将每个 reward term 内部产生的 NaN/Inf 直接归零，防止污染 rollout。
-        # 2. 对本 step 已判定物理爆炸的 env，整条 reward 置零，避免坏状态参与 PPO 更新。
-        bad_reward_envs = self._numerical_safety_reset_buf
-        if bad_reward_envs.any():
-            bad_reward_envs_f = bad_reward_envs.float()
-            keep_reward_envs_f = (~bad_reward_envs).float()
-        for key, value in rewards.items():
-            sanitized_value = torch.nan_to_num(value, nan=0.0, posinf=0.0, neginf=0.0)
-            if bad_reward_envs.any():
-                sanitized_value = sanitized_value * keep_reward_envs_f
-            rewards[key] = sanitized_value
-        self._last_reward_terms = {key: value.detach() for key, value in rewards.items()}
+        rewards, total_reward = self._reward_batch.aggregate(
+            reward_terms, self.cfg.rewards, self.step_dt, self._numerical_safety_reset_buf
+        )
+        self._last_reward_terms = rewards
 
         if bool(getattr(self.cfg, "reward_groups_enabled", False)):
             group_names = tuple(getattr(self.cfg, "reward_group_names", ("task", "safety", "energy")))
@@ -602,13 +592,6 @@ class HolepassV2RewardsMixin:
         self._apply_predefined_reset_air_command_limits()
 
         # Logging rewards
-        for key, value in rewards.items():
-            if key not in self._episode_sums:
-                self._episode_sums[key] = torch.zeros(self.num_envs, dtype=torch.float, device=self.device)
-            self._episode_sums[key] += value
-        rewards_tensor = torch.stack([rewards[k] for k in self.cfg.rewards.keys()], dim=-1)
-        total_reward = torch.sum(rewards_tensor, dim=-1)
-        total_reward = torch.nan_to_num(total_reward, nan=0.0, posinf=0.0, neginf=0.0)
         self._last_total_reward = total_reward.detach()
         self._debug_print_reward_and_state_stats(rewards, total_reward)
         return total_reward

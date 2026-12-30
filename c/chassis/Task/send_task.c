@@ -24,7 +24,7 @@ void send_task(void const *pvParameters)
 #if HOLEPASS_HIP_ACTIVE
             /* ä¸»åŠ¨ç‰ˆç”±åº•ç›˜ä»»åŠ¡ç‹¬å é«‹å‘½ä»¤ï¼Œç¦æ­¢ç‹¬ç«‹é›¶å¸§è¦†ç›–æ¿€åŠ±ã€‚ */
             vTaskDelay(1000);
-#elif HOLEPASS_HIP_SYSID
+#elif HOLEPASS_HIP_SYSID || defined(HOLEPASS_POLICY_SHADOW)
             CAN_cmd_joint1(0);
             CAN_cmd_joint3(0);
             My_delay_us(200);
@@ -39,59 +39,16 @@ void send_task(void const *pvParameters)
 			SendFrequencyflag=0;
 			chassisToGimbal();//¸øÉÏÔÆÌ¨·¢ÏûÏ¢
 			}
-	//¹Ø½Úµç»úµôÏßÊ±µç»úµçÁ÷ÖÃÁã
-	if(toe_is_error(CHASSIS_MOTOR1_TOE) || toe_is_error(CHASSIS_MOTOR2_TOE) || toe_is_error(CHASSIS_MOTOR3_TOE) || toe_is_error(CHASSIS_MOTOR4_TOE) || toe_is_error(CHASSIS_MOTOR5_TOE) || toe_is_error(CHASSIS_MOTOR6_TOE))
-	{
-		CAN_cmd_joint1(0);
-		CAN_cmd_joint3(0);
-		My_delay_us(200);
-		CAN_cmd_joint2(0);
-		CAN_cmd_joint4(0);
-		vTaskDelay(1);
-	}
-		//µ±Ò£¿ØÆ÷µôÏßµÄÊ±ºò£¬·¢ËÍ¸øµ×ÅÌµç»úÁãµçÁ÷.
-		if (toe_is_error(DBUS_TOE))
-		{
-			CAN_cmd_joint1(0);
-			CAN_cmd_joint3(0);
-			My_delay_us(200);//¿´±ğÈËÌû×ÓÌáµ½À´»ØÊ±¼äÊÇ126us£¬ÒòÎªÊµ¼ÊfreertosµÄ1msÒ²Ã»ÓĞÅÜÂú£¬ËùÒÔÕâÀï¸ÄÎªÓ²µÈ200us£¬ºóĞøÓÅ»¯´ÓÕâÀïÏÂÊÖ
-			CAN_cmd_joint2(0);
-			CAN_cmd_joint4(0);
-			vTaskDelay(1);
-		}
-		else
-		{
-			if (chassis_move.chassis_mode == CHASSIS_ZERO_FORCE ||
-			    chassis_move.chassis_mode == CHASSIS_DEBUG_MODE ||
-			    wheel_prbs_id_is_active() || !chassis_action_fresh())
-			{
-				
-			CAN_cmd_joint1(0);
-			CAN_cmd_joint3(0);
-			My_delay_us(200);
-			CAN_cmd_joint2(0);
-			CAN_cmd_joint4(0);
-			vTaskDelay(1);
-			}
-			else
-			{				
-//			CAN_cmd_joint1(0);
-//			CAN_cmd_joint3(0);
-//			My_delay_us(200);
-//			CAN_cmd_joint2(0);
-//			CAN_cmd_joint4(0);
-//			vTaskDelay(1);
-//				
-			CAN_cmd_joint1(chassis_move.Joint_Left_Back.set_Tp);
-			CAN_cmd_joint3(chassis_move.Joint_Right_Back.set_Tp);
-			My_delay_us(200);
-			CAN_cmd_joint2(chassis_move.Joint_Left_Ahead.set_Tp);
-			CAN_cmd_joint4(chassis_move.Joint_Right_Ahead.set_Tp);
-			vTaskDelay(1);
-			}
-			
-		}
-		
+            /* Apply the same gate as the wheel task. During the 200 us gap
+             * a fault may revoke permission, but cannot re-arm the second pair. */
+            uint8_t allow = !wheel_prbs_id_is_active() && chassis_output_allowed();
+            CAN_cmd_joint1(allow ? chassis_move.Joint_Left_Back.set_Tp : 0.0f);
+            CAN_cmd_joint3(allow ? chassis_move.Joint_Right_Back.set_Tp : 0.0f);
+            My_delay_us(200);
+            allow = allow && chassis_output_allowed();
+            CAN_cmd_joint2(allow ? chassis_move.Joint_Left_Ahead.set_Tp : 0.0f);
+            CAN_cmd_joint4(allow ? chassis_move.Joint_Right_Ahead.set_Tp : 0.0f);
+            vTaskDelay(1);
 #endif
 	}
 	

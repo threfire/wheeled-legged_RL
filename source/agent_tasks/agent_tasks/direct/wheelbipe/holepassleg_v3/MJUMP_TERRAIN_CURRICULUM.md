@@ -1,17 +1,146 @@
-# V3 MJump terrain curriculum
+# V3 整车 MJump 地形课程
 
-Launcher: `scripts/start_holepassleg_v3_mjump_terrain_curriculum.sh`
+在训练机的仓库根目录运行 `bash scripts/start_holepassleg_v3_mjump_terrain_curriculum.sh`。默认使用整车、8192 个环境和脚本指定的 V2 `model_2500_mjump.pt`。若权重放在别处，用 `MJUMP_CHECKPOINT` 指定实际路径。起点需要可训练的 PyTorch 检查点，不能直接用 ONNX。
 
-The launcher uses the complete V2 vehicle USD through V3's full-vehicle setup and starts with `model_2500_mjump.pt`. The first 1,000-iteration phase loads policy weights only, so the optimizer and local iteration counter start fresh. Each later phase loads both policy and optimizer from the prior phase while restarting that phase's local iteration counter. All phases use 8,192 environments. The percentages below describe separate samplers. Jump is selected at episode reset, while dash and spin are command modes assigned among non-standing environments, so they are not mutually exclusive whole-environment buckets.
+[云端并行环境数对照和 V3-History 实验](V3_PERFORMANCE_HISTORY.md) 包含计时字段、可选的 PyTorch 回退、独立训练、ONNX 与量化 C 部署命令。
 
-| Phase | Task | Sampling and focus |
+## 默认方案 · 八项同步自适应
+
+前 1000 轮只加载起始策略权重，训练整车 MJump 迁移课程。第 1000 轮起，`Extension-Adaptive` 从 `model_999_hpv3.pt` 接续策略和优化器，连续训练 4000 轮。两个阶段独立计数，第二阶段的本地第 0 轮对应累计第 1000 轮，最后保存 `model_3999_hpv3.pt`。脚本会检查每个阶段的最终文件。
+
+两个阶段均启用 `landing_event_rewards`，平地跳跃保留 800 mm 机身目标和 450 mm 轮心目标。腾空后稳定落地 0.20 s，峰高达到 750 mm 给 +2，未达标给 −0.75，均只结算一次，随后退出跳跃状态。超时、摔倒等异常终止沿用原惩罚。跳阶单独结算。
+
+| 回合类型 | 初始并行环境占比 | 评价依据 |
+| --- | ---: | --- |
+| 基础复习 | 固定 60% | 保留平地跟踪、冲刺、自旋、跳跃、恢复、车高阶跃和高姿态收腿，不参与专项难度竞争 |
+| 高速前后转弯 | 5% | 前后速度和偏航角速度跟踪误差 |
+| 17 mm 固定球场 | 5% | 受力车轮越过凸起后稳定行驶 |
+| 17 mm 滚动弹丸 | 5% | 轮迹附近发生弹丸扰动后恢复行驶 |
+| 四象限 | 5% | 双轮在正确的高低面获得支撑并持续行驶 |
+| 连续滚爬 | 5% | 双轮逐级获得支撑，驶过末级 |
+| 收腿攀爬 | 5% | 高姿态接近，触壁后收腿提轮，登顶恢复车高 |
+| 指令跳阶 | 5% | 指令后腾空，双轮越过棱边，在上层稳定落地 |
+| 下台阶 | 5% | 从上层驶出，在下层稳定接地并继续行驶 |
+
+每个并行环境有独立的随机分位点。复位时按最新的目标份额重新分组，进行中的回合不换地形。转弯占用平地，平地跳跃复习只从基础组抽取，指令跳阶独立触发。出生地块列决定场景，行决定难度，各专项按目标份额分配环境。
+
+每 50 轮统计一次完整回合。任一专项少于 32 个回合时保留统计窗口，等待下次更新。困难度越高，分配的训练环境越多。
+
+- 转弯困难度为 40% 异常终止、30% 速度误差、30% 偏航角速度误差。
+- 两类球场和四象限的困难度为 40% 异常终止、30% 速度误差、15% 横滚偏差、15% 未稳定通过。接触机会与稳定通过分开统计。
+- 四种台阶分别计算困难度，权重为 40% 异常终止、30% 未完成专项、20% 速度误差、10% 横滚偏差。通过后又异常终止的回合也记为未完成。
+- 速度和角速度绝对误差除以目标绝对值与 1 中的较大值，横滚使用机体坐标系重力方向 Y 分量的绝对值除以 0.30，均截到 [0, 1] 再按回合取均值。正常超时和地块边界超时不计为异常终止。
+
+40% 的专项预算内部，50% 均分，40% 按最近窗口的困难度分配，10% 按历史困难度的指数滑动平均分配。历史每次吸收 20% 的新数据。各项困难度归一化前下限为 0.01。每项占全部环境的目标份额至少 2.5%，一次最多变化 2 个百分点。以上是可调的初始参数。
+
+八项从累计第 1000 轮同时开始。转弯前 300 轮用入门范围，之后快速转弯和急转各半。两类球场纵向速度绝对值 0.7～1.8 m/s，采用轴向起步。各地形共用一次五级难度进度，保留较易地块。自适应调整专项采样份额，各专项内部的难度进度仍按轮次推进。
+
+TensorBoard 中对比 `Adaptive/target_*` 和 `Adaptive/actual_*` 可看目标与更新时的实际环境份额，后者会随复位逐渐追上目标。另有 `difficulty_*`、`termination_*`、`episodes_*` 和 `updated`。采样统计保存在训练进程内，手动从中途权重重新启动时会重新积累。
+
+### 基础组内的独立复习
+
+从累计第 1000 轮起，以下三项只在 60% 的基础组内采样。平地跳跃仍以全部复位的约 5% 为目标，八个自适应专项的预算保持 40%。
+
+| 复习内容 | 采样时机和概率 | 目标车高与节奏 |
 | --- | --- | --- |
-| 0–999 | V2 MJump transfer | 30% jump resets, split into 20% stationary and 10% low-speed moving jumps. Command mode settings are dash 20%, low spin 10%, and mid spin 10% of non-standing command samples. Ordinary velocity tracking receives the remaining command samples. |
-| 1,000–1,999 | High-speed turn extension | Command mode settings are dash 20%, low spin 10%, mid spin 10%, and high-speed forward/reverse turn 25% of non-standing command samples. Jump resets remain at 5%. |
-| 2,000–2,999 | 17 mm sphere extension | Terrain tiles are 70% flat and 30% 17 mm diameter sphere fields. Spheres are spaced 0.30 m apart. Existing wheel-contact and slip rewards apply. |
-| 3,000–3,999 | Split-level balance extension | Terrain tiles are 70% flat and 30% four-quadrant terrain, so the two wheels can occupy different height regions. |
-| 4,000–4,999 | Stair extension | Terrain tiles are 70% flat and 30% V14 rotation-rough stairs. |
+| 小幅车高阶跃 | 合格的普通指令重采样中占 5% | 260～340 mm，每 0.67～1.00 s 重采一次目标 |
+| 快速车高阶跃 | 同一批指令中另占 5% | 180～420 mm，每 0.50～0.67 s 重采一次目标 |
+| 高姿态收腿 | 基础组累计复位次数的 2% | 先跟踪 350～420 mm，稳定 0.20 s 后切到 180 mm，保持 1.20 s |
 
-The terrain phases retain 5% jump resets. Their command sampler keeps dash at 20%, each spin band at 10%, and the remaining regular velocity commands. Existing V2 jump and locomotion reward terms are reused. The terrain extensions change the sampled task or terrain, not the underlying V2 reward map.
+两种阶跃互斥，在回合开始 1.5 s 后才允许抽取，期间前后速度和偏航角速度分别在 ±1 m/s 和 ±1 rad/s 内采样。收腿时速度指令归零，要求双轮着地、车身直立、车高误差不超过 20 mm，竖向速度绝对值不超过 0.10 m/s。若准备 4 s 仍未稳定，则恢复普通指令。
 
-Each phase saves `model_999_hpv3.pt` in a distinct TensorBoard run directory. The script passes each saved checkpoint into the next phase and stops if a phase fails to produce its checkpoint.
+车高阶跃只从非站立的普通指令抽取。每次切换目标后记录最小车高绝对误差，每刷新 1 cm 给 +0.06，首次在 ±10 mm 内持续 0.10 s 加 +0.2。退出再返回同一精度不能重复获奖。保留原日志键 `height_step_directed_vertical_speed` 记录按误差改善量折算的奖励。
+
+复位时优先分配平地跳跃，再预留地面高姿态收腿。按基础组累计复位数向下取整，未用配额结转。预留环境可以零速准备，排除冲刺、自旋、贴地起身和普通空中复位。原有空中恢复训练独立保留。TensorBoard 的 `BaseReview/height_step_small`、`BaseReview/height_step_fast`、`BaseReview/high_tuck` 为当前参与各项的环境数占全部并行环境的比例。
+
+- `BaseReview/tuck_prepare_share` 分母是累计基础组复位数。`tuck_preparations`、`tuck_triggers`、`tuck_timeouts`、`tuck_interruptions` 分别记录进入准备、触发收腿、准备超时和准备中断次数。
+- `BaseReview/jump_selected`、`jump_triggered`、`jump_airborne`、`jump_succeeded` 分别记录平地跳跃复习的累计选中、发令、腾空和成功次数。`jump_success_per_selected` 包括已选中但未成功发令的回合。跳阶独立统计。
+
+### 四种台阶的训练和验收
+
+台阶沿 ±X 对称布置，沿 Y 贯穿地块。车体按 0° 或 180° 起步，出生点沿 X 随机偏移 ±0.30 m。跳阶的棱边离地块中心 1.60 m，其余首级均为 1.00 m。各专项的单级高差按五行从下限到上限等距取值。
+
+| 专项 | 单级高差 | 前向速度 | 接近时的车高指令 | TensorBoard 成功率 |
+| --- | --- | --- | --- | --- |
+| 连续滚爬 | 20～60 mm，共 4 级 | 0.55～1.25 m/s | 230～340 mm | `Adaptive/success_stair_roll` |
+| 收腿攀爬 | 80～200 mm | 0.85～1.60 m/s | 340～390 mm | `Adaptive/success_stair_retract` |
+| 指令跳阶 | 150～250 mm | 1.10～1.65 m/s | 250～330 mm | `Adaptive/success_stair_jump` |
+| 下台阶 | 150～250 mm | 0.55～1.40 m/s | 230～340 mm | `Adaptive/success_stair_down` |
+
+- **连续滚爬**要求双轮按顺序接触每级踏面，级距 320 mm。直接跳到顶层不计成功。
+- **收腿攀爬**不发跳跃指令。先以至少 300 mm 车高接近，根据轮子与棱边的距离、轮底高度和反向接触力判断触壁。触壁后 0.8 s 内，平均腿长需缩短至少单级高差的 35%，同时两轮均抬高至少高差的 75%。登顶后车高相对上层恢复到至少 300 mm，平均腿长至少 220 mm。触壁前的收腿量不计分。
+- **指令跳阶**在双轮着地、姿态稳定、向前速度大于 0.35 m/s 时，根据速度在距棱边 0.45～0.70 m 处触发一次 MJump。双轮需连续腾空至少 40 ms，在同一次飞行中分别越棱。相邻空中轮心位置插值到棱边时，轮底净空至少 5 mm。中途触壁中断或落回下层会取消本次资格，稳定落回下层按未达标结算。训练使用地形真值决定发令时机和目标车高，实机仍需外部跳跃信号和相应高度指令。策略保持 35 维观测和 6 维动作，不增加地形感知输入。
+- **下台阶**要求双轮先在上层得到支撑，再到达下层。直接出现在下层或仅单轮接地不能通过。
+
+四项均要求双轮越过末级棱边至少 0.20 m，轮底与目标平面高度差在 ±18 mm 内，每个车轮的竖向支撑力大于 5 N。车身直立余弦至少 0.94，竖向速度绝对值不超过 0.30 m/s，俯仰与横滚合角速度不超过 1.2 rad/s，前进速度大于 0.15 m/s。以上条件须持续 0.20 s。
+
+距首级 0.55 m 内开始放宽车高、俯仰、力矩和动作平滑约束，暂停常规竖向速度惩罚。通过或双轮驶过末级 0.40 m 后恢复常规奖励。保留硬限位及异常终止检查。
+
+| 专项 | 进展与事件奖励 | 稳定完成 |
+| --- | --- | --- |
+| 连续滚爬 | 前进最多 +1.5，每级首次双轮支撑 +0.5 | +2 |
+| 收腿攀爬 | 高姿态接近最多 +0.5，有效触壁后开始提轮 +0.3，收腿与提轮同步进展最多 +1.5，双轮过棱 +1，登顶恢复车高 +1 | +2 |
+| 指令跳阶 | 前进最多 +1.5，越棱附近双轮最小净空进展最多 +1 | +4，不叠加平地成功奖 |
+| 下台阶 | 前进最多 +1.5，另评估落地质量 | +4，速度恢复最多再加 +0.75 |
+
+每一级或事件只结算一次，进展只累计本回合的新纪录。收腿触壁使用轮心距立面 60±12 mm 和超过 5 N 的反向轮上合力近似判断，提轮进展达到要求的 15% 才给起始奖。高姿态退回 150 mm 以外可以再尝试，不能重复得分。
+
+跳阶的目标机身峰高、目标轮心高度和最低合格峰高分别为阶高加 350、100 和 250 mm，均以出生平面为基准。向上速度塑形减半，峰高只认首次飞行，接触后停止空中塑形和欠高扣分。已稳定落地但不合格时扣 0.75。
+
+下阶首次触地下层后，将 250 Hz 双轮竖向支撑力积分 60 ms，除以整车质量并扣除静载贡献。接地前一控制步的向下速度超过 0.5 m/s 时开始扣分，速度和冲量各最多扣 0.4。接地后 0.4 s 内惩罚俯仰角速度，3 rad/s 达到每秒扣 1 分的上限。双轮再次离地超过 15 mm 持续 40 ms 时扣 0.5，每回合一次。稳定通过时按前向速度跟踪误差给恢复奖励，误差尺度 0.35 m/s。上述阈值和权重为训练初值，需结合策略回放评估。
+
+### 球场和四象限的通过奖励
+
+固定球使用受力轮的轮底抬高 4～23 mm 作为接触近似。滚动球要求首次移动至少一个球径时，球的初始点距轮迹横向不超过 90 mm、纵向不超过 240 mm。两者均无法精确区分接触物体。四象限要求两轮分处中线两侧、受力且落在正确的高低面。
+
+三项均要求双轮支撑、姿态稳定、按指令方向行驶，归一化速度误差不超过 0.35，速度绝对值超过 0.20 m/s。连续保持 0.20 s 且向外行进至少 50 mm，首次通过给 +0.75。只撞球或停住均不得分。通过后异常终止会从成功统计中剔除。
+
+七种地形各自记录 `Adaptive/episodes_<专项>_L0` 至 `L4` 和相应的 `Adaptive/success_<专项>_L0` 至 `L4`。例如核对最高跳阶档时，配对查看 `Adaptive/episodes_stair_jump_L4` 和 `Adaptive/success_stair_jump_L4`，样本数为零时成功率显示零，无法据此判断能力。`Adaptive/exposed_pellets`、`exposed_rolling`、`exposed_split` 分开记录遇到挑战的比例。难度行仍按轮次解锁。
+
+### 17 mm 滚动弹丸
+
+自适应场景最后两列为独立平面，每个环境在克隆时创建 12 个自由球形刚体，按环境隔离碰撞。8192 个环境共创建 98,304 个球体。非滚动组的球集中停放在该环境机器人不会进入的平面区，允许休眠。停放不会释放刚体占用的显存。
+
+起步时前后各布置三排，每排两颗，组内横纵中心距均为 30 cm。首排离车体纵向距离随难度从 1.65 m 缩短到 0.60 m。每组随机对准一侧轮迹（距中线 223.7 mm，横向扰动 ±12 mm）。首次接近首排前冻结回收。每 4 个控制步检查一次，整组落到车后且球心均已远离车身中心 0.55 m 后才允许移至前方。复位和回收均清除线速度、角速度，并更新位移参考点。
+
+质量和摩擦初值参考仓库的 `mujoco_3v3_deployment/scripts/prepare_holepassleg_v2_map_scene.py`。Isaac Lab 采用 17 mm 直径，质量 2.9～3.5 g、摩擦系数 0.50～0.80、恢复系数 0.20～0.55、角阻尼 0.5～2.5。物性按种子在创建时抽取 12 套，各环境共用这组槽位参数，每次布球随机打乱位置。角阻尼用于近似滚动损耗。上述范围未经实测，刚体模型未包含 TPU 的受压形变。
+
+`Adaptive/rolling_displaced` 统计滚动球回合中至少一颗球水平移位达到 17 mm 的比例，可用来检查机器人有没有实际扰动球场。该指标不能区分轮胎、车体或其他球造成的碰撞。固定球场和滚动球场的采样目标分别见 `Adaptive/target_pellets`、`Adaptive/target_rolling`。
+
+## 对照方案 · 固定五阶段
+
+运行 `COURSE_MODE=staged bash scripts/start_holepassleg_v3_mjump_terrain_curriculum.sh`。此方案仅包含固定球场，不创建滚动弹丸。每阶段 1000 轮，后续阶段接续前一阶段的策略和优化器，阶段内轮次从 0 开始。每阶段独立保存 `model_999_hpv3.pt`。
+
+| 累计轮次 | 任务后缀 | 训练重点 |
+| --- | --- | --- |
+| 0～999 | MJump-Transfer | 保留原迁移课程。复位时 20% 原地跳、10% 低速移动跳。 |
+| 1000～1999 | Extension-Turn | 平地练习高速前进、后退和转向，保留 5% 跳跃复习。 |
+| 2000～2999 | Extension-Pellets | 70% 平地、30% 固定球形障碍。 |
+| 3000～3999 | Extension-SplitLevel | 70% 平地、10% 球场、20% 四象限。 |
+| 4000～4999 | Extension-Stairs | 70% 平地、5% 球场、5% 四象限、10% V14 下台阶、10% 低台阶上行。 |
+
+### 固定方案的高速前后转弯
+
+扩展阶段每 2～4 秒重采指令，回合开始即可抽到特殊模式。非站立指令中，20% 为近直线冲刺（角速度绝对值不超过 0.5 rad/s），低速和中速自旋各 10%。普通指令限制在 ±1.5 m/s、±2.5 rad/s。转弯模式独立采样前后方向和左右转向。
+
+| 累计轮次 | 转弯模式 | 非站立指令采样概率 | 线速度绝对值（m/s） | 角速度绝对值（rad/s） |
+| --- | --- | --- | --- | --- |
+| 1000～1299 | 入门 | 25% | 1.5～2.0 | 0.6～1.3 |
+| 1300～1999 | 快速转弯 | 12.5% | 2.0～2.5 | 1.0～2.0 |
+| 1300～1999 | 急转 | 12.5% | 1.5～2.0 | 1.5～2.5 |
+
+后续三阶段在平地和球场各保留快速转弯、急转各 5% 的采样概率。四象限和台阶禁用特殊模式。上述概率描述采样器，跳跃、空中恢复及地形指令覆盖会影响最终执行占比。
+
+## 两种方案共用的地形与复位规则
+
+地形采用 5 行 × 20 列，每块 9 m × 9 m。每个地形阶段从第 0 行开始，在阶段内第 150、300、450、600 轮分别解锁下一行。复位时从已解锁的行中均匀抽样。固定方案保持原列，自适应方案按分组重选列。Isaac Lab 在各行难度区间内采样，因此参数端点表示设计范围。
+
+- **球形障碍**。固定球直径 17 mm，网格中心距 30 cm。整片格点随机旋转和平移，起步区半径从 1.65 m 逐渐缩至 0.60 m。网格用于训练轮胎越过固定凸起，不模拟自由滚动。
+- **四象限**。中心沿行进方向前后各 0.75 m 为平地。沿 ±X 走出起步区后，对角两块区域抬升 2～8 cm，两侧车轮可分别落在高、低面。纵向速度绝对值 0.4～1.2 m/s，非航向控制时角速度指令为零。
+- **固定方案的台阶**。保留 V14 rotation-rough 的 15～25 cm 台阶，中心在顶层，主要练下行。另设 2～6 cm 反向台阶，中心在底层，纵向速度绝对值 0.5～1.5 m/s。两种阶宽均为 1 m。自适应方案使用上文四种直台阶。
+
+四象限和台阶以 0° 或 180° 起步。挑战地块禁用空中复位，距离边缘 0.5 m 时按超时复位。平地可在连片平地范围内穿行。平地跳跃复习按每批合格样本份额折算，目标约为全部复位的 5%，原地与移动之比为 2∶1。合格样本不足时跳跃占比会降低。自适应方案中的指令跳阶单独统计。
+
+## 训练时如何判断效果
+
+先确认 TensorBoard 的 `TerrainCurriculum/height_offset_level` 按阶段从 0 升到 4。对比阶段前后的检查点时，固定初态和指令，分开观察前后转弯速度误差、球场滑移、双轮跨高差时的横滚和台阶上下行的通过情况，同时复测平地跳跃。单看总奖励容易掩盖低占比地形的退化。

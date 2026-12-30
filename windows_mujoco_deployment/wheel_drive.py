@@ -20,8 +20,9 @@ class WheelDrive:
         self.reset()
         if legacy:
             return
-        if abs(model.opt.timestep - .002) > 1e-9:
-            raise ValueError("轮端 PI 要求 2 ms 物理步")
+        self.substeps = round(model.opt.timestep * 1000)
+        if self.substeps not in (1, 2) or abs(model.opt.timestep - self.substeps * .001) > 1e-9:
+            raise ValueError("轮端 PI 要求 1 或 2 ms 物理步")
         for name in names:
             joint = model.joint(name)
             dof = joint.dofadr[0]
@@ -49,7 +50,7 @@ class WheelDrive:
         hold = (b * r + friction * max(-1., min(1., r / 5))) / g
         z, h0, h1, h2, h3, filtered = self.state[index]
         total = 0.
-        for _ in range(2):
+        for _ in range(self.substeps):
             if r == 0:
                 z = 0.
             error = r - v
@@ -64,4 +65,4 @@ class WheelDrive:
             acc = g * filtered - b * v
             v += .001 * (acc - max(-friction, min(friction, acc + 1000 * v)))
         self.state[index] = z, h0, h1, h2, h3, filtered
-        return KT * total / 2
+        return KT * total / self.substeps

@@ -48,6 +48,30 @@ static void sbus_to_rc(volatile const uint8_t *sbus_buf, RC_ctrl_t *rc_ctrl);
 // remote control data
 //遥控器控制变量
 RC_ctrl_t rc_ctrl;
+static volatile uint32_t dr16_tick;
+static volatile uint8_t dr16_valid;
+
+/* Only UART5 can refresh this snapshot. Gimbal CAN also feeds the legacy DBUS_TOE. */
+bool_t dr16_read(RC_ctrl_t *out, uint32_t *age_ms)
+{
+    uint32_t mask = __get_PRIMASK();
+    __disable_irq();
+    *out = rc_ctrl;
+    uint32_t age = HAL_GetTick() - dr16_tick;
+    uint8_t valid = dr16_valid;
+    __set_PRIMASK(mask);
+    if (age_ms) *age_ms = age;
+    return valid && age <= 100U;
+}
+
+static void dr16_sample(void)
+{
+    dr16_valid = !RC_data_is_error();
+    dr16_tick = HAL_GetTick();
+#if !defined(HOLEPASS_POLICY_USB)
+    detect_hook(DBUS_TOE);
+#endif
+}
 //接收原始数据，为18个字节，给了36个字节长度，防止DMA传输越界
 __attribute__((section (".AXI_SRAM"))) uint8_t sbus_rx_buf[2][SBUS_RX_BUF_NUM];
 
@@ -174,7 +198,7 @@ void My_UART5_IRQHandler(void)
             {
                 sbus_to_rc(sbus_rx_buf[0], &rc_ctrl);
                 //记录数据接收时间
-                detect_hook(DBUS_TOE);
+                dr16_sample();
             }
         }
         else
@@ -205,7 +229,7 @@ void My_UART5_IRQHandler(void)
                 //处理遥控器数据
                 sbus_to_rc(sbus_rx_buf[1], &rc_ctrl);
                 //记录数据接收时间
-                detect_hook(DBUS_TOE);
+                dr16_sample();
             }
         }
 }

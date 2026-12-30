@@ -33,6 +33,9 @@ typedef struct
 
 extern volatile policy_observation_t g_policy_observation;
 
+/* 输出 obs[4:10]。本次安装下 EKF 轴与机身一致，四元数按 w,x,y,z 排列。 */
+uint8_t policy_imu_from_ekf(const float gyro[3], const float q[4], float imu[6]);
+
 void policy_observation_pack(const volatile policy_observation_t *source,
                              float packed[POLICY_OBSERVATION_COUNT]);
 void policy_observation_unpack(volatile policy_observation_t *destination,

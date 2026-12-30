@@ -1,6 +1,25 @@
 #include "policy_observation.h"
+#include <math.h>
 
 volatile policy_observation_t g_policy_observation;
+
+uint8_t policy_imu_from_ekf(const float gyro[3], const float q[4], float imu[6])
+{
+    const float w = q[0], x = q[1], y = q[2], z = q[3];
+    const float norm2 = w*w + x*x + y*y + z*z;
+    if (!isfinite(norm2) || norm2 < 1.0e-6f ||
+        !isfinite(gyro[0]) || !isfinite(gyro[1]) || !isfinite(gyro[2]))
+        return 0U;
+
+    /* X 前、Y 左、Z 上。直接计算 R(q)^T * (0, 0, -1)，消除 EKF 近似归一化误差。 */
+    const float scale = 2.0f / norm2;
+    for (unsigned i = 0; i < 3; ++i)
+        imu[i] = 0.5f * gyro[i];
+    imu[3] =  scale * (w*y - x*z);
+    imu[4] = -scale * (w*x + y*z);
+    imu[5] =  scale * (x*x + y*y) - 1.0f;
+    return 1U;
+}
 
 void policy_observation_pack(const volatile policy_observation_t *source,
                              float packed[POLICY_OBSERVATION_COUNT])

@@ -1,6 +1,6 @@
 {
-  "model": "D:\\RM\\2027\u8f6e\u817f\\wheeled-legged_RL\\mujoco_3v3_deployment\\src\\controllers\\template_ros2_controller\\policy\\parallel\\holepassleg-v2-2500-mjump.onnx",
-  "model_sha256": "c136f044049758cd4a7e9d7525bff21ff1da56a7393cbd1cea78981db2b7b905",
+  "model": "checkpoints/holepassleg_v3/hpv3-frame-flat-3000.onnx",
+  "model_sha256": "089285cc22334d7b2f508beb0283b4680b3172dcdd85f07447b63ec34f000f21",
   "input_shape": [
     1,
     35
@@ -27,32 +27,26 @@
     64
   ],
   "weight_type": "int8 symmetric per output channel",
-  "activation_type": "fixed int16 per layer",
+  "activation_type": "dynamically scaled int16 per sample",
   "accumulator_type": "int32",
   "activation": "ELU",
-  "calibration_samples": 20000,
+  "calibration_samples": 0,
   "test_samples": 4001,
-  "activation_scale": "max(abs(tensor)) / 32767 across synthetic calibration samples",
-  "max_abs_action_error": 1.1354427337646484,
-  "mean_abs_action_error": 0.011128813028335571,
-  "rmse_action_error": 0.02134048007428646,
-  "action_error_p99": 0.08096134662628174,
+  "activation_scale": "max(abs(tensor)) / 32767 for each inference sample",
+  "max_abs_action_error": 0.12465548515319824,
+  "mean_abs_action_error": 0.00790263619273901,
+  "rmse_action_error": 0.014393995516002178,
+  "action_error_p99": 0.060314631462097174,
   "max_abs_action_error_by_dimension": [
-    0.034891605377197266,
-    0.08471083641052246,
-    0.0941314697265625,
-    0.1131448745727539,
-    0.8743362426757812,
-    1.1354427337646484
+    0.046588897705078125,
+    0.019197702407836914,
+    0.033040523529052734,
+    0.022269606590270996,
+    0.12465548515319824,
+    0.12298393249511719
   ],
   "weight_storage_bytes": 50304,
   "bias_and_scale_storage_bytes": 3632,
-  "onnx_file_bytes": 203954,
-  "note": "Synthetic Gaussian calibration. Validate against recorded policy observations and closed-loop behavior before control use.",
-  "input_scale": 0.00014051389995447706,
-  "hidden_activation_scales": [
-    0.0002537709398345617,
-    0.0008872061241141288,
-    0.0018250538766062154
-  ]
+  "onnx_file_bytes": 203943,
+  "note": "NumPy 量化模拟与 ONNX Runtime 对比，输入为全零及两组高斯样本。实机时序与闭环表现需另行验证。"
 }

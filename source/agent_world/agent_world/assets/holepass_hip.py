@@ -21,6 +21,7 @@ class IdentifiedHipActuator(IdealPDActuator):
         super().__init__(cfg, *args, **kwargs)
         rows = [JOINT_PARAMS[name] for name in self.joint_names]
         self.ms = cfg.step_ms
+        self.fused = cfg.fused
         self.ranges = cfg.plant_ranges
         fields = dict(inertia="added_armature_kg_m2", viscous="viscous_friction_Nm_s_per_rad",
                       coulomb="coulomb_friction_Nm", delay_ms="delay_ms", tau="tau_ms")
@@ -78,6 +79,11 @@ class IdentifiedHipActuator(IdealPDActuator):
         if self._wb_effort_transform is not None:
             # 父类返回的指令已限幅。用原始 PD 请求做增益扰动，再限幅并进入 H 模型。
             command = self._clip_effort(self._wb_effort_transform(self.computed_effort))
+        if self.fused:
+            from .holepass_fused import hip_step
+            hip_step(self, command, joint_vel)
+            result.joint_efforts = self.applied_effort
+            return result
         if self.enabled is not None:
             mask = self.enabled[:, None]
             command = torch.where(mask, command, 0.)
@@ -99,6 +105,7 @@ class IdentifiedHipActuator(IdealPDActuator):
 class IdentifiedHipActuatorCfg(IdealPDActuatorCfg):
     class_type: type = IdentifiedHipActuator
     step_ms: float = 4.
+    fused: bool = False
     plant_ranges: dict = {}
 
 

@@ -103,4 +103,5 @@ extern bool_t RC_data_is_error(void);
 extern void slove_RC_lost(void);
 extern void slove_data_error(void);
 extern RC_ctrl_t rc_ctrl;
+extern bool_t dr16_read(RC_ctrl_t *out, uint32_t *age_ms);
 #endif

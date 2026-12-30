@@ -1,5 +1,6 @@
 #include "CAN_receive.h"
 #include "wheel_drive.h"
+#include "hip_drive.h"
 #include "hip_sysid.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -79,6 +80,16 @@ static void can_sample_diag(FDCAN_GlobalTypeDef *bus, volatile can_tx_stats_t *s
 static uint32_t can_send_frame(FDCAN_HandleTypeDef *bus, uint32_t id,
                            const uint8_t data[8], uint32_t *wheel_mask)
 {
+#if defined(HOLEPASS_POLICY_SHADOW)
+    /* Disabled hip feedback polls only. No enable, clear-fault, wheel or gimbal frames. */
+    if (id < 1U || id > 4U || bus != (id <= 2U ? &hfdcan2 : &hfdcan1) ||
+        data[0] || data[1] || data[2] || data[3] || data[4] || data[5] ||
+        data[6] != 0x07U || data[7] != 0xffU) return 0U;
+#endif
+#if defined(HOLEPASS_PREPARE_TEST)
+    /* No wheel or gimbal frames in this target. */
+    if (id < 1U || id > 4U || bus != (id < 3U ? &hfdcan2 : &hfdcan1)) return 0U;
+#endif
     FDCAN_TxHeaderTypeDef header = {
         .Identifier = id,
         .IdType = FDCAN_STANDARD_ID,
@@ -351,12 +362,30 @@ uint16_t DM_J8009_float_to_uint(float x,float x_min,float x_max,int bits)
 	return (uint16_t)((x-offset)/span*((float)((1<<bits)-1)));
 }
 
+/* 12 位 MIT 力矩码按 ±54 N·m 解释。截断负端会越过 -40，取对称的内侧码。 */
+static uint16_t joint_torque_code(float torque)
+{
+    if (!isfinite(torque)) torque = 0.0f;
+    const uint16_t max_code = DM_J8009_float_to_uint(HIP_RL_TORQUE_LIMIT_NM,
+                                                      DM_J8009_TMIN, DM_J8009_TMAX, 12);
+    const uint16_t min_code = 4095U - max_code;
+    torque = Data_Clipping(torque, -HIP_RL_TORQUE_LIMIT_NM, HIP_RL_TORQUE_LIMIT_NM);
+    uint16_t code = DM_J8009_float_to_uint(torque, DM_J8009_TMIN, DM_J8009_TMAX, 12);
+    return code < min_code ? min_code : code;
+}
+
+#if defined(HOLEPASS_PREPARE_TEST)
+uint8_t prepare_tx(unsigned i, float motor_nm, uint8_t enable)
+{
+    return hip_tx_send(i, enable ? HIP_ENABLE : joint_torque_code(motor_nm));
+}
+#endif
+
 //���͹ؽڵ��Ť��
 extern void CAN_cmd_joint1(float Tor) 
 {
   uint8_t data[8] = {0};
-  Tor=Data_Clipping(Tor,DM_J8009_TMIN,DM_J8009_TMAX);
-  uint16_t Torque=DM_J8009_float_to_uint(Tor,DM_J8009_TMIN,DM_J8009_TMAX,12);
+  uint16_t Torque=joint_torque_code(Tor);
 	
   data[6] = Torque >> 8;
   data[7] = Torque & 0x00FF;
@@ -367,8 +396,7 @@ extern void CAN_cmd_joint1(float Tor)
 extern void CAN_cmd_joint2(float Tor) 
 {
   uint8_t data[8] = {0};
-  Tor=Data_Clipping(Tor,DM_J8009_TMIN,DM_J8009_TMAX);
-  uint16_t Torque=DM_J8009_float_to_uint(Tor,DM_J8009_TMIN,DM_J8009_TMAX,12);
+  uint16_t Torque=joint_torque_code(Tor);
 	
   data[6] = Torque >> 8;
   data[7] = Torque;
@@ -379,8 +407,7 @@ extern void CAN_cmd_joint2(float Tor)
 extern void CAN_cmd_joint3(float Tor) 
 {
   uint8_t data[8] = {0};
-  Tor=Data_Clipping(Tor,DM_J8009_TMIN,DM_J8009_TMAX);
-  uint16_t Torque=DM_J8009_float_to_uint(Tor,DM_J8009_TMIN,DM_J8009_TMAX,12);
+  uint16_t Torque=joint_torque_code(Tor);
 
   data[6] = Torque >> 8;
   data[7] = Torque;
@@ -391,8 +418,7 @@ extern void CAN_cmd_joint3(float Tor)
 extern void CAN_cmd_joint4(float Tor) 
 {
   uint8_t data[8] = {0};
-  Tor=Data_Clipping(Tor,DM_J8009_TMIN,DM_J8009_TMAX);
-  uint16_t Torque=DM_J8009_float_to_uint(Tor,DM_J8009_TMIN,DM_J8009_TMAX,12);
+  uint16_t Torque=joint_torque_code(Tor);
 	
   data[6] = Torque >> 8;
   data[7] = Torque;

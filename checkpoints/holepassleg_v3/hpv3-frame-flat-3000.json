@@ -1,0 +1,28 @@
+{
+  "checkpoint": "logs/rsl_rl/holepassleg_v3/2026-12-29_17-14-55_hpv3-frame-20261229T091445-118191-flat/model_3000_hpv3.pt",
+  "checkpoint_iteration": 3000,
+  "checkpoint_sha256": "a254a7388dbda229ca61516673402a904a0b01d6404f3b3ed070d4a20dfe05f0",
+  "onnx": "checkpoints/holepassleg_v3/hpv3-frame-flat-3000.onnx",
+  "onnx_sha256": "089285cc22334d7b2f508beb0283b4680b3172dcdd85f07447b63ec34f000f21",
+  "input_shape": [
+    1,
+    35
+  ],
+  "output_shape": [
+    1,
+    6
+  ],
+  "actor_hidden_dims": [
+    256,
+    128,
+    64
+  ],
+  "activation": "elu",
+  "empirical_normalization": false,
+  "max_abs_pytorch_onnx_error": 1.4901161193847656e-06,
+  "validation_inputs": [
+    "zeros",
+    "normal_std_0.25",
+    "normal_std_1.0"
+  ]
+}

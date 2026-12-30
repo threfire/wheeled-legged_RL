@@ -13,6 +13,11 @@ class HolepassV2HeightResponseEnv(HolepassV2LandingEnv):
         self._response_active = torch.zeros_like(self._response_target, dtype=torch.bool)
         self._response_initial_error = torch.zeros_like(self._response_target)
         self._response_direction = torch.zeros_like(self._response_target)
+        self._reward_best_error = self._height_command_special_modes_cfg().get("reward_best_error", False)
+        if self._reward_best_error:
+            self._response_best_error = torch.zeros_like(self._response_target)
+            self._response_stable_time = torch.zeros_like(self._response_target)
+            self._response_settled = torch.zeros_like(self._response_active)
         self._height_response_logs = {}
 
     def _height_command_candidate_mask(self, env_ids):
@@ -104,6 +109,11 @@ class HolepassV2HeightResponseEnv(HolepassV2LandingEnv):
         )
         self._response_target = torch.where(active, target, float("nan"))
         self._response_active = active
+        if self._reward_best_error:
+            # 在动作执行前锁定该目标的初始误差，首个控制步的进展也应计入。
+            self._response_best_error = torch.where(changed, self._response_initial_error, self._response_best_error)
+            self._response_stable_time = torch.where(changed, 0., self._response_stable_time)
+            self._response_settled &= ~changed
 
     def _get_height_reward_target_height(self):
         target = super()._get_height_reward_target_height()
@@ -117,17 +127,28 @@ class HolepassV2HeightResponseEnv(HolepassV2LandingEnv):
         height = self._get_observed_height()
         target = torch.where(self._response_active, self._response_target, height)
         height_error = (target - height).abs()
-        sampling = (
-            self._response_active & (self._response_initial_error > 1.0e-4)
-            & ~self.reset_terminated & ~self.height_reward_airborne_state
-        )
+        sampling = self._response_active & ~self.reset_terminated & ~self.height_reward_airborne_state
         vertical_speed = self.robot.data.root_lin_vel_w[:, 2]
         directed_speed = vertical_speed * self._response_direction
-        remaining_error = (target - height) * self._response_direction
-        speed_reward_active = sampling & (remaining_error > 0.01)
-        reward_terms["height_step_directed_vertical_speed"] = torch.where(
-            speed_reward_active, directed_speed.clamp(min=0.0), 0.0
-        )
+        if self._reward_best_error:
+            # 只奖励刷新本次目标的最小绝对误差，离开后回到原位没有新增收益。
+            sampling &= torch.isfinite(height_error)
+            progress = torch.where(sampling, (self._response_best_error - height_error).clamp_min(0.), 0.)
+            self._response_best_error -= progress
+            speed_reward_active = progress > 0.
+            stable = sampling & (height_error <= 0.010 + 1.e-6)
+            self._response_stable_time = torch.where(stable, self._response_stable_time + self.step_dt, 0.)
+            settled = (self._response_stable_time + 1.e-6 >= 0.10) & ~self._response_settled
+            self._response_settled |= settled
+            # 汇总器统一乘以 step_dt，进展量和一次性达标奖在这里转成每秒速率。
+            reward_terms["height_step_directed_vertical_speed"] = progress / self.step_dt
+            reward_terms["height_step_settled"] = settled.float() / self.step_dt
+        else:
+            remaining_error = (target - height) * self._response_direction
+            speed_reward_active = sampling & (self._response_initial_error > 1.0e-4) & (remaining_error > 0.01)
+            reward_terms["height_step_directed_vertical_speed"] = torch.where(
+                speed_reward_active, directed_speed.clamp(min=0.0), 0.0
+            )
         reward_terms["height_step_mean_vertical_speed"] = torch.zeros_like(height)
         reward_terms["height_step_vertical_speed_variance"] = torch.zeros_like(height)
         reward_terms["height_step_early_tracking"] = torch.zeros_like(height)

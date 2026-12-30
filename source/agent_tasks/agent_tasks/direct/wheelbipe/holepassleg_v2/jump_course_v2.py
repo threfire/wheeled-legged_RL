@@ -82,6 +82,8 @@ class JumpCourseCfg:
         "jump_leg_short_safety": -3.0,
         "jump_upright": 4.0,
     })
+    # V3 单独启用落地事件，保留平地 MJump 原有的空中奖励。
+    landing_event_rewards: bool = False
 
     def __post_init__(self):
         if not 0.0 <= self.reset_fraction <= 1.0:
@@ -300,7 +302,7 @@ class JumpCourse:
         self.landing_time[ids] = 0.0
         self.peak_height[ids] = root_height[ids]
         self.takeoff_height[ids] = root_height[ids]
-        self.airborne_peak_height[ids] = root_height[ids]
+        self.airborne_peak_height[ids] = 0.0 if self.cfg.landing_event_rewards else root_height[ids]
         self.low_height_time[ids] = 0.0
         self.airborne_duration[ids] = 0.0
         self.first_flight_duration[ids] = 0.0
@@ -309,7 +311,8 @@ class JumpCourse:
         self.peak_upward_velocity[ids] = 0.0
         self.liftoff_bonus[ids] = 0.0
         self.airborne_height_progress[ids] = 0.0
-        self.previous_contact[ids] = False
+        # V3 在双轮支撑时发令，首个无接触帧只记录起飞高度，下一帧确认离地。
+        self.previous_contact[ids] = self.cfg.landing_event_rewards
         self.previous_leg_length_valid[ids] = False
         self.leg_extension_speed[ids] = 0.0
         self.target_root_height[ids] = target_root_height[ids]
@@ -341,13 +344,15 @@ class JumpCourse:
         return peak_passed
 
     def update(self, *, dt: float, contact_force, upright_cos,
-               root_height, vz, tilt_rate, blocked, leg_length=None) -> dict[str, torch.Tensor]:
+               root_height, vz, tilt_rate, blocked, leg_length=None, landing_allowed=None,
+               landing_rejected=None) -> dict[str, torch.Tensor]:
         """Once per environment step after physics, before rewards/observations.
 
         A selected jump waits for a short stable grounded pose, then begins the
         push phase immediately. ``blocked`` reserves other modes and terminal states.
         """
         qualify_flight = self.cfg.minimum_airborne_s > 0.0
+        landing_events = qualify_flight or self.cfg.landing_event_rewards
         tuck_limit = self.cfg.airborne_tuck_max_leg_m
         if tuck_limit is not None and leg_length is None:
             raise ValueError("airborne tuck qualification needs both leg lengths")
@@ -396,7 +401,7 @@ class JumpCourse:
 
         self.time += self.active.float() * dt
         self.peak_height = torch.where(self.active, torch.maximum(self.peak_height, root_height), self.peak_height)
-        if qualify_flight:
+        if landing_events:
             # Capture the first raw loss of support. The following sample
             # confirms it so that a one-step contact dropout earns no bonus.
             first_clear = (self.phase == self.PUSH) & clear_of_ground & ~no_contact & ~blocked
@@ -407,11 +412,11 @@ class JumpCourse:
         self.was_airborne |= lift
         landed = (self.phase == self.FLIGHT) & contact.any(dim=1)
         self.phase[landed] = self.LAND
-        # A landing bounce must return to airborne shaping rather than stall.
+        # 弹跳回到飞行状态。跳阶在第一段飞行后关闭空中塑形。
         self.phase[(self.phase == self.LAND) & no_contact] = self.FLIGHT
         self.airborne = self.active & no_contact
         self.airborne_duration += self.airborne.float() * dt
-        if qualify_flight:
+        if landing_events:
             self.first_flight_ended |= self.was_airborne & ~clear_of_ground
             first_flight = self.airborne & ~self.first_flight_ended & ~blocked
             self.first_flight_duration += (first_flight.float() + lift.float()) * dt
@@ -438,12 +443,17 @@ class JumpCourse:
         stable = (self.phase == self.LAND) & both & (
             upright_cos >= self.cfg.landing_upright_cos_min
         )
-        if qualify_flight:
+        if landing_events:
             stable &= current_contact.all(dim=1)
         stable &= (vz.abs() <= self.cfg.landing_max_abs_vz)
         stable &= tilt_rate <= self.cfg.landing_max_tilt_rate
+        if landing_allowed is not None:
+            # 已明确失败且稳定回到下层时按未达标结算，避免挂在 LAND 直到超时。
+            stable &= (landing_allowed | landing_rejected
+                       if landing_events and landing_rejected is not None else landing_allowed)
         self.landing_time = torch.where(stable, self.landing_time + dt, 0.0)
-        settled = self.active & self.was_airborne & (self.landing_time >= self.cfg.landing_stable_s)
+        tolerance = 1.e-6 if self.cfg.landing_event_rewards else 0.
+        settled = self.active & self.was_airborne & (self.landing_time + tolerance >= self.cfg.landing_stable_s)
         hard_height_fail = self.low_height_time >= self.cfg.hard_root_height_duration_s
         fail = self.active & (
             blocked | (self.time >= self.cfg.total_timeout_s)
@@ -456,13 +466,21 @@ class JumpCourse:
             finish &= self.airborne_peak_height - self.takeoff_height >= self.cfg.minimum_airborne_rise_m
             if tuck_limit is not None:
                 finish &= self.tucked_in_first_flight
+        else:
+            peak = self.peak_height
+            if self.cfg.landing_event_rewards:
+                # 跳阶只承认第一次腾空的峰高，不能靠登顶后伸腿或二次弹跳补足。
+                peak = torch.where(self.external_target_active, self.airborne_peak_height, peak)
+            finish = settled & (peak >= self.minimum_peak_height)
+        if landing_events:
+            if landing_rejected is not None:
+                finish &= ~landing_rejected
             self.just_succeeded = finish
             # A safe landing from an undersized jump misses the bonus and
             # returns to locomotion. Safety and timeout failures still end the episode.
             self.just_missed = settled & ~finish
             self.phase[settled | fail] = self.IDLE
         else:
-            finish = settled & (self.peak_height >= self.minimum_peak_height)
             self.phase[finish | fail] = self.IDLE
         self.succeeded |= finish
         self.failed |= fail | self.just_missed
@@ -477,9 +495,16 @@ class JumpCourse:
         Retains Fudan's reward targets/weights. Its unusual base_air_time
         accumulation is deliberately not copied; encourage uses upward speed.
         """
+        shaping = self.active
         flight = self.airborne.float()
         preparation_or_push = (self.pending | (self.phase == self.PUSH)).float()
         up = vz.clamp(min=0.0)
+        if self.cfg.landing_event_rewards:
+            # 跳阶首次接触后进入稳定阶段，回弹不再获得上行、腾空和收腿奖励。
+            stair = self.external_target_active
+            shaping = self.active & ~(stair & self.first_flight_ended)
+            flight = (self.airborne & shaping).float()
+            up = torch.where(stair, 0.5 * up, up)
         contact = (contact_force > self.cfg.contact_force_n).any(dim=1)
         push_contact = ((self.phase == self.PUSH) & contact).float()
         if upright_cos is None:
@@ -494,7 +519,7 @@ class JumpCourse:
         leg_length_difference = leg_length[:, 0] - leg_length[:, 1]
         terms = {
             "jump_flight": flight,
-            "jump_encourage": 0.15 * up * self.active.float(),
+            "jump_encourage": 0.15 * up * shaping.float(),
             "jump_upward_velocity": up * flight,
             "jump_push_velocity": (
                 torch.clamp(vz, min=0.0, max=self.cfg.push_velocity_saturation_mps)
@@ -503,13 +528,13 @@ class JumpCourse:
             ),
             "jump_flight_height": torch.exp(-6.0 * (root_height - self.target_root_height).abs()) * flight,
             "jump_peak_height_error": (
-                torch.relu(self.target_root_height - self.peak_height) * self.active.float()
+                torch.relu(self.target_root_height - self.peak_height) * shaping.float()
             ),
             "jump_wheel_center_height_error": (
                 torch.relu(
                     self.target_wheel_center_height[:, None] - wheel_center_height
                 ).mean(dim=1)
-                * (self.pending | self.active).float()
+                * (self.pending | shaping).float()
             ),
             "jump_leg_tuck": tuck_score * flight,
             "jump_flight_leg_length_error": (
@@ -544,7 +569,7 @@ class JumpCourse:
             "jump_leg_short_safety": torch.relu(
                 self.cfg.airborne_leg_max_m - leg_length.min(dim=1).values
             ) / self.cfg.clearance_reward_sigma_m * preparation_or_push,
-            "jump_upright": upright_score * self.active.float(),
+            "jump_upright": upright_score * shaping.float(),
         }
         if self.cfg.minimum_airborne_s > 0.0:
             first_flight = (self.airborne & ~self.first_flight_ended).float()
@@ -559,7 +584,21 @@ class JumpCourse:
                     / self.cfg.clearance_reward_sigma_m
                 ) * first_flight,
                 "jump_sequence_time": (self.active | self.just_succeeded | self.just_missed).float(),
-                "jump_successful_landing": self.just_succeeded.float() / dt,
-                "jump_missed_landing": self.just_missed.float() / dt,
             })
+        if self.cfg.landing_event_rewards:
+            # 最低轮心越过本级目标高度才算双轮获得足够净空。
+            stair_clearance = torch.sigmoid(
+                (wheel_center_height.amin(dim=1) - self.target_wheel_center_height)
+                / self.cfg.clearance_reward_sigma_m
+            )
+            terms["jump_wheel_clearance"] = torch.where(
+                stair, stair_clearance * flight, terms["jump_wheel_clearance"]
+            )
+        if self.cfg.minimum_airborne_s > 0.0 or self.cfg.landing_event_rewards:
+            # 外部跳阶由地形任务单独结算稳定通过奖，避免与平地落地奖叠加。
+            success = self.just_succeeded
+            if self.cfg.landing_event_rewards:
+                success = success & ~self.external_target_active
+            terms["jump_successful_landing"] = success.float() / self.reward_step_s
+            terms["jump_missed_landing"] = self.just_missed.float() / self.reward_step_s
         return terms

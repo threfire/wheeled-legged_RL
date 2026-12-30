@@ -4,6 +4,10 @@
 #include "Freertos.h"
 #include "task.h"
 #include "BMI088driver.h"
+#include "BMI088Middleware.h"
+#include "policy_observation.h"
+#include <math.h>
+#include <string.h>
 #include "PID.h"
 #include "user_lib.h"
 #include "kalman_filter.h"
@@ -13,6 +17,41 @@ extern TIM_HandleTypeDef htim3;
 bmi088_real_data_t bmi088_real_data;
 pid_type_def imu_temp_pid;
 INS_data_t INS_data;
+
+#define POLICY_IMU_WARMUP 100U
+#define POLICY_IMU_MAX_AGE_MS 10U
+static float policy_imu[6];
+static uint32_t imu_samples, imu_tick;
+
+uint8_t INS_read_policy_imu(float imu[6])
+{
+    taskENTER_CRITICAL();
+    uint8_t valid = imu_samples >= POLICY_IMU_WARMUP &&
+                    HAL_GetTick() - imu_tick <= POLICY_IMU_MAX_AGE_MS;
+    if (valid)
+        memcpy(imu, policy_imu, sizeof(policy_imu));
+    taskEXIT_CRITICAL();
+    return valid;
+}
+
+static void publish_policy_imu(const QEKF_INS_t *ekf)
+{
+    /* 只向策略发布同一轮融合的数据，保留旧控制器的 INS_data 坐标约定。 */
+    float sample[6];
+    uint8_t valid = policy_imu_from_ekf(ekf->Gyro, ekf->q, sample);
+    uint32_t now = HAL_GetTick();
+    taskENTER_CRITICAL();
+    if (!valid || now - imu_tick > POLICY_IMU_MAX_AGE_MS)
+        imu_samples = 0U;
+    if (valid)
+    {
+        memcpy(policy_imu, sample, sizeof(sample));
+        imu_tick = now;
+        if (imu_samples < POLICY_IMU_WARMUP) ++imu_samples;
+    }
+    taskEXIT_CRITICAL();
+}
+
 QEKF_INS_t QEKF_INS;
 IMU_Param_t IMU_Param;
 INS_t INS;
@@ -72,9 +111,22 @@ void INS_task(void const *pvParameters)
 	while(1)
 	{
 		//陀螺仪温度控制
+#if !defined(HOLEPASS_POLICY_USB)
 		IMU_TempControl();
-		
-		BMI088_read(bmi088_real_data.gyro,bmi088_real_data.accel,&bmi088_real_data.temp);
+#endif
+        /* 陀螺仪 ID 错误时驱动不更新 gyro，不能把上一帧当作本帧。 */
+        bmi088_real_data.gyro[0] = NAN;
+        BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
+        const float *acc = bmi088_real_data.accel;
+        if (BMI088_take_spi_error() || !isfinite(bmi088_real_data.gyro[0]) ||
+            (acc[0] == 0.0f && acc[1] == 0.0f && acc[2] == 0.0f))
+        {
+            taskENTER_CRITICAL();
+            imu_samples = 0U;
+            taskEXIT_CRITICAL();
+            vTaskDelay(1);
+            continue;
+        }
 		INS.Gyro[0]=bmi088_real_data.gyro[0];
 		INS.Gyro[1]=bmi088_real_data.gyro[1];
 		INS.Gyro[2]=bmi088_real_data.gyro[2];
@@ -121,6 +173,7 @@ void INS_task(void const *pvParameters)
 		INS_data.wx=QEKF_INS.Gyro[1];
 		INS_data.wy=-QEKF_INS.Gyro[0];
 		INS_data.wz=-QEKF_INS.Gyro[2];
+        publish_policy_imu(&QEKF_INS);
 		
 		vTaskDelay(1);
 	}
@@ -171,8 +224,10 @@ void INS_Init(void)
     INS.AccelLPF = 0.0085;//王工的0.0085参数jcope看波形与官方例程相比太陡峭了
 	
 	//陀螺仪温控初始化
-	HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
+	#if !defined(HOLEPASS_POLICY_USB)
+    HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_4);
 	PID_init(&imu_temp_pid, TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD ,TEMPERATURE_PID_I_BAND,TEMPERATURE_PID_DT,TEMPERATURE_PID_MAX_OUT, TEMPERATURE_PID_MAX_IOUT);
+#endif
 	
 }
 

@@ -173,6 +173,13 @@ def _load_policy_for_finetune(runner, checkpoint_path: str) -> None:
     """Load matching policy tensors only, without optimizer or iteration state."""
     loaded_dict = torch.load(checkpoint_path, weights_only=False, map_location=runner.device)
     source_state = loaded_dict["model_state_dict"]
+    if hasattr(runner.alg.policy, "load_finetune_weights"):
+        runner.alg.policy.load_finetune_weights(source_state)
+        runner.current_learning_iteration = 0
+        print("[INFO] V3-History 已严格加载策略和价值网络，优化器及迭代从零开始。")
+        return
+    if "actor.history_encoder.0.weight" in source_state:
+        raise ValueError("V3-History 检查点需要对应的 History 任务，禁止跳过 Actor 权重。")
     target_state = runner.alg.policy.state_dict()
     compatible_state = {}
     expanded_state = {}
@@ -211,6 +218,27 @@ def _load_policy_for_finetune(runner, checkpoint_path: str) -> None:
             print(f"[INFO]:   skipped {key}: checkpoint{source_shape} -> model{target_shape}")
         if len(skipped) > 20:
             print(f"[INFO]:   ... {len(skipped) - 20} more skipped tensors")
+
+
+def _log_v3_training_source(log_dir: str) -> None:
+    """只记录训练代码。RSL-RL 3.x 将整仓 diff 强制转成 UTF-8，遇到旧固件编码会在首轮退出。"""
+    from pathlib import Path
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2]
+    if not (root / ".git").exists():
+        return
+    folder = Path(log_dir) / "git"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{root.name}.diff"
+    if path.exists():
+        return
+    with path.open("xb") as stream:
+        for args in (["rev-parse", "HEAD"], ["status", "--short", "--", "source", "scripts"],
+                     ["diff", "--no-ext-diff", "HEAD", "--", "source", "scripts"]):
+            stream.write(("--- git " + " ".join(args) + " ---\n").encode())
+            stream.flush()
+            subprocess.run(["git", *args], cwd=root, stdout=stream, check=True)
 
 
 def _notify_env_training_progress(env, iteration: int) -> None:
@@ -331,7 +359,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
 
     # create runner from rsl-rl
-    runner = runner_class(env, agent_cfg.to_dict(), log_dir=log_dir, device=agent_cfg.device)
+    runner_cfg = getattr(agent_cfg, "runner_dict", agent_cfg.to_dict)()
+    runner = runner_class(env, runner_cfg, log_dir=log_dir, device=agent_cfg.device)
     if args_cli.checkpoint_tag:
         # RSL-RL hard-codes periodic names as model_<iteration>.pt. Wrap only
         # this runner instance so tagged Dogleg runs remain easy to distinguish
@@ -352,7 +381,11 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
         runner.save = save_tagged_checkpoint
     # write git state to logs
-    runner.add_git_repo_to_log(__file__)
+    if hasattr(agent_cfg, "runner_dict"):
+        if not getattr(runner, "disable_logs", False):
+            _log_v3_training_source(log_dir)
+    else:
+        runner.add_git_repo_to_log(__file__)
     # load the checkpoint
     if args_cli.checkpoint is not None:
         resume_path = os.path.abspath(args_cli.checkpoint)
@@ -399,6 +432,10 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     dump_yaml(os.path.join(log_dir, "params", "agent.yaml"), agent_cfg)
 
     # run training
+    if os.environ.get("HPV3_BENCH_CSV"):
+        from v3_benchmark import install_benchmark
+
+        install_benchmark(runner, env.unwrapped, os.environ["HPV3_BENCH_CSV"], log_dir)
     runner.learn(num_learning_iterations=agent_cfg.max_iterations, init_at_random_ep_len=True)
 
     # close the simulator

@@ -3,6 +3,14 @@
 #include "Freertos.h"
 #include "task.h"
 #include "main.h"
+static uint8_t spi_error;
+
+uint8_t BMI088_take_spi_error(void)
+{
+    uint8_t error = spi_error;
+    spi_error = 0U;
+    return error;
+}
 
 extern SPI_HandleTypeDef hspi2;
 
@@ -25,7 +33,12 @@ void BMI088_delay_ms(uint16_t ms)
 
 void BMI088_delay_us(uint16_t us)
 {
+#if defined(HOLEPASS_POLICY_USB)
+    /* 仅初始化调用。让 USB 任务继续应答，避免等待调试器可能关闭的 DWT。 */
+    vTaskDelay(1U + pdMS_TO_TICKS(((uint32_t)us + 999U) / 1000U));
+#else
     delay_us(us);
+#endif
 }
 void BMI088_ACCEL_NS_L(void)
 {
@@ -47,6 +60,10 @@ void BMI088_GYRO_NS_H(void)
 uint8_t BMI088_read_write_byte(uint8_t txdata)
 {
     uint8_t rx_data;
-    HAL_SPI_TransmitReceive(&hspi2, &txdata, &rx_data, 1, 1000);
+    if (HAL_SPI_TransmitReceive(&hspi2, &txdata, &rx_data, 1, 2) != HAL_OK)
+    {
+        spi_error = 1U;
+        return 0;
+    }
     return rx_data;
 }

@@ -11,6 +11,7 @@
 #include <math.h>
 #include <string.h>
 #include "hip_mech_drive.h"
+#include "hip_drive.h"
 
 volatile HipSysId hip_sysid __attribute__((aligned(32))) = {
     .duration_ms = 2000, .leg_select = 2, .joint_select = 2
@@ -125,6 +126,15 @@ static uint32_t feedback(const HipRx rx[4], uint32_t now, uint32_t scale, uint32
     }
     return faults;
 }
+
+#if defined(HOLEPASS_PREPARE_TEST)
+const HipSysId *prepare_feedback(const HipRx rx[4], uint32_t cycles, uint32_t scale,
+                                 uint32_t tick, uint32_t *faults)
+{
+    *faults = feedback(rx, cycles, scale, tick);
+    return &state;
+}
+#endif
 
 static void fail(uint32_t faults)
 {
@@ -243,6 +253,9 @@ void hip_id_tick(const HipRx rx[4], uint32_t cycles, uint32_t cycles_us,
 /** @brief 主动试验各阶段。结束后持续检查失能回报。 */
 enum { OFF, ARMING, DRIVE, DISARM };
 static uint32_t heartbeat, beat_tick, off_seq[4], off_tick;
+/* 仅在本轮显式选择前摆核验时生效，保留普通辨识参数和协议布局。 */
+#define FORWARD_CHECK 0x46574431U  /* FWD1 */
+static uint8_t forward_check;
 static uint8_t axis, active_axes, sent_before, outcome;
 static uint16_t sequence, sequence2;
 static float leg_origin_length, leg_origin_angle;
@@ -477,10 +490,10 @@ static void leg_ik_joint_pd_drive(unsigned n, float *target_length)
     if (HIP12_SPRING_FF_ENABLE)
         spring_feedforward(*target_length, target_vl, &tau_ff_front, &tau_ff_rear);
     /* 与策略部署一致，关节目标速度为零，阻尼项仅使用实测角速度。 */
-    float tau_front = state.active_kp * remainderf(target_front - state.joint_angle[axis], 6.2831853f) -
-                      state.active_kd * state.joint_velocity[axis];
-    float tau_rear = state.active_kp * remainderf(target_rear - state.joint_angle[axis + 1U], 6.2831853f) -
-                     state.active_kd * state.joint_velocity[axis + 1U];
+    float tau_front = hip_zero_speed_pd(remainderf(target_front - state.joint_angle[axis], 6.2831853f),
+                                        state.joint_velocity[axis], state.active_kp, state.active_kd);
+    float tau_rear = hip_zero_speed_pd(remainderf(target_rear - state.joint_angle[axis + 1U], 6.2831853f),
+                                       state.joint_velocity[axis + 1U], state.active_kp, state.active_kd);
     tau_front += tau_ff_front;
     tau_rear += tau_ff_rear;
     state.torque_cmd[axis] = blend * tau_front;
@@ -600,7 +613,10 @@ static uint32_t begin_run(uint32_t token, uint32_t cycles, uint32_t ticks, uint3
     unsigned mode = hip_sysid.profile, leg = hip_sysid.leg_select, joint = hip_sysid.joint_select;
     unsigned a = 2 * leg + (joint == 2 ? 0U : joint);
     unsigned amp = hip_sysid.amplitude, kp = hip_sysid.kp, kd = hip_sysid.kd;
-    (void)hip_sysid.proof;
+    uint8_t check = hip_sysid.proof == FORWARD_CHECK;
+    if (check && (mode != 12 || hip_sysid.arm != token || !hip_sysid.heartbeat ||
+                  hip_sysid.stop_request || state.enabled_mask || state.fault_code))
+        return faults | (1U << HIP_LOCK);
     uint16_t o[16] = {0};
     const uint16_t *l = state.limits;
     if (mode > 12 || !(l[PROFILES] & (1U << mode)) || leg > 2 || joint > 2 || !duration || duration > HIP_ID_CAPACITY)
@@ -623,12 +639,26 @@ static uint32_t begin_run(uint32_t token, uint32_t cycles, uint32_t ticks, uint3
             float origin_length = fmaxf(0.115f, fminf(0.397f, state.leg_length[leg]));
             float target_length = origin_length + (o[REVERSE] ? -1.0f : 1.0f) * o[STEP_MRAD] * 0.001f;
             float target_angle = state.leg_angle[leg] + (o[SEED] ? 1.0f : -1.0f) * o[POSITIVE_MS] * 0.001f;
+            if (check)
+            {
+                /* 从实测角到机身系 -45°，禁止伸缩、反向或阶跃。 */
+                if (o[STEP_MRAD] || o[SEED] || o[HALF_MS] < 1250 || o[POST_MS] < 80 ||
+                    amp > 8000 || kp > 48000 || kd > 125 ||
+                    fabsf(target_angle + 0.78539816f) > 0.005f ||
+                    state.leg_length[leg] < 0.125f)
+                    faults |= 1U << HIP_CONFIG;
+                for (unsigned i = 0; i < 4; ++i)
+                    if (fabsf(state.joint_velocity[i]) > 0.2f) faults |= 1U << HIP_SPEED;
+            }
             if (!(target_length >= 0.115f && target_length <= 0.397f && fabsf(target_angle) <= (float)LEG_DOWN_RAD))
                 faults |= 1U << HIP_CONFIG;
         }
         faults |= guard(a, axes, OFF);
     }
     if (faults) return faults;
+    forward_check = check;
+    beat_tick = ticks;
+    state.heartbeat_age = 0;
     state.log_valid = state.ready = 0;
     publish(ticks);
     stream_begin(token, duration);
@@ -685,7 +715,9 @@ void hip_id_tick(const HipRx rx[4], uint32_t cycles, uint32_t cycles_us,
     uint32_t start = hip_sysid.start_request;
     uint32_t previous_phase = state.phase;
     uint8_t previous_status = state.status;
-    heartbeat = hip_sysid.heartbeat;
+    uint32_t beat = hip_sysid.heartbeat;
+    if (beat != heartbeat) beat_tick = ticks;
+    heartbeat = beat;
     uint32_t faults = feedback(rx, cycles, cycles_us, ticks);
     state.enabled_mask = 0;
     for (unsigned i = 0; i < 4; ++i)
@@ -699,7 +731,8 @@ void hip_id_tick(const HipRx rx[4], uint32_t cycles, uint32_t cycles_us,
         state.torque_cmd[i] = 0;
     }
     command = (HipSample){.confirmed = hip_tx_confirmed()};
-    (void)interlock_ok;
+    if (start && hip_sysid.proof == FORWARD_CHECK && !interlock_ok)
+        faults |= 1U << HIP_LOCK;
     if (tx_errors != last_tx || (sent_before && command.confirmed != 15)) faults |= 1U << HIP_TX;
     last_tx = tx_errors;
     if (start && start != state.start_ack)
@@ -729,6 +762,23 @@ void hip_id_tick(const HipRx rx[4], uint32_t cycles, uint32_t cycles_us,
         if (state.phase)
         {
             faults |= guard(axis, active_axes, state.phase);
+            if (forward_check)
+            {
+                state.heartbeat_age = ticks - beat_tick;
+                if (!interlock_ok || hip_sysid.stop_request || state.heartbeat_age > 100U ||
+                    (state.enabled_mask & ~active_axes)) faults |= 1U << HIP_LOCK;
+                unsigned leg = axis / 2U;
+                float angle = state.leg_angle[leg];
+                if (angle < -0.88f || angle > leg_origin_angle + 0.06f) faults |= 1U << HIP_ANGLE;
+                /* 397 mm 只限制逆解目标。自然伸长时反馈会受气弹簧和装配公差影响。 */
+                if (leg_origin_length - state.leg_length[leg] > 0.008f)
+                    faults |= 1U << HIP_LENGTH;
+                for (unsigned i = axis; i <= axis + 1U; ++i)
+                {
+                    if (fabsf(state.joint_velocity[i]) > 2.5f) faults |= 1U << HIP_SPEED;
+                    if (fabsf(state.torque_feedback[i]) > 10.0f) faults |= 1U << HIP_TORQUE;
+                }
+            }
             if (state.phase == ARMING)
             {
                 if ((state.enabled_mask & active_axes) == active_axes) state.phase = DRIVE;

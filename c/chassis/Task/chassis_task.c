@@ -1,5 +1,5 @@
 #include "chassis_task.h"
-#include "remote_control.h"
+#include "policy_rc.h"
 #include "user_lib.h"
 #include "detect_task.h"
 #include "Freertos.h"
@@ -15,6 +15,8 @@
 #include "policy_observation.h"
 #include "wheel_prbs_id.h"
 #include "hip_sysid.h"
+#include "hip_drive.h"
+#include "prepare_release.h"
 #include "wheel_pi.h"
 #include "BMI088driver.h"
 #include "INS_task.h"
@@ -31,8 +33,15 @@ static void chassis_init(void);
 static void chassis_feedback_update(void);
 static void chassis_set_mode(void);
 static void chassis_set_contorl(void);
+#if HOLEPASS_TAKEOVER_SHADOW
+#include "takeover_shadow.h"
+#if !DEBUG
+#error "takeover-shadow requires DEBUG"
+#endif
+static float shadow_drive[6];
+#else
 static void chassis_control_loop(void);
-static void chassis_rl_policy_step(void);
+#endif
 static void chassis_Fn_calc(void);
 
 KalmanFilter_t BodyMotionEstimation;
@@ -99,11 +108,50 @@ float confidence=0;
 
 float OutPowerWheelDx;
 float OutPowerJointDx;
+#if defined(HOLEPASS_RL_LIVE)
+#if DEBUG || defined(HOLEPASS_POLICY_SHADOW) || defined(HOLEPASS_PREPARE_TEST) || \
+    HOLEPASS_HIP_SYSID || HOLEPASS_HIP_ACTIVE || HOLEPASS_WHEEL_PRBS_ID || \
+    defined(HOLEPASS_POLICY_USB) || defined(HOLEPASS_POLICY_BENCH) || HOLEPASS_TAKEOVER_SHADOW
+#error "deploy-live requires the standalone production controller and DEBUG=0"
+#endif
+#endif
+
 #define POLICY_PERIOD_TICKS pdMS_TO_TICKS(20U)
 #define POLICY_TIMEOUT_TICKS (2U * POLICY_PERIOD_TICKS)
 
+#if defined(HOLEPASS_POLICY_SHADOW) && (HOLEPASS_HIP_SYSID || HOLEPASS_WHEEL_PRBS_ID || defined(HOLEPASS_POLICY_USB))
+#error "policy-shadow requires the standalone real observation path"
+#endif
+#if HOLEPASS_TAKEOVER_SHADOW
+#define SHADOW_SLOTS 256U
+#else
+#define SHADOW_SLOTS 64U
+#endif
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+/* Kept with the network request, including across worker preemption. */
+typedef struct {
+    uint32_t tick, rc_age, mode, online, hip_status, imu_valid, epoch;
+    int32_t s0, s1, ch3, ch0, height_mm, vx_mm_s;
+    float wz;
+} ShadowSample;
+typedef struct {
+    uint32_t seq, applied, ready;
+    ShadowSample sample;
+    float observation[35], action[6], target[4], motor_nm[4], current[2];
+    float q[4], dq[4], wheel[2], integral[2];
+    float drive[6];  /* Actual controller input, separate from the network history. */
+} ShadowFrame;
+_Static_assert(sizeof(ShadowFrame) == 344U, "shadow telemetry layout");
+volatile ShadowFrame policy_shadow_frames[SHADOW_SLOTS];
+volatile uint32_t policy_shadow_seq;
+static ShadowSample shadow_sample;
+#endif
+
 typedef struct
 {
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+    ShadowSample sample;
+#endif
     float observation[POLICY_OBSERVATION_COUNT];
     TickType_t tick;
     uint32_t epoch;
@@ -111,6 +159,10 @@ typedef struct
 
 typedef struct
 {
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+    ShadowSample sample;
+    float observation[POLICY_OBSERVATION_COUNT];
+#endif
     float action[6];
     TickType_t tick;
     uint32_t epoch;
@@ -129,6 +181,14 @@ static TickType_t next_policy_tick;
 static volatile TickType_t applied_tick;
 static float last_action[6];
 
+/* A fresh PREPARE can carry its PD targets across the first inference.
+ * One missed decision deadline aborts entry. Normal RL retains its 40 ms freshness check. */
+#define ENTRY_BLEND_MS 16U
+_Static_assert(ENTRY_BLEND_MS < POLICY_PERIOD_TICKS, "entry ramp must fit a decision period");
+static enum { ENTRY_NONE, ENTRY_WAIT, ENTRY_BLEND, ENTRY_BLOCKED } entry_phase;
+static TickType_t entry_tick;
+static volatile uint32_t rejected_epoch;
+
 /* DWT elapsed cycles include interrupts and preemption. */
 volatile struct
 {
@@ -140,6 +200,9 @@ volatile struct
 static void policy_worker(void *arg)
 {
     (void)arg;
+#ifdef V3_HISTORY_FRAMES
+    uint32_t history_epoch = 0U;
+#endif
     for (;;)
     {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -152,6 +215,13 @@ static void policy_worker(void *arg)
 
         uint8_t slot = published_index ^ 1U;
         PolicyOutput *result = &policy_output[slot];
+#ifdef V3_HISTORY_FRAMES
+        /* Reset in the inference worker so disabling cannot race an active prediction. */
+        if (input.epoch != history_epoch) {
+            policy_reset();
+            history_epoch = input.epoch;
+        }
+#endif
         uint32_t start = DWT->CYCCNT;
         policy_predict(input.observation, result->action);
         uint32_t cycles = DWT->CYCCNT - start;
@@ -166,8 +236,13 @@ static void policy_worker(void *arg)
         if (!valid)
         {
             chassis_timing.invalid_actions++;
+            rejected_epoch = input.epoch;
             continue;
         }
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+        result->sample = input.sample;
+        memcpy(result->observation, input.observation, sizeof(result->observation));
+#endif
         result->tick = input.tick;
         result->epoch = input.epoch;
         taskENTER_CRITICAL();
@@ -186,8 +261,32 @@ uint8_t chassis_action_fresh(void)
            (xTaskGetTickCount() - applied_tick < POLICY_TIMEOUT_TICKS);
 }
 
+/* Reject the entire six-axis output before enqueue, including faults that
+ * appear after control calculation. A dispatch fault cannot self-clear in RL. */
+static volatile uint8_t tx_blocked;
+uint8_t chassis_output_allowed(void)
+{
+    if (chassis_move.chassis_mode != CHASSIS_POLICY_CONTROL ||
+        tx_blocked || !chassis_timing.ready) return 0U;
+    RC_ctrl_t rc;
+    uint32_t age;
+    float imu[6];
+    uint8_t ok = chassis_action_fresh() && !toe_is_error(DBUS_TOE) &&
+                 dr16_read(&rc, &age) && INS_read_policy_imu(imu) &&
+                 chassis_move.Joint_Left_Back.chassis_motor_measure->Status == 1U &&
+                 chassis_move.Joint_Left_Ahead.chassis_motor_measure->Status == 1U &&
+                 chassis_move.Joint_Right_Back.chassis_motor_measure->Status == 1U &&
+                 chassis_move.Joint_Right_Ahead.chassis_motor_measure->Status == 1U;
+    for (unsigned i = 0; ok && i < 6U; ++i)
+        if (toe_is_error(CHASSIS_MOTOR1_TOE + i)) ok = 0U;
+    if (!ok) tx_blocked = 1U;
+    return ok;
+}
+
 static void policy_disable(void)
 {
+    if (entry_phase == ENTRY_WAIT || entry_phase == ENTRY_BLEND)
+        entry_phase = ENTRY_BLOCKED;
     if (policy_enabled)
     {
         policy_enabled = 0U;
@@ -198,11 +297,29 @@ static void policy_disable(void)
     chassis_stay_ZERO_FORCE();
 }
 
+/* Share the exact wheel channels with the isolated direction test. */
+static void policy_update_wheel_observation(void)
+{
+    g_policy_observation.leg_position[4] = 0.0f;
+    g_policy_observation.leg_position[5] = 0.0f;
+    g_policy_observation.motor_velocity[4] = WHEEL_LEFT_DIR * chassis_move.Wheel_Left.chassis_motor_measure->speed_rads * 0.1f;
+    g_policy_observation.motor_velocity[5] = WHEEL_RIGHT_DIR * chassis_move.Wheel_Right.chassis_motor_measure->speed_rads * 0.1f;
+}
+
 void chassis_task(void const *pvParameters)
 {
   //空闲一段时间
   vTaskDelay(CHASSIS_TASK_INIT_TIME);
   //底盘初始化
+#if defined(HOLEPASS_PREPARE_TEST)
+#if HOLEPASS_TAKEOVER_SHADOW
+  policy_handle = xTaskCreateStatic(policy_worker, "policy", 1024U, NULL,
+                                    uxTaskPriorityGet(NULL) - 1U, policy_stack, &policy_tcb);
+  configASSERT(policy_handle != NULL);
+#endif
+  extern void prepare_test_run(void);
+  prepare_test_run();
+#else
   chassis_init();
 #if HOLEPASS_HIP_SYSID
   _Static_assert(configTICK_RATE_HZ == 1000 && CHASSIS_CONTROL_TIME_MS == 1, "HipSysId tick");
@@ -241,10 +358,12 @@ void chassis_task(void const *pvParameters)
                                     uxTaskPriorityGet(NULL) - 1U, policy_stack, &policy_tcb);
   configASSERT(policy_handle != NULL);
   //判断底盘电机是否都在线
+#if !defined(HOLEPASS_POLICY_SHADOW)
    while (toe_is_error(CHASSIS_MOTOR1_TOE) || toe_is_error(CHASSIS_MOTOR2_TOE) || toe_is_error(CHASSIS_MOTOR3_TOE) || toe_is_error(CHASSIS_MOTOR4_TOE) || toe_is_error(CHASSIS_MOTOR5_TOE) || toe_is_error(CHASSIS_MOTOR6_TOE))
    {
     vTaskDelay(CHASSIS_CONTROL_TIME_MS);
    }
+#endif
    
   TickType_t wake = xTaskGetTickCount();
   uint32_t previous = DWT->CYCCNT;
@@ -261,6 +380,7 @@ void chassis_task(void const *pvParameters)
     previous = now_cycles;
     chassis_timing.loops++;
     //设置底盘控制模式
+#if HOLEPASS_WHEEL_PRBS_ID
     chassis_set_mode();
     //底盘数据更新
     chassis_feedback_update();
@@ -296,48 +416,36 @@ void chassis_task(void const *pvParameters)
                                         toe_is_error(DBUS_TOE)),
                               chassis_timing.period_cycles, SystemCoreClock / 1000U);
 			//当遥控器掉线的时候，发送给底盘电机零电流.
-            if (wheel_prbs_id_is_active() || was_active)
-            {
-                policy_disable();
-            }
-            else
-            {
-                chassis_control_loop();
-            }
-			if (wheel_prbs_id_is_active())
-			{
-				CAN_cmd_wheel_left(wheel_prbs_id_left_command());
-				CAN_cmd_wheel_right(wheel_prbs_id_right_command());
-			}
-			else if (was_active || toe_is_error(DBUS_TOE))
-			{
-			CAN_cmd_wheel_left(0);
-			CAN_cmd_wheel_right(0);
-			}
-			else
-			{
-				if (chassis_move.chassis_mode == CHASSIS_ZERO_FORCE ||
-				    chassis_move.chassis_mode == CHASSIS_SELF_SAVING ||
-				    chassis_move.chassis_mode == CHASSIS_DEBUG_MODE)
-				{
-					CAN_cmd_wheel_left(0);
-					CAN_cmd_wheel_right(0);
-				}
-				else
-				{
-					CAN_cmd_wheel_left(chassis_move.Wheel_Left.set_current);
-					CAN_cmd_wheel_right(chassis_move.Wheel_Right.set_current);
-				}
-
-			}
-	//关节电机掉线时轮毂电机电流置零
-	if(toe_is_error(CHASSIS_MOTOR1_TOE) || toe_is_error(CHASSIS_MOTOR2_TOE) || toe_is_error(CHASSIS_MOTOR3_TOE) || toe_is_error(CHASSIS_MOTOR4_TOE) || toe_is_error(CHASSIS_MOTOR5_TOE) || toe_is_error(CHASSIS_MOTOR6_TOE))
-	{
-		CAN_cmd_wheel_left(0);
-		CAN_cmd_wheel_right(0);
-	}
-	
-	//当有一个关节电机不正常则重新初始化
+            policy_disable();
+            policy_update_wheel_observation();
+#else
+    chassis_feedback_update();
+    chassis_control_loop();
+#endif
+#if !defined(HOLEPASS_POLICY_SHADOW)
+    int16_t left = 0, right = 0;
+#if HOLEPASS_WHEEL_PRBS_ID
+    if (wheel_prbs_id_is_active())
+    {
+        uint8_t online = 1U;
+        for (unsigned i = 0; i < 6U; ++i)
+            if (toe_is_error(CHASSIS_MOTOR1_TOE + i)) online = 0U;
+        if (online) {
+            left = wheel_prbs_id_left_command();
+            right = wheel_prbs_id_right_command();
+        }
+    }
+    else if (!was_active && chassis_output_allowed())
+#else
+    if (chassis_output_allowed())
+#endif
+    {
+        left = chassis_move.Wheel_Left.set_current;
+        right = chassis_move.Wheel_Right.set_current;
+    }
+    CAN_cmd_wheel_left(left);
+    CAN_cmd_wheel_right(right);
+#if !HOLEPASS_WHEEL_PRBS_ID
 	if(chassis_move.Joint_Left_Back.chassis_motor_measure->Status!=1||
 		 chassis_move.Joint_Left_Ahead.chassis_motor_measure->Status!=1||
 		 chassis_move.Joint_Right_Back.chassis_motor_measure->Status!=1||
@@ -346,6 +454,8 @@ void chassis_task(void const *pvParameters)
 	//关节电机初始化
 	Joint_motor_Init();
    }
+#endif
+#endif /* !HOLEPASS_POLICY_SHADOW */
 	
     //系统延时
     TickType_t now = xTaskGetTickCount();
@@ -357,6 +467,7 @@ void chassis_task(void const *pvParameters)
     vTaskDelayUntil(&wake, CHASSIS_CONTROL_TIME_MS);
   }
 #endif
+#endif /* !HOLEPASS_PREPARE_TEST */
 }
 
 static void chassis_init(void)
@@ -419,7 +530,7 @@ static void chassis_init(void)
 	impact_detector_init();
 	chassis_move.AutoSave=0;
    //强行保证复位后时电机使能
-#if !HOLEPASS_HIP_SYSID
+#if !HOLEPASS_HIP_SYSID && !HOLEPASS_WHEEL_PRBS_ID && !defined(HOLEPASS_POLICY_SHADOW)
    while (chassis_move.Joint_Left_Back.chassis_motor_measure->Status!=1||
 		  chassis_move.Joint_Left_Ahead.chassis_motor_measure->Status!=1||
 		  chassis_move.Joint_Right_Back.chassis_motor_measure->Status!=1||
@@ -533,91 +644,291 @@ static void chassis_set_contorl(void)
   chassis_behaviour_control_set(&chassis_move);
 }
 
-static void chassis_control_loop(void)
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+/* One frame per applied decision. In the other modes log at 50 Hz and on transitions. */
+static void shadow_publish(TickType_t now, const PolicyOutput *decision, const float *q,
+                           const float *dq, const float *wheel, const float *integral, const float *drive)
 {
-    if (chassis_move.chassis_mode != CHASSIS_DEBUG_MODE &&
-        (toe_is_error(DBUS_TOE) ||
-         (chassis_move.chassis_mode != CHASSIS_FOLLOW_GIMBAL &&
-          chassis_move.chassis_mode != CHASSIS_TOP)))
-    {
-        policy_disable();
+    static TickType_t next;
+    static uint32_t last_mode = UINT32_MAX;
+#if HOLEPASS_TAKEOVER_SHADOW
+    /* Keep the complete one-shot decision trace until the host retrieves it. */
+    if (!decision || policy_shadow_seq >= SHADOW_SLOTS) return;
+#endif
+    if (!decision && last_mode == shadow_sample.mode && (int32_t)(now - next) < 0)
         return;
+    next = now + POLICY_PERIOD_TICKS;
+    last_mode = shadow_sample.mode;
+    ShadowFrame frame = {0};
+    frame.seq = policy_shadow_seq + 1U;
+    frame.applied = now;
+    frame.ready = chassis_timing.ready;
+    frame.sample = decision ? decision->sample : shadow_sample;
+    if (decision) {
+        memcpy(frame.observation, decision->observation, sizeof(frame.observation));
+        memcpy(frame.action, last_action, sizeof(frame.action));
+        memcpy(frame.drive, drive, sizeof(frame.drive));
     }
-    chassis_rl_policy_step();
+    if (frame.ready) {
+        frame.target[0] = chassis_move.Left_Leg.leg_phi4_set;
+        frame.target[1] = chassis_move.Left_Leg.leg_phi1_set;
+        frame.target[2] = chassis_move.Right_Leg.leg_phi4_set;
+        frame.target[3] = chassis_move.Right_Leg.leg_phi1_set;
+    }
+    frame.motor_nm[0] = chassis_move.Joint_Left_Back.set_Tp;
+    frame.motor_nm[1] = chassis_move.Joint_Left_Ahead.set_Tp;
+    frame.motor_nm[2] = chassis_move.Joint_Right_Back.set_Tp;
+    frame.motor_nm[3] = chassis_move.Joint_Right_Ahead.set_Tp;
+    frame.current[0] = chassis_move.Wheel_Left.set_current;
+    frame.current[1] = chassis_move.Wheel_Right.set_current;
+    memcpy(frame.q, q, sizeof(frame.q));
+    memcpy(frame.dq, dq, sizeof(frame.dq));
+    memcpy(frame.wheel, wheel, sizeof(frame.wheel));
+    memcpy(frame.integral, integral, sizeof(frame.integral));
+    policy_shadow_frames[frame.seq & (SHADOW_SLOTS - 1U)] = frame;
+    __DMB();
+    policy_shadow_seq = frame.seq;
+}
+#endif
+
+static void policy_set_hips(const float target[4], const float motor_nm[4])
+{
+    chassis_move.Left_Leg.leg_phi4_set = target[0];
+    chassis_move.Left_Leg.leg_phi1_set = target[1];
+    chassis_move.Right_Leg.leg_phi4_set = target[2];
+    chassis_move.Right_Leg.leg_phi1_set = target[3];
+    chassis_move.Joint_Left_Back.set_Tp = motor_nm[0];
+    chassis_move.Joint_Left_Ahead.set_Tp = motor_nm[1];
+    chassis_move.Joint_Right_Back.set_Tp = motor_nm[2];
+    chassis_move.Joint_Right_Ahead.set_Tp = motor_nm[3];
 }
 
-static void chassis_rl_policy_step(void)
+static void policy_drive(const float *action, const float *hip_q, const float *hip_dq,
+                         const float *wheel, TickType_t tick)
 {
-    TickType_t now = xTaskGetTickCount();
-    static chassis_mode_e previous_mode;
-    if (!isfinite(INS_data.angle_pitch) || !isfinite(INS_data.angle_roll) ||
-        !isfinite(INS_data.wx) || !isfinite(INS_data.wy) || !isfinite(INS_data.wz))
+    float target[4], motor_nm[4];
+    if (!hip_policy_command(action, hip_q, hip_dq, target, motor_nm))
     {
-        chassis_timing.invalid_observations++;
+        chassis_timing.invalid_actions++;
         policy_disable();
         return;
     }
-    if (previous_mode != chassis_move.chassis_mode)
+#if HOLEPASS_TAKEOVER_SHADOW
+    memcpy(shadow_drive, action, sizeof(shadow_drive));
+#endif
+    policy_set_hips(target, motor_nm);
+
+    chassis_move.Wheel_Left.set_current = wheel_pi_command(&wheel_pi[0], 0, action[4], wheel[0]);
+    chassis_move.Wheel_Right.set_current = wheel_pi_command(&wheel_pi[1], 1, action[5], wheel[1]);
+    applied_tick = tick;
+    chassis_timing.ready = 1U;
+}
+
+/* Direct DR16 control, with output dispatch kept separate from the calculated setpoints. */
+#if HOLEPASS_TAKEOVER_SHADOW
+static void chassis_control_loop(TickType_t now, const RC_ctrl_t *sample, uint32_t age, const float imu[6])
+#else
+static void chassis_control_loop(void)
+#endif
+{
+    static PolicyRc cmd = POLICY_RC_INIT;
+    static float prepare[6];
+    static PrepareRelease release;
+    _Static_assert(configTICK_RATE_HZ == 1000 && CHASSIS_CONTROL_TIME_MS == 1, "PREPARE tick");
+#if HOLEPASS_TAKEOVER_SHADOW
+    /* Called only after PREPARE accepted this exact RC/IMU sample. */
+    RC_ctrl_t rc = *sample;
+    uint8_t valid = 1, imu_valid = 1;
+#else
+    RC_ctrl_t rc;
+    uint32_t age;
+    uint8_t valid = dr16_read(&rc, &age);
+    float imu[6];
+    uint8_t imu_valid = INS_read_policy_imu(imu);
+    TickType_t now = xTaskGetTickCount();
+#endif
+    uint32_t online = 0;
+    for (unsigned i = 0; i < 6; ++i)
+        if (!toe_is_error(CHASSIS_MOTOR1_TOE + i)) online |= 1U << i;
+    PolicyMode previous = cmd.mode;
+    /* Do not enqueue a replacement for a missing first decision, or overwrite
+     * that decision before completing its ramp if the worker ran late. */
+    uint8_t due = !policy_enabled || (entry_phase != ENTRY_WAIT &&
+        (entry_phase != ENTRY_BLEND || now - entry_tick >= ENTRY_BLEND_MS) &&
+        (int32_t)(now - next_policy_tick) >= 0);
+    const float hip_q[4] = {
+        chassis_move.Left_Leg.leg_phi4, chassis_move.Left_Leg.leg_phi1,
+        chassis_move.Right_Leg.leg_phi4, chassis_move.Right_Leg.leg_phi1
+    };
+    const float hip_dq[4] = {
+        chassis_move.Left_Leg.leg_d_phi4, chassis_move.Left_Leg.leg_d_phi1,
+        chassis_move.Right_Leg.leg_d_phi4, chassis_move.Right_Leg.leg_d_phi1
+    };
+    const float wheel[2] = { chassis_move.Wheel_Left.chassis_motor_measure->speed_rads,
+                             chassis_move.Wheel_Right.chassis_motor_measure->speed_rads };
+    uint32_t status = chassis_move.Joint_Left_Back.chassis_motor_measure->Status |
+        (chassis_move.Joint_Left_Ahead.chassis_motor_measure->Status << 4) |
+        (chassis_move.Joint_Right_Back.chassis_motor_measure->Status << 8) |
+        (chassis_move.Joint_Right_Ahead.chassis_motor_measure->Status << 12);
+    uint8_t sensors = imu_valid && online == 0x3fU && !toe_is_error(DBUS_TOE) &&
+                      isfinite(wheel[0]) && isfinite(wheel[1]);
+#if defined(HOLEPASS_POLICY_SHADOW)
+    sensors = sensors && status == 0U;
+#else
+    sensors = sensors && status == 0x1111U;
+#endif
+#if defined(HOLEPASS_RL_LIVE)
+    /* Reuse the suspended takeover test's settling criteria. Count only
+     * physical MID samples. Holding UP after a rejected edge must never arm. */
+    static uint16_t settled;
+    uint8_t hold_prepare = 0U;
+    if (previous == POLICY_PREPARE && valid && sensors && !tx_blocked && chassis_action_fresh())
     {
-        policy_disable();
-        previous_mode = chassis_move.chassis_mode;
+        uint8_t still = now - applied_tick <= 2U && policy_rc_neutral(&rc) &&
+                        abs(chassis_move.Wheel_Left.chassis_motor_measure->speed_rpm) <= 5 &&
+                        abs(chassis_move.Wheel_Right.chassis_motor_measure->speed_rpm) <= 5;
+        for (unsigned i = 0; i < 4; ++i)
+            if (prepare[i] != 0.0f || !(fabsf(hip_dq[i]) <= 0.2f)) still = 0U;
+        hold_prepare = switch_is_up(rc.rc.s[POLICY_MODE_SW]) && (!still || settled < 250U);
+        if (!still || !switch_is_mid(rc.rc.s[POLICY_MODE_SW])) settled = 0U;
+        else if (settled < 250U) ++settled;
     }
-    if (!policy_enabled)
+    else settled = 0U;
+    /* Keep the PD support and zero speed command on an early UP edge.
+     * Faults bypass the hold and use the normal inhibit path below. */
+    if (!hold_prepare)
+#endif
+        policy_rc_step(&cmd, &rc, valid, sensors && due && entry_phase != ENTRY_BLOCKED);
+    chassis_move.vx_set = (float)cmd.vx_mm_s / 1000.0f;
+    chassis_move.wz_set = cmd.wz;
+    chassis_move.L_set = (float)cmd.height_mm * 0.001f;
+    /* Only a live PREPARE -> down edge can start a controlled release. */
+    uint8_t allow = valid && cmd.mode == POLICY_IDLE && switch_is_down(rc.rc.s[POLICY_MODE_SW]) &&
+                    sensors && chassis_action_fresh();
+    const float length[2] = { (float)chassis_move.Left_Leg.leg_L, (float)chassis_move.Right_Leg.leg_L };
+    float release_target[4], release_nm[4];
+    uint8_t releasing = prepare_release_step(&release, now, previous == POLICY_PREPARE,
+                                             allow, prepare, length, hip_q, hip_dq,
+                                             release_target, release_nm);
+    if (valid && cmd.mode != POLICY_RL)
     {
-        next_policy_tick = now;
-        policy_enabled = 1U;
+        entry_phase = ENTRY_NONE;
+        tx_blocked = 0U;
     }
+    if (previous == POLICY_PREPARE && cmd.mode == POLICY_RL)
+    {
+        /* Never clear ready or the live setpoints on a valid transition. */
+        entry_phase = sensors && chassis_action_fresh() ? ENTRY_WAIT : ENTRY_BLOCKED;
+        entry_tick = now;
+    }
+    else if (previous != cmd.mode && !releasing) policy_disable();
+#if !defined(HOLEPASS_POLICY_SHADOW)
+    /* A cold start, a fault or a lost link cannot start/restart RL in high. */
+    if (cmd.mode == POLICY_RL && (tx_blocked ||
+        (!policy_enabled && entry_phase != ENTRY_WAIT)))
+        entry_phase = ENTRY_BLOCKED;
+#endif
+    uint8_t active = releasing || (sensors && (cmd.mode == POLICY_PREPARE ||
+                                (cmd.mode == POLICY_RL && entry_phase != ENTRY_BLOCKED)));
+#if DEBUG || defined(HOLEPASS_POLICY_SHADOW)
+    chassis_move.chassis_mode = active ? CHASSIS_DEBUG_MODE : CHASSIS_ZERO_FORCE;
+#else
+    chassis_move.chassis_mode = active ? CHASSIS_POLICY_CONTROL : CHASSIS_ZERO_FORCE;
+#endif
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+    const float integral[2] = { wheel_pi[0].integral, wheel_pi[1].integral };
+    /* Mode 4 distinguishes a down-switch release from fully unloaded IDLE. */
+    shadow_sample = (ShadowSample){ now, age, releasing ? 4U : cmd.mode, online, status, imu_valid, policy_epoch,
+        rc.rc.s[0], rc.rc.s[1], rc.rc.ch[RC_LEFT_Y], rc.rc.ch[RC_RIGHT_X],
+        cmd.height_mm, cmd.vx_mm_s, cmd.wz };
+#endif
+    if (!active || releasing || cmd.mode == POLICY_PREPARE)
+    {
+        if (!active)
+        {
+            if (!imu_valid && cmd.mode == POLICY_RL) chassis_timing.invalid_observations++;
+            policy_disable();
+            cmd.vx_mm_s = 0;
+            chassis_move.vx_set = chassis_move.wz_set = 0.0f;
+        }
+        else if (releasing)
+        {
+            memset(wheel_pi, 0, sizeof(wheel_pi));
+            chassis_move.Wheel_Left.set_current = chassis_move.Wheel_Right.set_current = 0;
+            policy_set_hips(release_target, release_nm);
+            applied_tick = now;
+            chassis_timing.ready = 1U;
+        }
+        else
+        {
+            prepare_move_step(prepare, hip_q, !chassis_timing.ready);
+            policy_drive(prepare, hip_q, hip_dq, wheel, now);
+        }
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+        shadow_publish(now, NULL, hip_q, hip_dq, wheel, integral, NULL);
+#endif
+        return;
+    }
+
+    policy_enabled = 1U;
     const PolicyOutput *latest = &policy_output[published_index];
     __DMB();
-    if (latest->epoch == policy_epoch && now - latest->tick < POLICY_TIMEOUT_TICKS)
+    uint8_t waiting = entry_phase == ENTRY_WAIT;
+    uint8_t fresh = latest->epoch == policy_epoch && now - latest->tick < POLICY_TIMEOUT_TICKS &&
+                    (!waiting || latest->tick == entry_tick);
+    if (rejected_epoch == policy_epoch)
     {
-        memcpy(last_action, latest->action, sizeof(last_action));
-        applied_tick = latest->tick;
-        chassis_timing.ready = 1U;
+        policy_disable();
+        return;
     }
-    else if (chassis_timing.ready)
+    if ((waiting && now - entry_tick >= POLICY_PERIOD_TICKS) ||
+        (!waiting && chassis_timing.ready && !fresh))
     {
         chassis_timing.timeouts++;
         policy_disable();
         return;
     }
-    const float *action = last_action;
-    if ((int32_t)(now - next_policy_tick) >= 0)
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+    uint8_t new_decision = waiting || !chassis_timing.ready || latest->tick != applied_tick;
+#endif
+    if (fresh)
+    {
+        memcpy(last_action, latest->action, sizeof(last_action));
+        if (waiting)
+        {
+            entry_tick = now;
+            entry_phase = ENTRY_BLEND;
+        }
+    }
+    if (due)
     {
         float *observation = policy_input.observation;
         next_policy_tick = now + POLICY_PERIOD_TICKS;
         g_policy_observation.command_vx = chassis_move.vx_set;
         g_policy_observation.command_vy = 0.0f;
         g_policy_observation.command_wz = chassis_move.wz_set;
-        g_policy_observation.command_leg_length = chassis_move.L_set * 5.0f;
-        g_policy_observation.body_angular_velocity[0] = INS_data.wx * 0.5f;
-        g_policy_observation.body_angular_velocity[1] = INS_data.wy * 0.5f;
-        g_policy_observation.body_angular_velocity[2] = INS_data.wz * 0.5f;
-        g_policy_observation.projected_gravity[0] = -arm_sin_f32(INS_data.angle_pitch);
-        g_policy_observation.projected_gravity[1] = arm_sin_f32(INS_data.angle_roll) * arm_cos_f32(INS_data.angle_pitch);
-        g_policy_observation.projected_gravity[2] = -arm_cos_f32(INS_data.angle_roll) * arm_cos_f32(INS_data.angle_pitch);
-        g_policy_observation.leg_position[0] = chassis_move.Left_Leg.leg_phi4;
-        g_policy_observation.leg_position[1] = chassis_move.Left_Leg.leg_phi1;
-        g_policy_observation.leg_position[2] = chassis_move.Right_Leg.leg_phi4;
-        g_policy_observation.leg_position[3] = chassis_move.Right_Leg.leg_phi1;
-        g_policy_observation.leg_position[4] = 0.0f;
-        g_policy_observation.leg_position[5] = 0.0f;
-        g_policy_observation.motor_velocity[0] = chassis_move.Left_Leg.leg_d_phi4 * 0.1f;
-        g_policy_observation.motor_velocity[1] = chassis_move.Left_Leg.leg_d_phi1 * 0.1f;
-        g_policy_observation.motor_velocity[2] = chassis_move.Right_Leg.leg_d_phi4 * 0.1f;
-        g_policy_observation.motor_velocity[3] = chassis_move.Right_Leg.leg_d_phi1 * 0.1f;
-        g_policy_observation.motor_velocity[4] = WHEEL_LEFT_DIR * chassis_move.Wheel_Left.chassis_motor_measure->speed_rads * 0.1f;
-        g_policy_observation.motor_velocity[5] = WHEEL_RIGHT_DIR * chassis_move.Wheel_Right.chassis_motor_measure->speed_rads * 0.1f;
+        g_policy_observation.command_leg_length = (float)cmd.height_mm * 0.005f;
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            g_policy_observation.body_angular_velocity[i] = imu[i];
+            g_policy_observation.projected_gravity[i] = imu[3U + i];
+        }
+        for (unsigned i = 0; i < 4; ++i)
+        {
+            g_policy_observation.leg_position[i] = hip_q[i];
+            g_policy_observation.motor_velocity[i] = 0.1f * hip_dq[i];
+        }
+        policy_update_wheel_observation();
         for (uint8_t i = 0U; i < 6U; ++i)
         {
-            g_policy_observation.previous_action[i] = action[i];
+            g_policy_observation.previous_action[i] = last_action[i];
         }
         g_policy_observation.gait_phase[0] = 1.0f;
         g_policy_observation.gait_phase[1] = 0.0f;
         g_policy_observation.gait_phase[2] = 0.0f;
         g_policy_observation.gait_phase[3] = 0.0f;
         g_policy_observation.gait_phase[4] = 0.0f;
-        g_policy_observation.body_height_command = chassis_move.L_set * 5.0f;
+        g_policy_observation.body_height_command = 0.0f; /* obs[33]: jump target, normal mode */
         g_policy_observation.reserved = 0.0f;
         policy_observation_pack(&g_policy_observation, observation);
         for (uint8_t i = 0U; i < POLICY_OBSERVATION_COUNT; ++i)
@@ -634,54 +945,88 @@ static void chassis_rl_policy_step(void)
         /* The worker runs below this task and snapshots under a critical section. */
         policy_input.tick = now;
         policy_input.epoch = policy_epoch;
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+        policy_input.sample = shadow_sample;
+#endif
         xTaskNotifyGive(policy_handle);
     }
-    if (!chassis_timing.ready)
+    if (!fresh)
     {
-        chassis_stay_ZERO_FORCE();
+        /* Hold the last target, not a frozen torque. PREPARE keeps zero wheel
+         * speed and resets both wheel integrators on each 1 kHz update. */
+        if (waiting) policy_drive(prepare, hip_q, hip_dq, wheel, now);
+        else chassis_stay_ZERO_FORCE();
         return;
     }
 
-    /* Policy front1/rear1 = physical back/ahead on each side (CAN 01..04). */
-    gimbal_PID_calc(&chassis_move.Joint_Left_Back.JointAngle,
-                    chassis_move.Left_Leg.leg_phi4, 0.5f * action[0]);
-    PID_calc(&chassis_move.Joint_Left_Back.JointSpeed,
-             chassis_move.Joint_Left_Back.chassis_motor_measure->Speed,
-             chassis_move.Joint_Left_Back.JointAngle.out);
-    chassis_move.Joint_Left_Back.set_Tp = chassis_move.Joint_Left_Back.JointSpeed.out;
-
-    gimbal_PID_calc(&chassis_move.Joint_Left_Ahead.JointAngle,
-                    chassis_move.Left_Leg.leg_phi1, 0.5f * action[1]);
-    PID_calc(&chassis_move.Joint_Left_Ahead.JointSpeed,
-             chassis_move.Joint_Left_Ahead.chassis_motor_measure->Speed,
-             chassis_move.Joint_Left_Ahead.JointAngle.out);
-    chassis_move.Joint_Left_Ahead.set_Tp = chassis_move.Joint_Left_Ahead.JointSpeed.out;
-
-    gimbal_PID_calc(&chassis_move.Joint_Right_Back.JointAngle,
-                    chassis_move.Right_Leg.leg_phi4, 0.5f * action[2]);
-    PID_calc(&chassis_move.Joint_Right_Back.JointSpeed,
-             -chassis_move.Joint_Right_Back.chassis_motor_measure->Speed,
-             chassis_move.Joint_Right_Back.JointAngle.out);
-    chassis_move.Joint_Right_Back.set_Tp = -chassis_move.Joint_Right_Back.JointSpeed.out;
-
-    gimbal_PID_calc(&chassis_move.Joint_Right_Ahead.JointAngle,
-                    chassis_move.Right_Leg.leg_phi1, 0.5f * action[3]);
-    PID_calc(&chassis_move.Joint_Right_Ahead.JointSpeed,
-             -chassis_move.Joint_Right_Ahead.chassis_motor_measure->Speed,
-             chassis_move.Joint_Right_Ahead.JointAngle.out);
-    chassis_move.Joint_Right_Ahead.set_Tp = -chassis_move.Joint_Right_Ahead.JointSpeed.out;
-
-    /* One update per 1 ms tick. Debug mode never sends wheel drive commands. */
-    if (chassis_move.chassis_mode == CHASSIS_DEBUG_MODE) {
-        memset(wheel_pi, 0, sizeof(wheel_pi));
-        chassis_move.Wheel_Left.set_current = chassis_move.Wheel_Right.set_current = 0;
-        return;
+    float blended[6];
+    const float *drive = last_action;
+    if (entry_phase == ENTRY_BLEND)
+    {
+        TickType_t elapsed = now - entry_tick;
+        if (elapsed >= ENTRY_BLEND_MS)
+            entry_phase = ENTRY_NONE;
+        else
+        {
+            float w = release_curve((float)elapsed / ENTRY_BLEND_MS);
+            for (unsigned i = 0; i < 6; ++i)
+                blended[i] = prepare[i] + w * (last_action[i] - prepare[i]);
+            drive = blended;
+        }
     }
-    chassis_move.Wheel_Left.set_current = wheel_pi_command(
-        &wheel_pi[0], 0, action[4], chassis_move.Wheel_Left.chassis_motor_measure->speed_rads);
-    chassis_move.Wheel_Right.set_current = wheel_pi_command(
-        &wheel_pi[1], 1, action[5], chassis_move.Wheel_Right.chassis_motor_measure->speed_rads);
+    policy_drive(drive, hip_q, hip_dq, wheel, latest->tick);
+#if defined(HOLEPASS_POLICY_SHADOW) || HOLEPASS_TAKEOVER_SHADOW
+    if (new_decision && chassis_timing.ready)
+        shadow_publish(now, latest, hip_q, hip_dq, wheel, integral, drive);
+#endif
 }
+
+#if HOLEPASS_TAKEOVER_SHADOW
+/* The only writable destination provided by prepare_test_run is its log field.
+ * No pointer to the physical command buffer or its PD/retreat state is shared. */
+void takeover_observe(TakeoverTrace *out, uint32_t tick, const RC_ctrl_t *rc, uint32_t age,
+                      const float imu[6], const HipSysId *fb, const int16_t rpm[2])
+{
+    static motor_measure_t wheels[2];
+    static Joint_Motor_t hips[4];
+    for (unsigned i=0; i<2; ++i)
+        wheels[i].speed_rads = rpm[i] * (3.14159265f / 30.0f / WHEEL_RATIO);
+    for (unsigned i=0; i<4; ++i) hips[i].Status = fb->motor_status[i];
+    chassis_move.Wheel_Left.chassis_motor_measure = &wheels[0];
+    chassis_move.Wheel_Right.chassis_motor_measure = &wheels[1];
+    chassis_move.Joint_Left_Back.chassis_motor_measure = &hips[0];
+    chassis_move.Joint_Left_Ahead.chassis_motor_measure = &hips[1];
+    chassis_move.Joint_Right_Back.chassis_motor_measure = &hips[2];
+    chassis_move.Joint_Right_Ahead.chassis_motor_measure = &hips[3];
+    chassis_move.Left_Leg.leg_phi4 = fb->joint_angle[0];
+    chassis_move.Left_Leg.leg_phi1 = fb->joint_angle[1];
+    chassis_move.Right_Leg.leg_phi4 = fb->joint_angle[2];
+    chassis_move.Right_Leg.leg_phi1 = fb->joint_angle[3];
+    chassis_move.Left_Leg.leg_d_phi4 = fb->joint_velocity[0];
+    chassis_move.Left_Leg.leg_d_phi1 = fb->joint_velocity[1];
+    chassis_move.Right_Leg.leg_d_phi4 = fb->joint_velocity[2];
+    chassis_move.Right_Leg.leg_d_phi1 = fb->joint_velocity[3];
+    chassis_move.Left_Leg.leg_L = fb->leg_length[0];
+    chassis_move.Right_Leg.leg_L = fb->leg_length[1];
+    memset(shadow_drive, 0, sizeof(shadow_drive));
+    chassis_control_loop(tick, rc, age, imu);
+    out->state = entry_phase | (chassis_action_fresh() << 8) | (policy_enabled << 9);
+    out->decision = policy_shadow_seq;
+    out->applied = applied_tick;
+    memcpy(out->drive, shadow_drive, sizeof(out->drive));
+    const float nm[4] = {chassis_move.Joint_Left_Back.set_Tp, chassis_move.Joint_Left_Ahead.set_Tp,
+                         chassis_move.Joint_Right_Back.set_Tp, chassis_move.Joint_Right_Ahead.set_Tp};
+    for (unsigned i=0; i<4; ++i) out->nm_centi[i] = (int16_t)roundf(nm[i]*100.f);
+    out->counts[0] = chassis_move.Wheel_Left.set_current;
+    out->counts[1] = chassis_move.Wheel_Right.set_current;
+}
+
+void takeover_cancel(void)
+{
+    policy_disable();
+}
+#endif
+
 static void chassis_speed_calc(void)
 {
 	static float left_wheel_w,right_wheel_w;

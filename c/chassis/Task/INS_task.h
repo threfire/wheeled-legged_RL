@@ -126,6 +126,8 @@ typedef struct
 } INS_t;
 
 extern INS_data_t INS_data;
+/* 同一帧的策略角速度和重力投影。无效、未预热或过期时返回 0。 */
+uint8_t INS_read_policy_imu(float imu[6]);
 extern void INS_task(void const *pvParameters);
 
 #endif

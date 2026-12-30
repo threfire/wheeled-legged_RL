@@ -102,9 +102,6 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
             return height
 
         active = course.pending | course.active
-        if not torch.any(active):
-            return height
-
         cfg = self.cfg.jump_phase_height_commands
         phase_height = torch.full_like(height, float(cfg["preload_m"]))
         phase_height = torch.where(
@@ -132,32 +129,29 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
         super()._on_command_updated()
         self._ensure_step_velocity_commands()
         step_mask = self.height_command_special_mode_id >= 0
-        if torch.any(step_mask):
-            self.command[step_mask, :3] = self._progressive_step_velocity_command[step_mask]
-            self.command_generator.command[step_mask, :3] = (
-                self._progressive_step_velocity_command[step_mask]
-            )
-            velocity_command = getattr(self.command_generator, "vel_command_b", None)
-            if velocity_command is not None:
-                velocity_command[step_mask, :3] = self._progressive_step_velocity_command[step_mask]
-            heading_mask = getattr(self.command_generator, "is_heading_env", None)
-            if heading_mask is not None:
-                heading_mask[step_mask] = False
+        heading_mask = getattr(self.command_generator, "is_heading_env", None)
+        if heading_mask is not None:
+            heading_mask.masked_fill_(step_mask, False)
+        # 与原先依次覆盖的顺序相同，跳跃优先于高度阶跃。
+        override = self._progressive_step_velocity_command
+        mask = step_mask
         course = self._jump_course()
-        if course is None or not torch.any(course.selected):
-            return
-        selected = course.selected
-        self._ensure_jump_velocity_commands()
-        self.command[selected, :3] = self._progressive_jump_velocity_command[selected]
-        generator_command = getattr(self.command_generator, "command", None)
-        if generator_command is not None:
-            generator_command[selected, :3] = self._progressive_jump_velocity_command[selected]
-        velocity_command = getattr(self.command_generator, "vel_command_b", None)
-        if velocity_command is not None:
-            velocity_command[selected, :3] = self._progressive_jump_velocity_command[selected]
-        special_mode_id = getattr(self.command_generator, "special_mode_id", None)
-        if special_mode_id is not None:
-            special_mode_id[selected] = -1
+        if course is not None:
+            self._ensure_jump_velocity_commands()
+            mask = mask | course.selected
+            override = torch.where(course.selected[:, None], self._progressive_jump_velocity_command, override)
+            special_mode_id = getattr(self.command_generator, "special_mode_id", None)
+            if special_mode_id is not None:
+                special_mode_id.masked_fill_(course.selected, -1)
+        for target in (self.command, self.command_generator.command, getattr(self.command_generator, "vel_command_b", None)):
+            if target is not None:
+                target[:, :3] = torch.where(mask[:, None], override, target[:, :3])
+
+    def _jump_landing_allowed(self):
+        return None
+
+    def _jump_landing_rejected(self):
+        return None
 
     def _get_dones(self) -> tuple[torch.Tensor, torch.Tensor]:
         terminated, timed_out = super()._get_dones()
@@ -182,6 +176,8 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
             tilt_rate=torch.linalg.vector_norm(self.robot.data.root_ang_vel_b[:, :2], dim=-1),
             blocked=blocked,
             leg_length=self._jump_leg_lengths(),
+            landing_allowed=self._jump_landing_allowed(),
+            landing_rejected=self._jump_landing_rejected(),
         )
         peak_cfg = self.cfg.jump_phase_height_commands
         course.update_tuck_target_at_velocity_peak(
@@ -194,16 +190,16 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
     def _get_ctrl_mode_obs_raw(self) -> torch.Tensor:
         obs = super()._get_ctrl_mode_obs_raw()
         course = self._jump_course()
-        if course is None or obs.shape[-1] < 7 or not torch.any(course.selected):
+        if course is None or obs.shape[-1] < 7:
             return obs
         obs = obs.clone()
         selected = course.selected
         active = course.active & selected
-        obs[selected, :5] = 0.0
-        obs[selected, 0] = (~active[selected]).float()
-        obs[active, 4] = 1.0
-        obs[selected, 5] = self._get_effective_height_cmd()[selected]
-        obs[active, 6] = course.time[active]
+        obs[:, :5].masked_fill_(selected[:, None], 0.0)
+        obs[:, 0].masked_fill_(selected & ~active, 1.0)
+        obs[:, 4].masked_fill_(active, 1.0)
+        obs[:, 5] = torch.where(selected, self._get_effective_height_cmd(), obs[:, 5])
+        obs[:, 6] = torch.where(active, course.time, obs[:, 6])
         return obs
 
     def _postprocess_reward_terms(self, reward_terms: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
@@ -235,42 +231,37 @@ class HolepassV2ProgressivePretrainingEnv(HolepassV2HeightResponseEnv):
         ))
         return reward_terms
 
-    def _jump_reset_logs(self, ids: torch.Tensor) -> dict[str, float]:
+    def _jump_reset_logs(self, ids: torch.Tensor) -> dict[str, torch.Tensor]:
         course = self._jump_course()
         if course is None:
             return {}
-        attempted = course.triggered[ids]
-        if not torch.any(attempted):
+        attempted_ids = ids[course.triggered[ids]]
+        if attempted_ids.numel() == 0:
             return {}
-        attempted_ids = ids[attempted]
-        logs = {
-            "Episode/Jump/attempts": float(len(attempted_ids)),
-            "Episode/Jump/successes": float(course.succeeded[attempted_ids].sum().item()),
-            "Episode/Jump/success_rate": float(course.succeeded[attempted_ids].float().mean().item()),
-            "Episode/Jump/airborne_rate": float(course.was_airborne[attempted_ids].float().mean().item()),
-            "Episode/Jump/peak_root_height_m": float(course.peak_height[attempted_ids].mean().item()),
-            "Episode/Jump/target_peak_root_height_m": float(
-                course.target_root_height[attempted_ids].mean().item()
-            ),
-            "Episode/Jump/target_wheel_center_height_m": float(
-                course.target_wheel_center_height[attempted_ids].mean().item()
-            ),
-            "Episode/Jump/peak_upward_velocity_mps": float(
-                course.peak_upward_velocity[attempted_ids].mean().item()
-            ),
-            "Episode/Jump/airborne_duration_s": float(course.airborne_duration[attempted_ids].mean().item()),
+        successes = course.succeeded[attempted_ids].float()
+        return {
+            "Episode/Jump/attempts": successes.new_full((), attempted_ids.numel()),
+            "Episode/Jump/successes": successes.sum(),
+            "Episode/Jump/success_rate": successes.mean(),
+            "Episode/Jump/airborne_rate": course.was_airborne[attempted_ids].float().mean(),
+            "Episode/Jump/peak_root_height_m": course.peak_height[attempted_ids].mean(),
+            "Episode/Jump/target_peak_root_height_m": course.target_root_height[attempted_ids].mean(),
+            "Episode/Jump/target_wheel_center_height_m": course.target_wheel_center_height[attempted_ids].mean(),
+            "Episode/Jump/peak_upward_velocity_mps": course.peak_upward_velocity[attempted_ids].mean(),
+            "Episode/Jump/airborne_duration_s": course.airborne_duration[attempted_ids].mean(),
+            "Episode/Jump/zero_command_fraction": course.zero_command_selected[attempted_ids].float().mean(),
         }
-        logs["Episode/Jump/zero_command_fraction"] = float(
-            course.zero_command_selected[attempted_ids].float().mean().item()
-        )
-        return logs
+
+    def _jump_reset_draw(self, ids):
+        """默认由 JumpCourse 等概率抽样，地形课程可限制复习区域。"""
+        return None
 
     def _reset_idx(self, env_ids) -> None:
         course = self._jump_course()
         ids = self.robot._ALL_INDICES if env_ids is None else self._as_env_ids_tensor(env_ids)
         logs = self._jump_reset_logs(ids)
         if course is not None:
-            course.reset(ids, self._jump_iteration())
+            course.reset(ids, self._jump_iteration(), draw=self._jump_reset_draw(ids))
             self._ensure_jump_velocity_commands()
             self._progressive_jump_velocity_command[ids] = 0.0
             moving = course.selected[ids] & ~course.zero_command_selected[ids]

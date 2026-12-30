@@ -38,6 +38,7 @@ from isaaclab.utils.warp import raycast_mesh
 
 from .base_env_cfg_v2 import HolepassV2SpringBaseEnvCfg, HolepassV2LocomotionBaseEnvCfg
 from .rewards_v2 import HolepassV2RewardsMixin
+from .reward_batch import RewardBatch
 from agent_tasks.direct.wheelbipe.state_machines import WheelbipeStateMachineManager
 from agent_tasks.manager.mdp.terrain import TerrainTaskManager
 
@@ -2531,7 +2532,8 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
         self._update_obs()
 
         # Logging
-        self._episode_sums = dict()
+        self._reward_batch = RewardBatch(self.num_envs, self.device)
+        self._episode_sums = self._reward_batch.episode_sums
 
         # Curriculum manager (optional)
         self.curriculum_manager: CurriculumManager | None = None
@@ -4545,16 +4547,12 @@ class HolepassV2BaseEnv(HolepassV2RewardsMixin, DirectRLEnv):
                 v.set_time_lag(resample_time_lag, env_ids)
 
         # Logging
-        extras = dict()
-        for key in self._episode_sums.keys():
-            episodic_sum_avg = torch.mean(self._episode_sums[key][env_ids])
-            extras["Episode/Reward/" + key] = episodic_sum_avg / self.max_episode_length_s
-            self._episode_sums[key][env_ids] = 0.0
+        extras = self._reward_batch.reset(env_ids, self.max_episode_length_s)
         self.extras["log"] = dict()
         self.extras["log"].update(extras)
         extras = dict()
-        extras["Episode/Reset/terminate"] = torch.count_nonzero(self.reset_terminated[env_ids]).item()
-        extras["Episode/Reset/time_out"] = torch.count_nonzero(self.reset_time_outs[env_ids]).item()
+        extras["Episode/Reset/terminate"] = torch.count_nonzero(self.reset_terminated[env_ids]).float()
+        extras["Episode/Reset/time_out"] = torch.count_nonzero(self.reset_time_outs[env_ids]).float()
         self.state_machine_manager.append_reset_logs(self, extras, env_ids)
         self.extras["log"].update(extras)
 
